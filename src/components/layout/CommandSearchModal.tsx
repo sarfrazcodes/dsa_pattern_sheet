@@ -73,36 +73,36 @@ export function CommandSearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#202922]/50 px-4 pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-20 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-[12px] border border-[#E3E1D8] bg-white shadow-[0_10px_30px_rgba(32,41,34,0.16)]"
+        className="animate-editorial-in w-full max-w-lg overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] shadow-[var(--shadow-lift)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-[#E3E1D8] px-4 py-3">
-          <Search className="h-4 w-4 text-[#68716A]" />
+        <div className="flex items-center gap-2.5 border-b border-[var(--border)] px-4 py-3">
+          <Search className="h-4 w-4 text-[var(--text-secondary)]" />
           <input
             autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search topics, patterns, or problem IDs..."
-            className="flex-1 bg-transparent text-sm text-[#202922] placeholder-[#68716A] focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[var(--text)] placeholder-[var(--text-secondary)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="rounded p-1 text-[#68716A] hover:bg-[#F4F3EE] hover:text-[#202922]"
+            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <ul className="max-h-80 divide-y divide-[#E3E1D8] overflow-y-auto">
+        <ul className="max-h-80 divide-y divide-[var(--border)] overflow-y-auto">
           {results.length === 0 ? (
-            <li className="px-4 py-6 text-center text-xs text-[#68716A]">
+            <li className="px-4 py-6 text-center text-xs text-[var(--text-secondary)]">
               No matching topics, patterns, or questions.
             </li>
           ) : (
@@ -114,13 +114,13 @@ export function CommandSearchModal({
                     onClose();
                     router.push(r.href);
                   }}
-                  className="flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors hover:bg-[#F4F3EE]"
+                  className="flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors hover:bg-[var(--surface-2)]"
                 >
                   <div>
-                    <div className="text-sm font-medium text-[#202922]">{r.title}</div>
-                    <div className="text-xs text-[#68716A]">{r.subtitle}</div>
+                    <div className="text-sm font-medium text-[var(--text)]">{r.title}</div>
+                    <div className="text-xs text-[var(--text-secondary)]">{r.subtitle}</div>
                   </div>
-                  <span className="rounded bg-[#EDF1EC] px-2 py-0.5 font-mono text-[11px] text-[#263F34]">
+                  <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent)]">
                     {r.kind}
                   </span>
                 </button>

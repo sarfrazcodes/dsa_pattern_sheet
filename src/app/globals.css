@@ -3,20 +3,21 @@
 
 @layer base {
   html {
-    background-color: var(--color-bg);
-    color: var(--color-ink);
+    background-color: var(--bg);
+    color: var(--text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: var(--color-bg);
-    color: var(--color-ink);
+    background-color: var(--bg);
+    color: var(--text);
     font-family: var(--font-body);
     font-size: 15px;
     line-height: 1.6;
     overflow-x: hidden;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   @media (min-width: 1024px) {
@@ -28,7 +29,7 @@
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     letter-spacing: -0.015em;
-    color: var(--color-ink);
+    color: var(--text);
   }
 
   code, pre {
@@ -36,9 +37,93 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-forest-secondary);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+}
+
+/* Tactile 3D Physical Buttons */
+.btn-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  transform: perspective(600px) translateY(0) scale(1);
+  transition:
+    transform 180ms var(--ease-lab),
+    box-shadow 180ms var(--ease-lab),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+  will-change: transform;
+}
+
+.btn-3d-primary {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: var(--shadow-subtle), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.btn-3d-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  transform: perspective(600px) translateY(-2px) rotateX(2deg) rotateY(-1deg);
+  box-shadow: var(--shadow-lift), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.btn-3d-primary:active:not(:disabled) {
+  transform: perspective(600px) translateY(0) scale(0.98);
+  box-shadow: var(--shadow-subtle);
+}
+
+.btn-3d-secondary {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-subtle), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.btn-3d-secondary:hover:not(:disabled) {
+  background-color: var(--surface-2);
+  border-color: var(--accent);
+  transform: perspective(600px) translateY(-2px) rotateX(2deg) rotateY(-1deg);
+  box-shadow: var(--shadow-lift);
+}
+
+.btn-3d-secondary:active:not(:disabled) {
+  transform: perspective(600px) translateY(0) scale(0.98);
+}
+
+.btn-3d:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Interactive Card Depth */
+.card-interactive {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-subtle);
+  transition:
+    transform 220ms var(--ease-lab),
+    box-shadow 220ms var(--ease-lab),
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lift);
+}
+
+.surface-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-subtle);
+  transition: background-color 220ms ease, border-color 220ms ease;
 }
 
 @keyframes labFadeIn {
@@ -59,6 +144,14 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .btn-3d-primary:hover:not(:disabled),
+  .btn-3d-secondary:hover:not(:disabled),
+  .btn-3d-primary:active:not(:disabled),
+  .btn-3d-secondary:active:not(:disabled),
+  .card-interactive:hover {
+    transform: none;
   }
 
   .animate-editorial-in {

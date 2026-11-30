@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { CommandSearchModal } from "./CommandSearchModal";
+import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 
 const NAV_SECTIONS = [
   {
@@ -80,64 +81,73 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isLanding) {
     return (
-      <div className="min-h-screen bg-[#F4F3EE] text-[#202922]">
-        <header className="sticky top-0 z-30 border-b border-[#E3E1D8] bg-[#F4F3EE]/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-[1520px] items-center justify-between px-4 py-4 sm:px-8 lg:px-12">
+      <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors">
+        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/92 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-[1520px] items-center justify-between px-4 py-3.5 sm:px-8 lg:px-12">
             <Link href="/" className="flex items-center gap-3">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#263F34] font-mono text-xs font-semibold text-[#F4F3EE]">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--accent)] font-mono text-xs font-semibold text-[var(--accent-fg)]">
                 DN
               </span>
               <div>
-                <span className="font-serif text-xl tracking-tight text-[#202922]">DSA Nexus</span>
-                <span className="ml-2 hidden rounded bg-[#E3E1D8]/70 px-2 py-0.5 font-mono text-[11px] text-[#68716A] sm:inline-block">
+                <span className="font-serif text-xl tracking-tight text-[var(--text)]">
+                  DSA Nexus
+                </span>
+                <span className="ml-2 hidden rounded bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] sm:inline-block">
                   Pattern Lab
                 </span>
               </div>
             </Link>
 
-            <nav aria-label="Primary Navigation" className="hidden items-center gap-7 text-[15px] font-medium md:flex">
-              <Link href="/topics" className="text-[#68716A] transition-colors hover:text-[#202922]">
+            <nav
+              aria-label="Primary Navigation"
+              className="hidden items-center gap-6 text-[15px] font-medium md:flex"
+            >
+              <Link
+                href="/topics"
+                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
+              >
                 Explore Topics
               </Link>
               <Link
                 href="/pattern-recognition"
-                className="text-[#68716A] transition-colors hover:text-[#202922]"
+                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
               >
                 Pattern Recognition
               </Link>
-              <Link href="/questions" className="text-[#68716A] transition-colors hover:text-[#202922]">
+              <Link
+                href="/questions"
+                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
+              >
                 Question Bank
               </Link>
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex items-center gap-2 rounded-[8px] border border-[#E3E1D8] bg-white px-3 py-1.5 text-xs text-[#68716A] transition-colors hover:border-[#456454] hover:text-[#202922]"
+                className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text)]"
               >
                 <Search className="h-3.5 w-3.5" />
                 <span>Search</span>
-                <kbd className="rounded bg-[#F4F3EE] px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+                <kbd className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px]">
+                  ⌘K
+                </kbd>
               </button>
-              <Link
-                href="/dashboard"
-                className="rounded-[8px] bg-[#263F34] px-4 py-2 text-sm font-medium text-[#F4F3EE] transition-colors hover:bg-[#456454]"
-              >
+              <ThemeSwitcher />
+              <Link href="/dashboard" className="btn-3d btn-3d-primary px-4 py-2 text-sm">
                 Open Workspace
               </Link>
             </nav>
 
             <div className="flex items-center gap-2 md:hidden">
+              <ThemeSwitcher compact />
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search curriculum"
-                className="rounded-[8px] border border-[#E3E1D8] bg-white p-2 text-[#202922]"
+                className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)]"
               >
                 <Search className="h-4 w-4" />
               </button>
-              <Link
-                href="/dashboard"
-                className="rounded-[8px] bg-[#263F34] px-3.5 py-2 text-xs font-medium text-[#F4F3EE]"
-              >
+              <Link href="/dashboard" className="btn-3d btn-3d-primary px-3.5 py-2 text-xs">
                 Workspace
               </Link>
             </div>
@@ -151,21 +161,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F3EE] text-[#202922]">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E3E1D8] bg-[#F4F3EE]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
-        <Link href="/" className="flex items-center gap-2.5 font-serif text-lg text-[#202922]">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#263F34] font-mono text-xs text-[#F4F3EE]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/92 px-4 py-3 backdrop-blur-sm lg:hidden">
+        <Link href="/" className="flex items-center gap-2.5 font-serif text-lg text-[var(--text)]">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--accent)] font-mono text-xs text-[var(--accent-fg)]">
             DN
           </span>
           <span>DSA Nexus</span>
         </Link>
         <div className="flex items-center gap-2">
+          <ThemeSwitcher compact />
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search curriculum"
-            className="rounded-[8px] border border-[#E3E1D8] bg-white p-2 text-[#202922] hover:bg-[#EAE8E0]"
+            className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)] hover:bg-[var(--surface-2)]"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -173,7 +184,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="rounded-[8px] border border-[#E3E1D8] bg-white p-2 text-[#202922] hover:bg-[#EAE8E0]"
+            className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)] hover:bg-[var(--surface-2)]"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -183,18 +194,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Drawer */}
       {mobileOpen ? (
         <div
-          className="fixed inset-0 z-20 bg-[#202922]/30 lg:hidden"
+          className="fixed inset-0 z-20 bg-black/40 lg:hidden"
           onClick={() => setMobileOpen(false)}
         >
           <nav
             aria-label="Mobile Navigation"
-            className="h-full w-72 overflow-y-auto border-r border-[#E3E1D8] bg-[#F4F3EE] p-5 pt-20"
+            className="flex h-full w-72 flex-col justify-between overflow-y-auto border-r border-[var(--border)] bg-[var(--bg)] p-5 pt-20"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-6">
               {NAV_SECTIONS.map((section) => (
                 <div key={section.title}>
-                  <div className="mb-2 px-3 text-xs font-semibold text-[#68716A]">
+                  <div className="mb-2 px-3 text-xs font-semibold text-[var(--text-secondary)]">
                     {section.title}
                   </div>
                   <ul className="space-y-1">
@@ -208,8 +219,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             onClick={() => setMobileOpen(false)}
                             className={`flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-sm font-medium transition-colors ${
                               active
-                                ? "bg-[#263F34] text-[#F4F3EE]"
-                                : "text-[#202922] hover:bg-[#EAE8E0]"
+                                ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                                : "text-[var(--text)] hover:bg-[var(--surface-2)]"
                             }`}
                           >
                             <Icon className="h-4 w-4 shrink-0" />
@@ -222,29 +233,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               ))}
             </div>
+
+            <div className="border-t border-[var(--border)] pt-4">
+              <div className="mb-2 text-xs font-medium text-[var(--text-secondary)]">Theme</div>
+              <ThemeSwitcher />
+            </div>
           </nav>
         </div>
       ) : null}
 
       <div className="mx-auto flex max-w-[1860px]">
-        {/* Collapsible Desktop Sidebar (260px expanded / 72px collapsed) */}
+        {/* Collapsible Desktop Sidebar */}
         <aside
-          className={`hidden shrink-0 border-r border-[#E3E1D8] bg-[#F4F3EE] transition-all duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between ${
+          className={`hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg)] transition-all duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between ${
             collapsed ? "w-[72px] p-3" : "w-[260px] p-5"
           }`}
         >
           <div>
             <div className="mb-5 flex items-center justify-between gap-2">
               <Link href="/" className="flex items-center gap-2.5 overflow-hidden px-1">
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#263F34] font-mono text-xs font-semibold text-[#F4F3EE]">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent)] font-mono text-xs font-semibold text-[var(--accent-fg)]">
                   DN
                 </span>
                 {!collapsed ? (
                   <div>
-                    <div className="font-serif text-lg leading-tight text-[#202922]">
+                    <div className="font-serif text-lg leading-tight text-[var(--text)]">
                       DSA Nexus
                     </div>
-                    <div className="text-[11px] text-[#68716A]">Pattern Laboratory</div>
+                    <div className="text-[11px] text-[var(--text-secondary)]">
+                      Pattern Laboratory
+                    </div>
                   </div>
                 ) : null}
               </Link>
@@ -252,7 +270,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setCollapsed((c) => !c)}
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                className="rounded-[6px] p-1.5 text-[#68716A] hover:bg-[#EAE8E0] hover:text-[#202922]"
+                className="rounded-[6px] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
               >
                 {collapsed ? (
                   <PanelLeftOpen className="h-4 w-4" />
@@ -266,7 +284,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className={`mb-6 flex w-full items-center rounded-[8px] border border-[#E3E1D8] bg-white px-3 py-2 text-xs text-[#68716A] transition-colors hover:border-[#456454] hover:text-[#202922] ${
+              className={`mb-6 flex w-full items-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text)] ${
                 collapsed ? "justify-center" : "justify-between"
               }`}
               title="Search (Ctrl+K)"
@@ -276,7 +294,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {!collapsed ? <span>Quick search...</span> : null}
               </span>
               {!collapsed ? (
-                <kbd className="rounded bg-[#F4F3EE] px-1.5 py-0.5 font-mono text-[10px] text-[#68716A]">
+                <kbd className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
                   ⌘K
                 </kbd>
               ) : null}
@@ -286,7 +304,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {NAV_SECTIONS.map((section) => (
                 <div key={section.title}>
                   {!collapsed ? (
-                    <div className="mb-1.5 px-2.5 text-xs font-semibold text-[#68716A]">
+                    <div className="mb-1.5 px-2.5 text-xs font-semibold text-[var(--text-secondary)]">
                       {section.title}
                     </div>
                   ) : null}
@@ -303,8 +321,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               collapsed ? "justify-center" : ""
                             } ${
                               active
-                                ? "bg-[#263F34] text-[#F4F3EE]"
-                                : "text-[#202922] hover:bg-[#EAE8E0]"
+                                ? "bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs"
+                                : "text-[var(--text)] hover:bg-[var(--surface-2)]"
                             }`}
                           >
                             <Icon className="h-4 w-4 shrink-0" />
@@ -319,26 +337,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="border-t border-[#E3E1D8] pt-4">
+          <div className="space-y-3 border-t border-[var(--border)] pt-4">
+            <div className={collapsed ? "flex justify-center" : ""}>
+              <ThemeSwitcher compact={collapsed} />
+            </div>
+
             <div
-              className={`flex items-center gap-2.5 rounded-[8px] border border-[#E3E1D8] bg-white p-2.5 ${
+              className={`flex items-center gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2.5 ${
                 collapsed ? "justify-center" : ""
               }`}
             >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#456454] text-white">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]">
                 <User className="h-3.5 w-3.5" />
               </div>
               {!collapsed ? (
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[#202922]">Owner Lab</div>
-                  <div className="truncate text-[11px] text-[#68716A]">Local Demo Mode</div>
+                  <div className="truncate text-xs font-semibold text-[var(--text)]">Owner Lab</div>
+                  <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                    Local Demo Mode
+                  </div>
                 </div>
               ) : null}
             </div>
           </div>
         </aside>
 
-        {/* Main Content utilizing 1400–1520px desktop width */}
+        {/* Main Content */}
         <main
           key={pathname}
           className="animate-editorial-in min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-12 lg:py-9"

@@ -50,26 +50,28 @@ export default async function TopicDetailPage({
         }}
       />
 
-      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-[#E3E1D8] pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--border)] pb-6">
         <div className="max-w-3xl">
-          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[#68716A]">
-            <Link href="/" className="hover:text-[#202922]">
+          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[var(--text-secondary)]">
+            <Link href="/" className="hover:text-[var(--text)]">
               Home
             </Link>{" "}
             /{" "}
-            <Link href="/topics" className="hover:text-[#202922]">
+            <Link href="/topics" className="hover:text-[var(--text)]">
               Topics
             </Link>{" "}
-            / <span className="text-[#202922]">{topic.name}</span>
+            / <span className="text-[var(--text)]">{topic.name}</span>
           </nav>
-          <div className="mb-2 inline-block rounded bg-[#EDF1EC] px-2.5 py-0.5 text-xs font-medium text-[#263F34]">
+          <div className="mb-2 inline-block rounded bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--accent)]">
             {topic.category === "data_structure" ? "Data Structure" : "Algorithmic Paradigm"}
           </div>
-          <h1 className="text-4xl text-[#202922]">{topic.name}</h1>
-          <p className="mt-2 text-base leading-relaxed text-[#68716A]">{topic.summary}</p>
+          <h1 className="text-4xl text-[var(--text)]">{topic.name}</h1>
+          <p className="mt-2 text-base leading-relaxed text-[var(--text-secondary)]">
+            {topic.summary}
+          </p>
         </div>
 
-        <div className="rounded-[10px] border border-[#E3E1D8] bg-white p-4">
+        <div className="surface-panel rounded-[10px] p-4">
           <TopicIllustration slug={topic.slug} category={topic.category} />
         </div>
       </header>

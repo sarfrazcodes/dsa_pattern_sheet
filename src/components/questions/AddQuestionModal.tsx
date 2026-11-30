@@ -84,42 +84,50 @@ export function AddQuestionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#292D29]/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-[#E4E1D9] bg-white p-6 shadow-lg">
-        <div className="mb-4 flex items-center justify-between border-b border-[#E4E1D9] pb-3">
-          <h2 className="text-lg font-semibold text-[#292D29]">Add Question</h2>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        className="animate-editorial-in max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] p-6 shadow-[var(--shadow-lift)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between border-b border-[var(--border)] pb-3">
+          <h2 className="text-xl text-[var(--text)]">Add Question</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded p-1 text-[#777B73] hover:bg-[#EFECE4] hover:text-[#292D29]"
+            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {error ? (
-          <div className="mb-4 rounded border border-[#E5CBC6] bg-[#F7ECEA] px-3 py-2 text-xs text-[#8D3F36]">
+          <div className="mb-4 rounded-[8px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-3 py-2 text-xs text-[var(--status-revision-fg)]">
             {error}
           </div>
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-sm">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#292D29]">Question Title</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--text)]">
+              Question Title
+            </label>
             <input
               required
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Subarray Sum Equals K"
-              className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm focus:border-[#526B55] focus:outline-none"
+              className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#292D29]">Platform</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--text)]">Platform</label>
               <select
                 value={platform}
                 onChange={(e) => {
@@ -128,14 +136,14 @@ export function AddQuestionModal({
                   if (next === "codeforces") setSubmissionFormat("full_program_io");
                   else setSubmissionFormat("function_based");
                 }}
-                className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
               >
                 <option value="leetcode">LeetCode</option>
                 <option value="codeforces">Codeforces</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#292D29]">
+              <label className="mb-1 block text-xs font-medium text-[var(--text)]">
                 Platform Problem ID
               </label>
               <input
@@ -144,13 +152,13 @@ export function AddQuestionModal({
                 value={platformProblemId}
                 onChange={(e) => setPlatformProblemId(e.target.value)}
                 placeholder={platform === "leetcode" ? "e.g., 560" : "e.g., 1920C"}
-                className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#292D29]">
+            <label className="mb-1 block text-xs font-medium text-[var(--text)]">
               Canonical Problem URL
             </label>
             <input
@@ -159,17 +167,19 @@ export function AddQuestionModal({
               value={canonicalUrl}
               onChange={(e) => setCanonicalUrl(e.target.value)}
               placeholder="https://leetcode.com/problems/..."
-              className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+              className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#292D29]">Difficulty</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--text)]">
+                Difficulty
+              </label>
               <select
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-                className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
               >
                 {platform === "codeforces" ? <option value="beginner">Beginner</option> : null}
                 <option value="easy">Easy</option>
@@ -179,7 +189,7 @@ export function AddQuestionModal({
             </div>
             {platform === "codeforces" ? (
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#292D29]">
+                <label className="mb-1 block text-xs font-medium text-[var(--text)]">
                   Codeforces Rating
                 </label>
                 <input
@@ -189,18 +199,18 @@ export function AddQuestionModal({
                   step={100}
                   value={codeforcesRating}
                   onChange={(e) => setCodeforcesRating(e.target.value)}
-                  className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+                  className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
                 />
               </div>
             ) : (
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#292D29]">
+                <label className="mb-1 block text-xs font-medium text-[var(--text)]">
                   Submission Format
                 </label>
                 <select
                   value={submissionFormat}
                   onChange={(e) => setSubmissionFormat(e.target.value as SubmissionFormat)}
-                  className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+                  className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
                 >
                   <option value="function_based">Function-based</option>
                   <option value="full_program_io">Full-program I/O</option>
@@ -210,13 +220,13 @@ export function AddQuestionModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#292D29]">
-              Primary Topic & Pattern
+            <label className="mb-1 block text-xs font-medium text-[var(--text)]">
+              Primary Topic &amp; Pattern
             </label>
             <select
               value={primaryTopicPatternId}
               onChange={(e) => setPrimaryTopicPatternId(e.target.value)}
-              className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+              className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
             >
               {snapshot.topicPatterns.map((tp) => (
                 <option key={tp.id} value={tp.id}>
@@ -227,10 +237,10 @@ export function AddQuestionModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#292D29]">
-              Secondary Pattern Tags (optional — will not inflate topic totals)
+            <label className="mb-1 block text-xs font-medium text-[var(--text)]">
+              Secondary Pattern Tags (optional)
             </label>
-            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded border border-[#E4E1D9] bg-[#F6F5F0] p-2">
+            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2">
               {snapshot.topicPatterns
                 .filter((tp) => tp.id !== primaryTopicPatternId)
                 .map((tp) => {
@@ -239,7 +249,9 @@ export function AddQuestionModal({
                     <label
                       key={tp.id}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs ${
-                        checked ? "bg-[#526B55] text-white" : "bg-white text-[#292D29]"
+                        checked
+                          ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                          : "bg-[var(--surface)] text-[var(--text)]"
                       }`}
                     >
                       <input
@@ -259,7 +271,7 @@ export function AddQuestionModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#292D29]">
+            <label className="mb-1 block text-xs font-medium text-[var(--text)]">
               Original Learning Objective
             </label>
             <textarea
@@ -267,13 +279,13 @@ export function AddQuestionModal({
               value={learningObjective}
               onChange={(e) => setLearningObjective(e.target.value)}
               placeholder="One-sentence summary of what pattern or edge case this teaches..."
-              className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+              className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#292D29]">
+              <label className="mb-1 block text-xs font-medium text-[var(--text)]">
                 Company Tag (optional)
               </label>
               <input
@@ -281,17 +293,17 @@ export function AddQuestionModal({
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="e.g., Google"
-                className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#292D29]">
+              <label className="mb-1 block text-xs font-medium text-[var(--text)]">
                 Attribution Status
               </label>
               <select
                 value={verificationStatus}
                 onChange={(e) => setVerificationStatus(e.target.value as VerificationStatus)}
-                className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
               >
                 <option value="verified">Verified by reliable source</option>
                 <option value="community_reported">Community reported</option>
@@ -302,7 +314,7 @@ export function AddQuestionModal({
 
           {companyName.trim() ? (
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#292D29]">
+              <label className="mb-1 block text-xs font-medium text-[var(--text)]">
                 Evidence Source URL
               </label>
               <input
@@ -310,12 +322,12 @@ export function AddQuestionModal({
                 value={evidenceSourceUrl}
                 onChange={(e) => setEvidenceSourceUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
               />
             </div>
           ) : null}
 
-          <label className="flex items-center gap-2 text-xs text-[#777B73]">
+          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={isCustom}
@@ -324,18 +336,11 @@ export function AddQuestionModal({
             <span>Mark as personal custom practice question (removable)</span>
           </label>
 
-          <div className="flex justify-end gap-2 border-t border-[#E4E1D9] pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded border border-[#E4E1D9] bg-white px-4 py-2 text-sm font-medium text-[#292D29] hover:bg-[#EFECE4]"
-            >
+          <div className="flex justify-end gap-2.5 border-t border-[var(--border)] pt-4">
+            <button type="button" onClick={onClose} className="btn-3d btn-3d-secondary px-4 py-2 text-sm">
               Cancel
             </button>
-            <button
-              type="submit"
-              className="rounded bg-[#526B55] px-4 py-2 text-sm font-medium text-white hover:bg-[#435946]"
-            >
+            <button type="submit" className="btn-3d btn-3d-primary px-4 py-2 text-sm">
               Save Question
             </button>
           </div>

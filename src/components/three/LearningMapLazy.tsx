@@ -4,13 +4,14 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Layers, RotateCcw } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
 import { LEARNING_MAP_NODES, type LearningMapNode } from "./learningMapData";
 import { LearningMapFallback } from "./LearningMapFallback";
 
 const LearningMapCanvas = dynamic(() => import("./LearningMapCanvas"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-[#181E1A] text-xs text-[#A6B4A2]">
+    <div className="flex h-full w-full items-center justify-center bg-[var(--surface-2)] text-xs text-[var(--text-secondary)]">
       Initializing 3D learning network...
     </div>
   ),
@@ -37,6 +38,7 @@ export function LearningMapLazy({
   compact?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
   const [webglSupported, setWebglSupported] = useState<boolean | null>(null);
   const [isVisible, setIsVisible] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -75,26 +77,26 @@ export function LearningMapLazy({
   return (
     <div
       ref={containerRef}
-      className="overflow-hidden rounded-[12px] border border-[#263F34] bg-[#181E1A] shadow-[0_10px_30px_rgba(32,41,34,0.14)]"
+      className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-subtle)] transition-colors"
     >
-      {/* Top Legend & Navigation Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#263F34] px-4 py-2.5 text-xs text-[#F4F3EE]/90">
-        <div className="flex items-center gap-2 font-mono text-[11px] text-[#A6B4A2]">
+      {/* Top Legend & Controls Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--text)]">
+        <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--accent)]">
           <Layers className="h-3.5 w-3.5" />
-          <span>3-Tier DSA Network (Topic → Pattern → Problem)</span>
+          <span>3-Tier DSA Network</span>
         </div>
-        <div className="flex items-center gap-4 text-[11px]">
+        <div className="flex items-center gap-4 text-[11px] text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#456454]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
             Topics
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#B77B57]" />
+            <span className="h-2 w-2 rounded-full bg-[var(--accent-secondary)]" />
             Patterns
           </span>
           {!compact ? (
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#A6B4A2]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#8FA796]" />
               Problems
             </span>
           ) : null}
@@ -105,7 +107,7 @@ export function LearningMapLazy({
               setResetTick((t) => t + 1);
             }}
             title="Reset camera focus"
-            className="inline-flex items-center gap-1 rounded border border-[#263F34] bg-[#212A24] px-2 py-0.5 text-[11px] text-[#A6B4A2] hover:text-[#F4F3EE]"
+            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text)]"
           >
             <RotateCcw className="h-3 w-3" />
             <span>Reset</span>
@@ -119,6 +121,7 @@ export function LearningMapLazy({
           <LearningMapFallback
             selectedId={selectedNode.id}
             onSelect={(node) => setSelectedNode(node)}
+            theme={resolvedTheme}
           />
         ) : webglSupported === true ? (
           <LearningMapCanvas
@@ -126,26 +129,27 @@ export function LearningMapLazy({
             onSelect={(node) => setSelectedNode(node)}
             isVisible={isVisible}
             reducedMotion={reducedMotion}
+            theme={resolvedTheme}
             compact={compact}
             resetTick={resetTick}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#181E1A] text-xs text-[#A6B4A2]">
+          <div className="flex h-full w-full items-center justify-center bg-[var(--surface-2)] text-xs text-[var(--text-secondary)]">
             Preparing interactive map...
           </div>
         )}
       </div>
 
-      {/* Selected Node Information Panel */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#263F34] bg-[#212A24] px-5 py-3.5 text-[#F4F3EE]">
+      {/* Selected Node Inspector */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface-2)] px-5 py-3.5 text-[var(--text)]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded bg-[#181E1A] px-2 py-0.5 font-mono text-[11px] text-[#A6B4A2]">
+            <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent)] border border-[var(--border)]">
               {kindLabel}
             </span>
             <span className="font-serif text-lg">{selectedNode.label}</span>
           </div>
-          <p className="mt-0.5 text-xs text-[#F4F3EE]/75">{selectedNode.subtitle}</p>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{selectedNode.subtitle}</p>
         </div>
 
         {selectedNode.external ? (
@@ -153,16 +157,13 @@ export function LearningMapLazy({
             href={selectedNode.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#B77B57] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#9f6847]"
+            className="btn-3d btn-3d-primary px-4 py-2 text-xs"
           >
             <span>Open Problem</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         ) : (
-          <Link
-            href={selectedNode.href}
-            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#456454] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#263F34]"
-          >
+          <Link href={selectedNode.href} className="btn-3d btn-3d-primary px-4 py-2 text-xs">
             <span>Open {kindLabel}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>

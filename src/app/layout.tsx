@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Serif_Display, JetBrains_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { DsaProvider } from "@/context/DsaContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { AppShell } from "@/components/layout/AppShell";
 
 const manrope = Manrope({
@@ -42,16 +43,24 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var k="dsa_nexus_theme";var p=localStorage.getItem(k)||"system";var d=p==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.theme=d==="dark"?"dark":"light";}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${manrope.variable} ${dmSerif.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
-        <DsaProvider>
-          <AppShell>{children}</AppShell>
-        </DsaProvider>
+        <ThemeProvider>
+          <DsaProvider>
+            <AppShell>{children}</AppShell>
+          </DsaProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -38,35 +38,40 @@ export function TopicPatternClient({
   const remaining = Math.max(0, stats.total - stats.solved);
 
   return (
-    <section id="practice-section" className="scroll-mt-8 space-y-5 border-t border-[#E3E1D8] pt-10">
+    <section
+      id="practice-section"
+      className="scroll-mt-8 space-y-5 border-t border-[var(--border)] pt-10"
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[#456454]">
+          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
             <Target className="h-3.5 w-3.5" />
             <span>Mode B · Pattern-Specific Practice</span>
           </div>
-          <h2 className="mt-1 text-3xl text-[#202922]">
+          <h2 className="mt-1 text-3xl text-[var(--text)]">
             Practice: {patternName} in {topicName}
           </h2>
         </div>
       </div>
 
-      <div className="grid gap-4 rounded-[10px] border border-[#E3E1D8] bg-white p-5 sm:grid-cols-5">
+      <div className="surface-panel grid gap-4 rounded-[10px] p-5 sm:grid-cols-5">
         <div>
-          <div className="text-xs font-medium text-[#68716A]">Total</div>
-          <div className="mt-1 font-serif text-2xl text-[#202922]">{stats.total}</div>
+          <div className="text-xs font-medium text-[var(--text-secondary)]">Total</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--text)]">{stats.total}</div>
         </div>
         <div>
-          <div className="text-xs font-medium text-[#68716A]">Solved</div>
-          <div className="mt-1 font-serif text-2xl text-[#263F34]">{stats.solved}</div>
+          <div className="text-xs font-medium text-[var(--text-secondary)]">Solved</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--accent)]">{stats.solved}</div>
         </div>
         <div>
-          <div className="text-xs font-medium text-[#68716A]">Attempted</div>
-          <div className="mt-1 font-serif text-2xl text-[#B77B57]">{stats.attempted}</div>
+          <div className="text-xs font-medium text-[var(--text-secondary)]">Attempted</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--accent-secondary)]">
+            {stats.attempted}
+          </div>
         </div>
         <div>
-          <div className="text-xs font-medium text-[#68716A]">Remaining</div>
-          <div className="mt-1 font-serif text-2xl text-[#202922]">{remaining}</div>
+          <div className="text-xs font-medium text-[var(--text-secondary)]">Remaining</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--text)]">{remaining}</div>
         </div>
         <div className="flex flex-col justify-center">
           <ProgressBar percent={stats.completionPercent} label="Pattern Progress" />

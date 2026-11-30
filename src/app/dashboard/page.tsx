@@ -67,7 +67,6 @@ export default function DashboardPage() {
     (q) => (snapshot.progressByQuestionId[q.id]?.status ?? "not_started") === "not_started"
   );
 
-  // Derive 7-day activity bars from actual progress updatedAt / solvedAt timestamps
   const weeklyActivity = useMemo(() => {
     const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     const counts = [0, 0, 0, 0, 0, 0, 0];
@@ -75,7 +74,7 @@ export default function DashboardPage() {
       if (prog.status === "not_started") continue;
       const d = new Date(prog.solvedAt ?? prog.updatedAt);
       if (!Number.isNaN(d.getTime())) {
-        const dayIdx = (d.getDay() + 6) % 7; // Mon=0..Sun=6
+        const dayIdx = (d.getDay() + 6) % 7;
         counts[dayIdx] += 1;
       }
     }
@@ -87,7 +86,6 @@ export default function DashboardPage() {
     }));
   }, [snapshot.progressByQuestionId]);
 
-  // Visual learning journey across active topics
   const journeyTopics = snapshot.topics
     .filter((t) => snapshot.topicPatterns.some((tp) => tp.topicId === t.id))
     .slice(0, 6)
@@ -104,14 +102,13 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Personal Welcome + Current Study Session */}
-      <header className="grid gap-6 border-b border-[#E3E1D8] pb-6 lg:grid-cols-12 lg:items-end">
+      <header className="grid gap-6 border-b border-[var(--border)] pb-6 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
-          <p className="font-mono text-xs text-[#456454]">Study Workspace</p>
-          <h1 className="mt-1 text-4xl text-[#202922]">Welcome back to your DSA lab</h1>
-          <p className="mt-1.5 text-base text-[#68716A]">
+          <p className="font-mono text-xs text-[var(--accent)]">Study Workspace</p>
+          <h1 className="mt-1 text-4xl text-[var(--text)]">Welcome back to your DSA lab</h1>
+          <p className="mt-1.5 text-base text-[var(--text-secondary)]">
             Current session focus: clear{" "}
-            <strong className="font-semibold text-[#202922]">
+            <strong className="font-semibold text-[var(--text)]">
               {revisionQueue.length} revision {revisionQueue.length === 1 ? "item" : "items"}
             </strong>{" "}
             and complete 1 blind pattern-recognition round.
@@ -119,35 +116,30 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 lg:col-span-5 lg:justify-end">
-          <Link
-            href="/pattern-recognition"
-            className="inline-flex items-center gap-2 rounded-[8px] bg-[#263F34] px-4 py-2.5 text-sm font-medium text-[#F4F3EE] hover:bg-[#456454]"
-          >
-            <Compass className="h-4 w-4 text-[#B77B57]" />
+          <Link href="/pattern-recognition" className="btn-3d btn-3d-primary px-4 py-2.5 text-sm">
+            <Compass className="h-4 w-4 text-[var(--accent-secondary)]" />
             <span>Start Recognition</span>
           </Link>
-          <Link
-            href="/topics"
-            className="inline-flex items-center gap-2 rounded-[8px] border border-[#E3E1D8] bg-white px-4 py-2.5 text-sm font-medium text-[#202922] hover:border-[#456454]"
-          >
+          <Link href="/topics" className="btn-3d btn-3d-secondary px-4 py-2.5 text-sm">
             <span>Explore Topics</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </header>
 
-      {/* Progress Summary Band + Weekly Activity Chart */}
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className="grid gap-4 rounded-[12px] border border-[#E3E1D8] bg-white p-6 sm:grid-cols-2 lg:col-span-8 xl:grid-cols-4">
+        <div className="surface-panel grid gap-4 rounded-[12px] p-6 sm:grid-cols-2 lg:col-span-8 xl:grid-cols-4">
           <div className="flex items-center gap-4">
             <ProgressRing
               percent={globalStats.completionPercent}
-              color="#263F34"
+              color="var(--accent)"
               label={`${globalStats.solved}/${globalStats.total}`}
             />
             <div>
-              <div className="text-xs font-semibold text-[#202922]">Questions Solved</div>
-              <div className="text-xs text-[#68716A]">{globalStats.completionPercent}% complete</div>
+              <div className="text-xs font-semibold text-[var(--text)]">Questions Solved</div>
+              <div className="text-xs text-[var(--text-secondary)]">
+                {globalStats.completionPercent}% complete
+              </div>
             </div>
           </div>
 
@@ -156,70 +148,72 @@ export default function DashboardPage() {
               percent={Math.round(
                 (patternsPractised / Math.max(1, snapshot.topicPatterns.length)) * 100
               )}
-              color="#456454"
+              color="var(--accent)"
               label={`${patternsPractised}/${snapshot.topicPatterns.length}`}
             />
             <div>
-              <div className="text-xs font-semibold text-[#202922]">Patterns Practised</div>
-              <div className="text-xs text-[#68716A]">Active guides</div>
+              <div className="text-xs font-semibold text-[var(--text)]">Patterns Practised</div>
+              <div className="text-xs text-[var(--text-secondary)]">Active guides</div>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
             <ProgressRing
               percent={Math.round((topicsExplored / Math.max(1, snapshot.topics.length)) * 100)}
-              color="#B77B57"
+              color="var(--accent-secondary)"
               label={`${topicsExplored}/${snapshot.topics.length}`}
             />
             <div>
-              <div className="text-xs font-semibold text-[#202922]">Topics Explored</div>
-              <div className="text-xs text-[#68716A]">Across 25 domains</div>
+              <div className="text-xs font-semibold text-[var(--text)]">Topics Explored</div>
+              <div className="text-xs text-[var(--text-secondary)]">Across 25 domains</div>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
             <ProgressRing
               percent={recognitionStats.accuracyPercent}
-              color="#202922"
+              color="var(--text)"
               label={`${recognitionStats.accuracyPercent}%`}
             />
             <div>
-              <div className="text-xs font-semibold text-[#202922]">Recognition</div>
-              <div className="text-xs text-[#68716A]">{revisionQueue.length} need revision</div>
+              <div className="text-xs font-semibold text-[var(--text)]">Recognition</div>
+              <div className="text-xs text-[var(--text-secondary)]">
+                {revisionQueue.length} need revision
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Weekly Activity Chart */}
-        <div className="rounded-[12px] border border-[#E3E1D8] bg-white p-6 lg:col-span-4">
+        <div className="surface-panel rounded-[12px] p-6 lg:col-span-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#202922]">Weekly Activity</h2>
-            <span className="font-mono text-xs text-[#68716A]">
+            <h2 className="text-base font-semibold text-[var(--text)]">Weekly Activity</h2>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
               {globalStats.solved + globalStats.attempted + globalStats.needsRevision} touched
             </span>
           </div>
           <div className="mt-4 flex h-20 items-end justify-between gap-2">
             {weeklyActivity.map((day) => (
               <div key={day.label} className="flex flex-1 flex-col items-center gap-1.5">
-                <div className="flex h-14 w-full items-end rounded bg-[#F4F3EE] p-0.5">
+                <div className="flex h-14 w-full items-end rounded bg-[var(--surface-2)] p-0.5">
                   <div
-                    className="w-full rounded-sm bg-[#456454] transition-all duration-300"
+                    className="w-full rounded-sm bg-[var(--accent)] transition-all duration-300"
                     style={{ height: `${Math.max(day.count > 0 ? 18 : 4, day.heightPct)}%` }}
                     title={`${day.label}: ${day.count} problems`}
                   />
                 </div>
-                <span className="font-mono text-[10px] text-[#68716A]">{day.label}</span>
+                <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                  {day.label}
+                </span>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Prominent Visual Learning Journey */}
-      <section className="rounded-[12px] border border-[#E3E1D8] bg-white p-6">
+      <section className="surface-panel rounded-[12px] p-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl text-[#202922]">Learning Journey Across Core Topics</h2>
-          <Link href="/topics" className="text-xs font-semibold text-[#263F34] hover:underline">
+          <h2 className="text-xl text-[var(--text)]">Learning Journey Across Core Topics</h2>
+          <Link href="/topics" className="text-xs font-semibold text-[var(--accent)] hover:underline">
             View full curriculum →
           </Link>
         </div>
@@ -228,15 +222,15 @@ export default function DashboardPage() {
             <Link
               key={topic.id}
               href={`/topics/${topic.slug}`}
-              className="rounded-[8px] border border-[#E3E1D8] bg-[#F4F3EE]/60 p-3.5 transition-colors hover:border-[#456454] hover:bg-white"
+              className="card-interactive rounded-[8px] bg-[var(--surface-2)]/60 p-3.5"
             >
-              <div className="truncate text-sm font-semibold text-[#202922]">{topic.name}</div>
-              <div className="mt-1 font-mono text-xs text-[#68716A]">
+              <div className="truncate text-sm font-semibold text-[var(--text)]">{topic.name}</div>
+              <div className="mt-1 font-mono text-xs text-[var(--text-secondary)]">
                 {stats.solved}/{stats.total} solved
               </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E3E1D8]">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
                 <div
-                  className="h-full rounded-full bg-[#263F34]"
+                  className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
                   style={{ width: `${stats.completionPercent}%` }}
                 />
               </div>
@@ -245,22 +239,21 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Main Split: Recommended Step + Activity + Map Preview */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
           {nextSuggested ? (
-            <div className="rounded-[12px] border border-[#E3E1D8] bg-white p-6">
+            <div className="surface-panel rounded-[12px] p-6">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#456454]">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
                   <Target className="h-3.5 w-3.5" />
                   <span>Recommended Next Step</span>
                 </span>
-                <span className="font-mono text-xs text-[#68716A]">
+                <span className="font-mono text-xs text-[var(--text-secondary)]">
                   #{nextSuggested.platformProblemId}
                 </span>
               </div>
-              <h2 className="mt-2 text-2xl text-[#202922]">{nextSuggested.title}</h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#68716A]">
+              <h2 className="mt-2 text-2xl text-[var(--text)]">{nextSuggested.title}</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
                 {nextSuggested.learningObjective}
               </p>
               <div className="mt-4 flex flex-wrap gap-2.5">
@@ -268,14 +261,11 @@ export default function DashboardPage() {
                   href={nextSuggested.canonicalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-[8px] bg-[#263F34] px-4 py-2 text-xs font-medium text-[#F4F3EE] hover:bg-[#456454]"
+                  className="btn-3d btn-3d-primary px-4 py-2 text-xs"
                 >
                   Open on {nextSuggested.platform === "leetcode" ? "LeetCode" : "Codeforces"}
                 </a>
-                <Link
-                  href="/questions"
-                  className="rounded-[8px] border border-[#E3E1D8] bg-[#F4F3EE] px-4 py-2 text-xs font-medium text-[#202922] hover:bg-[#EAE8E0]"
-                >
+                <Link href="/questions" className="btn-3d btn-3d-secondary px-4 py-2 text-xs">
                   Open Question Bank
                 </Link>
               </div>
@@ -283,22 +273,22 @@ export default function DashboardPage() {
           ) : null}
 
           <div className="grid gap-6 sm:grid-cols-2">
-            <div className="rounded-[12px] border border-[#E3E1D8] bg-white p-5">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#202922]">
-                <CheckCircle2 className="h-4 w-4 text-[#263F34]" />
+            <div className="surface-panel rounded-[12px] p-5">
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+                <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
                 <span>Recently Solved</span>
               </div>
               {recentlySolved.length === 0 ? (
-                <p className="text-xs text-[#68716A]">No solved questions yet.</p>
+                <p className="text-xs text-[var(--text-secondary)]">No solved questions yet.</p>
               ) : (
                 <ul className="space-y-2.5 text-xs">
                   {recentlySolved.map((q) => (
                     <li
                       key={q.id}
-                      className="flex items-center justify-between border-b border-[#E3E1D8] pb-2 last:border-b-0 last:pb-0"
+                      className="flex items-center justify-between border-b border-[var(--border)] pb-2 last:border-b-0 last:pb-0"
                     >
-                      <span className="truncate pr-2 font-medium text-[#202922]">{q.title}</span>
-                      <span className="shrink-0 font-mono text-[#68716A]">
+                      <span className="truncate pr-2 font-medium text-[var(--text)]">{q.title}</span>
+                      <span className="shrink-0 font-mono text-[var(--text-secondary)]">
                         #{q.platformProblemId}
                       </span>
                     </li>
@@ -307,27 +297,35 @@ export default function DashboardPage() {
               )}
             </div>
 
-            <div className="rounded-[12px] border border-[#E3E1D8] bg-white p-5">
+            <div className="surface-panel rounded-[12px] p-5">
               <div className="mb-3 flex items-center justify-between">
-                <span className="flex items-center gap-2 text-sm font-semibold text-[#202922]">
-                  <Clock className="h-4 w-4 text-[#B77B57]" />
+                <span className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+                  <Clock className="h-4 w-4 text-[var(--accent-secondary)]" />
                   <span>Needs Revision</span>
                 </span>
-                <Link href="/revision" className="text-xs font-medium text-[#263F34] hover:underline">
+                <Link
+                  href="/revision"
+                  className="text-xs font-medium text-[var(--accent)] hover:underline"
+                >
                   View all →
                 </Link>
               </div>
               {revisionQueue.length === 0 ? (
-                <p className="text-xs text-[#68716A]">No questions in revision queue.</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  No questions in revision queue.
+                </p>
               ) : (
                 <ul className="space-y-2.5 text-xs">
                   {revisionQueue.slice(0, 5).map((q) => (
                     <li
                       key={q.id}
-                      className="flex items-center justify-between border-b border-[#E3E1D8] pb-2 last:border-b-0 last:pb-0"
+                      className="flex items-center justify-between border-b border-[var(--border)] pb-2 last:border-b-0 last:pb-0"
                     >
-                      <span className="truncate pr-2 font-medium text-[#202922]">{q.title}</span>
-                      <Link href="/revision" className="shrink-0 text-[#B77B57] hover:underline">
+                      <span className="truncate pr-2 font-medium text-[var(--text)]">{q.title}</span>
+                      <Link
+                        href="/revision"
+                        className="shrink-0 text-[var(--accent-secondary)] hover:underline"
+                      >
                         Review
                       </Link>
                     </li>
@@ -340,8 +338,11 @@ export default function DashboardPage() {
 
         <aside className="space-y-3 lg:col-span-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg text-[#202922]">Learning Map Preview</h2>
-            <Link href="/revision" className="inline-flex items-center gap-1 text-xs text-[#68716A] hover:text-[#202922]">
+            <h2 className="text-lg text-[var(--text)]">Learning Map Preview</h2>
+            <Link
+              href="/revision"
+              className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text)]"
+            >
               <RotateCcw className="h-3 w-3" />
               <span>{revisionQueue.length} due</span>
             </Link>

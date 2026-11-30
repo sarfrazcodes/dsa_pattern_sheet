@@ -1,54 +1,78 @@
-/* DSA Nexus — Iteration 2: Interactive Digital Laboratory Design Tokens */
-:root {
-  /* Palette */
-  --color-bg: #F4F3EE;
-  --color-bg-subtle: #EAE8E0;
-  --color-surface: #FFFFFF;
-  --color-ink: #202922;
-  --color-forest: #263F34;
-  --color-forest-secondary: #456454;
-  --color-copper: #B77B57;
-  --color-copper-soft: #F7EDE6;
-  --color-sage: #A6B4A2;
-  --color-sage-soft: #EDF1EC;
-  --color-stone: #E3E1D8;
-  --color-muted: #68716A;
-  --color-graphite: #181E1A;
-  --color-graphite-surface: #212A24;
+/* DSA Nexus — Dual-Theme Semantic Design Tokens */
+:root,
+[data-theme="light"] {
+  --bg: #F4F5F0;
+  --surface: #FFFFFF;
+  --surface-2: #ECEFE8;
+  --surface-elevated: #FFFFFF;
+  --text: #24352C;
+  --text-secondary: #65736A;
+  --accent: #315C4A;
+  --accent-hover: #254739;
+  --accent-fg: #F4F5F0;
+  --accent-soft: #E6EFE9;
+  --accent-secondary: #B9815C;
+  --accent-secondary-soft: #F7EDE6;
+  --border: #D9E0D7;
+  --shadow-subtle: 0 2px 10px rgba(26, 45, 34, 0.07);
+  --shadow-lift: 0 10px 26px rgba(26, 45, 34, 0.12);
+  --code-bg: #18231E;
+  --code-fg: #EAF0E9;
 
   /* Semantic Status */
-  --color-status-solved-bg: #EDF1EC;
-  --color-status-solved-fg: #263F34;
-  --color-status-solved-border: #C7D3C4;
-  --color-status-attempted-bg: #F7EDE6;
-  --color-status-attempted-fg: #925634;
-  --color-status-attempted-border: #E5C9B8;
-  --color-status-revision-bg: #F6E8E6;
-  --color-status-revision-fg: #843730;
-  --color-status-revision-border: #DFBDB9;
+  --status-solved-bg: #E6EFE9;
+  --status-solved-fg: #244839;
+  --status-solved-border: #BED2C5;
+  --status-attempted-bg: #F7EDE6;
+  --status-attempted-fg: #8E5433;
+  --status-attempted-border: #E5C8B5;
+  --status-revision-bg: #F6E8E6;
+  --status-revision-fg: #843730;
+  --status-revision-border: #DFBDB9;
 
   /* Typography */
   --font-display: var(--font-dm-serif), Georgia, Cambria, "Times New Roman", serif;
   --font-body: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-code: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Layout */
-  --container-max: 1520px;
-  --sidebar-width: 260px;
-  --sidebar-collapsed-width: 72px;
-
-  /* Radii */
-  --radius-sm: 4px;
+  /* Radii & Motion */
+  --radius-sm: 5px;
   --radius-md: 8px;
   --radius-lg: 12px;
-
-  /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(32, 41, 34, 0.04);
-  --shadow-sm: 0 2px 8px rgba(32, 41, 34, 0.06);
-  --shadow-md: 0 10px 30px rgba(32, 41, 34, 0.08);
-
-  /* Motion */
   --ease-lab: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
-  --duration-base: 240ms;
+  --duration-base: 220ms;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #121B18;
+  --surface: #1A2520;
+  --surface-2: #202C26;
+  --surface-elevated: #27352E;
+  --text: #EAF0E9;
+  --text-secondary: #AAB9AD;
+  --accent: #7EA88B;
+  --accent-hover: #93BA9F;
+  --accent-fg: #121B18;
+  --accent-soft: rgba(126, 168, 139, 0.15);
+  --accent-secondary: #D19A72;
+  --accent-secondary-soft: rgba(209, 154, 114, 0.15);
+  --border: #35453B;
+  --shadow-subtle: 0 4px 14px rgba(0, 0, 0, 0.3);
+  --shadow-lift: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --code-bg: #0E1512;
+  --code-fg: #EAF0E9;
+
+  /* Semantic Status */
+  --status-solved-bg: rgba(126, 168, 139, 0.16);
+  --status-solved-fg: #A3CBB0;
+  --status-solved-border: #3B5745;
+  --status-attempted-bg: rgba(209, 154, 114, 0.16);
+  --status-attempted-fg: #E2B28E;
+  --status-attempted-border: #634937;
+  --status-revision-bg: rgba(208, 112, 102, 0.16);
+  --status-revision-fg: #E8A69E;
+  --status-revision-border: #633D39;
+  color-scheme: dark;
 }

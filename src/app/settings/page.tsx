@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { RotateCcw, Save } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
+import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 
 export default function SettingsPage() {
   const { snapshot, updateCurationTargets, resetDemoState } = useDsa();
@@ -21,68 +22,35 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8 pb-12">
-      <header className="border-b border-[#E3E1D8] pb-6">
-        <p className="font-mono text-xs text-[#456454]">Configuration</p>
-        <h1 className="mt-1 text-4xl text-[#202922]">Settings</h1>
-        <p className="mt-1.5 text-base text-[#68716A]">
-          Configure pattern curation targets and manage local demo data.
+      <header className="border-b border-[var(--border)] pb-6">
+        <p className="font-mono text-xs text-[var(--accent)]">Configuration</p>
+        <h1 className="mt-1 text-4xl text-[var(--text)]">Settings</h1>
+        <p className="mt-1.5 text-base text-[var(--text-secondary)]">
+          Configure appearance, pattern curation targets, and local demo data.
         </p>
       </header>
 
       {savedNotice ? (
-        <div className="rounded-[8px] border border-[#C7D3C4] bg-[#EDF1EC] px-4 py-2.5 text-sm text-[#263F34]">
+        <div className="rounded-[8px] border border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] px-4 py-2.5 text-sm text-[var(--status-solved-fg)]">
           {savedNotice}
         </div>
       ) : null}
 
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-[10px] border border-[#E3E1D8] bg-white p-6">
-          <h2 className="text-xl text-[#202922]">Question Curation Targets</h2>
-          <p className="mt-1 text-sm text-[#68716A]">
-            Recommended defaults: 12 LeetCode (range 10–15) and 7 Codeforces (range 5–10) per
-            Topic-Pattern.
+        <section className="surface-panel rounded-[10px] p-6">
+          <h2 className="text-xl text-[var(--text)]">Appearance &amp; Theme</h2>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Choose Light, Dark, or follow your operating system preference. Saved locally and
+            compatible with future user profile sync.
           </p>
-
-          <form onSubmit={handleSaveTargets} className="mt-4 space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#202922]">
-                LeetCode Target per Pattern
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={lcTarget}
-                onChange={(e) => setLcTarget(Number(e.target.value))}
-                className="w-full rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#202922]">
-                Codeforces Target per Pattern
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={cfTarget}
-                onChange={(e) => setCfTarget(Number(e.target.value))}
-                className="w-full rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-3 py-2 text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#263F34] px-4 py-2 text-xs font-medium text-[#F4F3EE] hover:bg-[#456454]"
-            >
-              <Save className="h-3.5 w-3.5" />
-              <span>Save Curation Targets</span>
-            </button>
-          </form>
+          <div className="mt-4">
+            <ThemeSwitcher />
+          </div>
         </section>
 
-        <section className="rounded-[10px] border border-[#E3E1D8] bg-white p-6">
-          <h2 className="text-xl text-[#202922]">Local Demo State</h2>
-          <p className="mt-1 text-sm leading-relaxed text-[#68716A]">
+        <section className="surface-panel rounded-[10px] p-6">
+          <h2 className="text-xl text-[var(--text)]">Local Demo State</h2>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
             Authentication, Supabase PostgreSQL persistence, and Row Level Security are scheduled for
             Milestone 2. Currently your changes are stored locally in browser{" "}
             <code>localStorage</code>.
@@ -93,11 +61,54 @@ export default function SettingsPage() {
               resetDemoState();
               setSavedNotice("Demo state reset to initial curated seed data.");
             }}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-[8px] border border-[#DFBDB9] bg-[#F6E8E6] px-4 py-2 text-xs font-medium text-[#843730] hover:bg-[#eedbd8]"
+            className="btn-3d mt-5 border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-4 py-2 text-xs text-[var(--status-revision-fg)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset Local Demo Data</span>
           </button>
+        </section>
+
+        <section className="surface-panel rounded-[10px] p-6 md:col-span-2">
+          <h2 className="text-xl text-[var(--text)]">Question Curation Targets</h2>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Recommended defaults: 12 LeetCode (range 10–15) and 7 Codeforces (range 5–10) per
+            Topic-Pattern.
+          </p>
+
+          <form onSubmit={handleSaveTargets} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--text)]">
+                LeetCode Target per Pattern
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={lcTarget}
+                onChange={(e) => setLcTarget(Number(e.target.value))}
+                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--text)]">
+                Codeforces Target per Pattern
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={cfTarget}
+                onChange={(e) => setCfTarget(Number(e.target.value))}
+                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <button type="submit" className="btn-3d btn-3d-primary px-4 py-2 text-xs">
+                <Save className="h-3.5 w-3.5" />
+                <span>Save Curation Targets</span>
+              </button>
+            </div>
+          </form>
         </section>
       </div>
     </div>

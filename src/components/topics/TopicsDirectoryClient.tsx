@@ -60,19 +60,19 @@ export function TopicsDirectoryClient() {
   return (
     <div className="space-y-12">
       {/* Search, Category Filter & Sort Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-[#E3E1D8] bg-white p-3.5 shadow-[0_1px_2px_rgba(32,41,34,0.04)]">
+      <div className="surface-panel flex flex-wrap items-center gap-3 rounded-[10px] p-3.5">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#68716A]" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--text-secondary)]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter topics by name or concept..."
-            className="w-full rounded-[8px] border border-[#E3E1D8] bg-[#F4F3EE] py-2 pl-9 pr-3 text-sm text-[#202922] placeholder-[#68716A] focus:border-[#456454] focus:outline-none"
+            className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] py-2 pl-9 pr-3 text-sm text-[var(--text)] placeholder-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
           />
         </div>
 
-        <div className="flex items-center gap-1 rounded-[8px] border border-[#E3E1D8] bg-[#F4F3EE] p-1 text-xs">
+        <div className="flex items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-1 text-xs">
           {(
             [
               { id: "all", label: "All Domains" },
@@ -86,8 +86,8 @@ export function TopicsDirectoryClient() {
               onClick={() => setCategoryFilter(tab.id)}
               className={`rounded-[6px] px-3 py-1.5 font-medium transition-colors ${
                 categoryFilter === tab.id
-                  ? "bg-[#263F34] text-[#F4F3EE]"
-                  : "text-[#68716A] hover:text-[#202922]"
+                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text)]"
               }`}
             >
               {tab.label}
@@ -99,7 +99,7 @@ export function TopicsDirectoryClient() {
           aria-label="Sort topics"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as SortMode)}
-          className="rounded-[8px] border border-[#E3E1D8] bg-[#F4F3EE] px-3 py-2 text-xs font-medium text-[#202922]"
+          className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs font-medium text-[var(--text)]"
         >
           <option value="order">Sort: Curriculum Order</option>
           <option value="patterns">Sort: Most Patterns</option>
@@ -109,22 +109,24 @@ export function TopicsDirectoryClient() {
       </div>
 
       {enrichedTopics.length === 0 ? (
-        <div className="rounded-[10px] border border-dashed border-[#E3E1D8] bg-white p-10 text-center text-sm text-[#68716A]">
+        <div className="surface-panel rounded-[10px] border-dashed p-10 text-center text-sm text-[var(--text-secondary)]">
           No topics match &ldquo;{search}&rdquo;.
         </div>
       ) : null}
 
-      {/* A. Data Structures — Architectural Blueprint Modules (3-col on 1440+, 2-col on md) */}
+      {/* A. Data Structures */}
       {dsList.length > 0 ? (
         <section className="space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E3E1D8] pb-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="text-2xl text-[#202922]">Data Structures</h2>
-              <p className="text-sm text-[#68716A]">
+              <h2 className="text-2xl text-[var(--text)]">Data Structures</h2>
+              <p className="text-sm text-[var(--text-secondary)]">
                 Foundational memory structures and their associated problem-solving patterns.
               </p>
             </div>
-            <span className="font-mono text-xs text-[#68716A]">{dsList.length} domains</span>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
+              {dsList.length} domains
+            </span>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -132,31 +134,33 @@ export function TopicsDirectoryClient() {
               <Link
                 key={topic.id}
                 href={`/topics/${topic.slug}`}
-                className="group flex flex-col justify-between rounded-[10px] border border-[#E3E1D8] bg-white p-6 transition-all hover:border-[#456454] hover:shadow-[0_4px_14px_rgba(32,41,34,0.06)]"
+                className="card-interactive group flex flex-col justify-between rounded-[10px] p-6"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <TopicIllustration slug={topic.slug} category={topic.category} />
-                    <span className="font-mono text-xs text-[#68716A]">
+                    <span className="font-mono text-xs text-[var(--text-secondary)]">
                       {patternCount} {patternCount === 1 ? "pattern" : "patterns"}
                     </span>
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-2">
-                    <h3 className="text-xl text-[#202922] group-hover:text-[#263F34]">
+                    <h3 className="text-xl text-[var(--text)] group-hover:text-[var(--accent)]">
                       {topic.name}
                     </h3>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-[#68716A] transition-transform group-hover:translate-x-0.5 group-hover:text-[#263F34]" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
                   </div>
 
-                  <p className="mt-2 text-sm leading-relaxed text-[#68716A]">{topic.summary}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {topic.summary}
+                  </p>
 
                   {topicPatternNames.length > 0 ? (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {topicPatternNames.map((name) => (
                         <span
                           key={name}
-                          className="rounded bg-[#EDF1EC] px-2 py-0.5 text-[11px] font-medium text-[#263F34]"
+                          className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]"
                         >
                           {name}
                         </span>
@@ -165,10 +169,10 @@ export function TopicsDirectoryClient() {
                   ) : null}
                 </div>
 
-                <div className="mt-5 space-y-2 border-t border-[#E3E1D8] pt-3.5">
-                  <div className="flex items-center justify-between font-mono text-xs text-[#68716A]">
+                <div className="mt-5 space-y-2 border-t border-[var(--border)] pt-3.5">
+                  <div className="flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
                     <span>{stats.total} questions</span>
-                    <span className="text-[#202922]">
+                    <span className="text-[var(--text)]">
                       {stats.solved}/{stats.total} solved
                     </span>
                   </div>
@@ -180,25 +184,29 @@ export function TopicsDirectoryClient() {
         </section>
       ) : null}
 
-      {/* B. Algorithms — Structured Paradigm Ledger */}
+      {/* B. Algorithms */}
       {algoList.length > 0 ? (
         <section className="space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E3E1D8] pb-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="text-2xl text-[#202922]">Algorithms &amp; Problem-Solving Paradigms</h2>
-              <p className="text-sm text-[#68716A]">
+              <h2 className="text-2xl text-[var(--text)]">
+                Algorithms &amp; Problem-Solving Paradigms
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)]">
                 Decision frameworks for searching, optimization, recursion, and state transitions.
               </p>
             </div>
-            <span className="font-mono text-xs text-[#68716A]">{algoList.length} domains</span>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
+              {algoList.length} domains
+            </span>
           </div>
 
-          <div className="divide-y divide-[#E3E1D8] rounded-[10px] border border-[#E3E1D8] bg-white">
+          <div className="surface-panel divide-y divide-[var(--border)] rounded-[10px]">
             {algoList.map(({ topic, stats, patternCount, topicPatternNames }) => (
               <Link
                 key={topic.id}
                 href={`/topics/${topic.slug}`}
-                className="group flex flex-col justify-between gap-4 px-6 py-4.5 transition-colors hover:bg-[#F4F3EE]/70 lg:flex-row lg:items-center"
+                className="group flex flex-col justify-between gap-4 px-6 py-4.5 transition-colors hover:bg-[var(--surface-2)]/60 lg:flex-row lg:items-center"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-4">
                   <div className="hidden sm:block">
@@ -206,22 +214,22 @@ export function TopicsDirectoryClient() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-lg text-[#202922] group-hover:text-[#263F34]">
+                      <h3 className="text-lg text-[var(--text)] group-hover:text-[var(--accent)]">
                         {topic.name}
                       </h3>
-                      <span className="rounded bg-[#F7EDE6] px-2 py-0.5 font-mono text-[11px] text-[#925634]">
+                      <span className="rounded bg-[var(--accent-secondary-soft)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent-secondary)]">
                         {patternCount} {patternCount === 1 ? "pattern" : "patterns"}
                       </span>
                       {topicPatternNames.map((name) => (
                         <span
                           key={name}
-                          className="rounded bg-[#F4F3EE] px-2 py-0.5 text-[11px] text-[#68716A]"
+                          className="rounded bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
                         >
                           {name}
                         </span>
                       ))}
                     </div>
-                    <p className="mt-1 text-sm text-[#68716A]">{topic.summary}</p>
+                    <p className="mt-1 text-sm text-[var(--text-secondary)]">{topic.summary}</p>
                   </div>
                 </div>
 
@@ -232,7 +240,7 @@ export function TopicsDirectoryClient() {
                       label={`${stats.solved}/${stats.total} solved`}
                     />
                   </div>
-                  <ArrowRight className="h-4 w-4 text-[#68716A] group-hover:text-[#263F34]" />
+                  <ArrowRight className="h-4 w-4 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
                 </div>
               </Link>
             ))}

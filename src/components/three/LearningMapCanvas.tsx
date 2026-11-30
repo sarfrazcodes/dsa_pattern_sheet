@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
+import type { ResolvedTheme } from "@/context/ThemeContext";
 import {
   LEARNING_MAP_EDGES,
   LEARNING_MAP_NODES,
@@ -14,27 +15,43 @@ function NetworkNode({
   node,
   isSelected,
   isConnected,
+  isDimmed,
   reducedMotion,
+  theme,
   onSelect,
   onHoverChange,
 }: {
   node: LearningMapNode;
   isSelected: boolean;
   isConnected: boolean;
+  isDimmed: boolean;
   reducedMotion: boolean;
+  theme: ResolvedTheme;
   onSelect: (node: LearningMapNode) => void;
   onHoverChange: (id: string | null) => void;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
-  const radius = node.level === 1 ? 0.3 : node.level === 2 ? 0.21 : 0.13;
+  const isDark = theme === "dark";
+  const radius = node.level === 1 ? 0.31 : node.level === 2 ? 0.22 : 0.135;
+
   const baseColor =
-    node.level === 1 ? "#456454" : node.level === 2 ? "#B77B57" : "#A6B4A2";
+    node.level === 1
+      ? isDark
+        ? "#7EA88B"
+        : "#315C4A"
+      : node.level === 2
+      ? isDark
+        ? "#D19A72"
+        : "#B9815C"
+      : isDark
+      ? "#9EB3A3"
+      : "#6E8978";
 
   useFrame(({ clock }) => {
     if (!meshRef.current) return;
-    const targetScale = isSelected ? 1.28 : hovered ? 1.18 : isConnected ? 1.08 : 1;
+    const targetScale = isSelected ? 1.3 : hovered ? 1.2 : isConnected ? 1.09 : isDimmed ? 0.9 : 1;
     meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12);
     if (!reducedMotion) {
       const phase = node.position[0] * 0.5;
@@ -42,7 +59,6 @@ function NetworkNode({
     }
   });
 
-  // Prevent overlapping labels: only show Level 1 labels by default, or hovered/selected/connected
   const showLabel = node.level === 1 || isSelected || hovered || isConnected;
 
   return (
@@ -67,35 +83,48 @@ function NetworkNode({
       >
         <sphereGeometry args={[radius, 28, 28]} />
         <meshStandardMaterial
-          color={isSelected ? "#F4F3EE" : baseColor}
+          color={isSelected ? (isDark ? "#EAF0E9" : "#24352C") : baseColor}
           emissive={isSelected || hovered ? baseColor : "#000000"}
-          emissiveIntensity={isSelected ? 0.4 : hovered ? 0.25 : 0}
-          roughness={0.32}
-          metalness={0.15}
+          emissiveIntensity={isSelected ? 0.35 : hovered ? 0.22 : 0}
+          roughness={0.3}
+          metalness={0.18}
+          transparent
+          opacity={isDimmed && !hovered ? 0.48 : 1}
         />
       </mesh>
 
       {isSelected ? (
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <ringGeometry args={[radius + 0.07, radius + 0.11, 32]} />
-          <meshBasicMaterial color="#F4F3EE" side={THREE.DoubleSide} transparent opacity={0.85} />
+          <meshBasicMaterial
+            color={isDark ? "#EAF0E9" : "#315C4A"}
+            side={THREE.DoubleSide}
+            transparent
+            opacity={0.85}
+          />
         </mesh>
       ) : null}
 
       {showLabel ? (
         <Html
-          position={[0, radius + 0.18, 0]}
+          position={[0, radius + 0.19, 0]}
           center
           distanceFactor={9.5}
           style={{ pointerEvents: "none" }}
         >
           <div
-            className={`whitespace-nowrap rounded-[4px] px-2 py-0.5 text-[10px] font-medium tracking-tight ${
+            className={`whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[10px] font-medium tracking-tight transition-opacity ${
               isSelected
-                ? "bg-[#F4F3EE] text-[#202922] shadow-sm"
+                ? isDark
+                  ? "bg-[#EAF0E9] text-[#121B18] shadow-sm"
+                  : "bg-[#24352C] text-[#F4F5F0] shadow-sm"
                 : hovered
-                ? "bg-[#263F34] text-[#F4F3EE] border border-[#A6B4A2]/50"
-                : "bg-[#181E1A]/90 text-[#F4F3EE] border border-[#456454]/45"
+                ? isDark
+                  ? "bg-[#27352E] text-[#EAF0E9] border border-[#7EA88B]/60"
+                  : "bg-[#FFFFFF] text-[#24352C] border border-[#315C4A]"
+                : isDark
+                ? "bg-[#1A2520]/90 text-[#EAF0E9] border border-[#35453B]"
+                : "bg-[#FFFFFF]/92 text-[#24352C] border border-[#D9E0D7] shadow-xs"
             }`}
           >
             {node.label}
@@ -142,6 +171,7 @@ export default function LearningMapCanvas({
   onSelect,
   isVisible,
   reducedMotion,
+  theme = "dark",
   compact = false,
   resetTick = 0,
 }: {
@@ -149,10 +179,12 @@ export default function LearningMapCanvas({
   onSelect: (node: LearningMapNode) => void;
   isVisible: boolean;
   reducedMotion: boolean;
+  theme?: ResolvedTheme;
   compact?: boolean;
   resetTick?: number;
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const isDark = theme === "dark";
 
   const nodes = useMemo(
     () => (compact ? LEARNING_MAP_NODES.filter((n) => n.level !== 3) : LEARNING_MAP_NODES),
@@ -160,7 +192,6 @@ export default function LearningMapCanvas({
   );
 
   const nodeById = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-
   const activeFocusId = hoveredId ?? selectedId;
 
   const connectedIds = useMemo(() => {
@@ -174,6 +205,9 @@ export default function LearningMapCanvas({
   }, [activeFocusId]);
 
   const selectedNode = selectedId ? nodeById.get(selectedId) ?? null : null;
+  const bg = isDark ? "#141C18" : "#ECEFE8";
+  const gridPrimary = isDark ? "#2D3E35" : "#CED7CC";
+  const gridSecondary = isDark ? "#1E2A24" : "#DFE5DD";
 
   return (
     <Canvas
@@ -182,14 +216,17 @@ export default function LearningMapCanvas({
       camera={{ position: [0, 0.25, compact ? 10.8 : 10.4], fov: 44 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
     >
-      <color attach="background" args={["#181E1A"]} />
-      <fog attach="fog" args={["#181E1A", 12, 22]} />
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[6, 8, 6]} intensity={1.15} color="#F4F3EE" />
-      <pointLight position={[-6, -4, 4]} intensity={0.45} color="#B77B57" />
+      <color attach="background" args={[bg]} />
+      <fog attach="fog" args={[bg, 12, 22]} />
+      <ambientLight intensity={isDark ? 0.78 : 0.95} />
+      <directionalLight position={[6, 8, 6]} intensity={isDark ? 1.15 : 0.9} color="#FFFFFF" />
+      <pointLight
+        position={[-6, -4, 4]}
+        intensity={0.45}
+        color={isDark ? "#D19A72" : "#B9815C"}
+      />
 
-      {/* Subtle architectural tier planes */}
-      <gridHelper args={[12, 12, "#263F34", "#212A24"]} position={[0, -2.15, 0]} />
+      <gridHelper args={[12, 12, gridPrimary, gridSecondary]} position={[0, -2.15, 0]} />
 
       <CameraRig
         selectedNode={selectedNode}
@@ -197,7 +234,6 @@ export default function LearningMapCanvas({
         resetTick={resetTick}
       />
 
-      {/* Hierarchical Connections */}
       {LEARNING_MAP_EDGES.map((edge) => {
         const a = nodeById.get(edge.from);
         const b = nodeById.get(edge.to);
@@ -207,26 +243,41 @@ export default function LearningMapCanvas({
           <Line
             key={`${edge.from}-${edge.to}`}
             points={[a.position, b.position]}
-            color={active ? "#B77B57" : "#456454"}
-            lineWidth={active ? 2.1 : 1}
+            color={
+              active
+                ? isDark
+                  ? "#D19A72"
+                  : "#B9815C"
+                : isDark
+                ? "#4D6D5B"
+                : "#7A9484"
+            }
+            lineWidth={active ? 2.2 : 1}
             transparent
-            opacity={active ? 0.95 : 0.34}
+            opacity={active ? 0.95 : activeFocusId ? 0.18 : 0.38}
           />
         );
       })}
 
-      {/* Hierarchical Nodes */}
-      {nodes.map((node) => (
-        <NetworkNode
-          key={node.id}
-          node={node}
-          isSelected={node.id === selectedId}
-          isConnected={connectedIds.has(node.id)}
-          reducedMotion={reducedMotion}
-          onSelect={onSelect}
-          onHoverChange={setHoveredId}
-        />
-      ))}
+      {nodes.map((node) => {
+        const isSelected = node.id === selectedId;
+        const isConnected = connectedIds.has(node.id);
+        const isDimmed = Boolean(activeFocusId) && !isSelected && !isConnected && node.id !== activeFocusId;
+
+        return (
+          <NetworkNode
+            key={node.id}
+            node={node}
+            isSelected={isSelected}
+            isConnected={isConnected}
+            isDimmed={isDimmed}
+            reducedMotion={reducedMotion}
+            theme={theme}
+            onSelect={onSelect}
+            onHoverChange={setHoveredId}
+          />
+        );
+      })}
 
       <OrbitControls
         enablePan={false}

@@ -25,15 +25,15 @@ export default function TopicsPage() {
         }}
       />
 
-      <header className="border-b border-[#E3E1D8] pb-6">
-        <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[#68716A]">
-          <Link href="/" className="hover:text-[#202922]">
+      <header className="border-b border-[var(--border)] pb-6">
+        <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[var(--text-secondary)]">
+          <Link href="/" className="hover:text-[var(--text)]">
             Home
           </Link>{" "}
-          / <span className="text-[#202922]">Explore Topics</span>
+          / <span className="text-[var(--text)]">Explore Topics</span>
         </nav>
-        <h1 className="text-4xl text-[#202922]">Explore Topics</h1>
-        <p className="mt-2 max-w-3xl text-base leading-relaxed text-[#68716A]">
+        <h1 className="text-4xl text-[var(--text)]">Explore Topics</h1>
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-[var(--text-secondary)]">
           Topics represent core Data Structures and Algorithmic Domains. Open any topic to inspect
           its associated pattern modules and curated LeetCode &amp; Codeforces progression.
         </p>

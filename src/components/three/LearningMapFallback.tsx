@@ -1,16 +1,26 @@
 "use client";
 
 import React from "react";
+import type { ResolvedTheme } from "@/context/ThemeContext";
 import { LEARNING_MAP_EDGES, LEARNING_MAP_NODES, type LearningMapNode } from "./learningMapData";
 
 export function LearningMapFallback({
   selectedId,
   onSelect,
+  theme = "dark",
 }: {
   selectedId: string | null;
   onSelect: (node: LearningMapNode) => void;
+  theme?: ResolvedTheme;
 }) {
   const nodeById = new Map(LEARNING_MAP_NODES.map((n) => [n.id, n]));
+  const isDark = theme === "dark";
+
+  const bg = isDark ? "#141C18" : "#ECEFE8";
+  const gridStroke = isDark ? "#27352E" : "#D9E0D7";
+  const labelFill = isDark ? "#EAF0E9" : "#24352C";
+  const activeEdge = isDark ? "#D19A72" : "#B9815C";
+  const idleEdge = isDark ? "#4D6D5B" : "#7A9484";
 
   const project = (pos: [number, number, number]) => {
     const x = 350 + pos[0] * 62;
@@ -25,11 +35,10 @@ export function LearningMapFallback({
       aria-label="Hierarchical DSA Topic, Pattern, and Question Network"
       className="h-full w-full select-none"
     >
-      <rect width="700" height="370" fill="#181E1A" />
-      {/* Tier guide lines */}
-      <line x1="24" y1="62" x2="676" y2="62" stroke="#263F34" strokeDasharray="3 4" strokeWidth={1} />
-      <line x1="24" y1="182" x2="676" y2="182" stroke="#263F34" strokeDasharray="3 4" strokeWidth={1} />
-      <line x1="24" y1="295" x2="676" y2="295" stroke="#263F34" strokeDasharray="3 4" strokeWidth={1} />
+      <rect width="700" height="370" fill={bg} />
+      <line x1="24" y1="62" x2="676" y2="62" stroke={gridStroke} strokeDasharray="3 4" strokeWidth={1} />
+      <line x1="24" y1="182" x2="676" y2="182" stroke={gridStroke} strokeDasharray="3 4" strokeWidth={1} />
+      <line x1="24" y1="295" x2="676" y2="295" stroke={gridStroke} strokeDasharray="3 4" strokeWidth={1} />
 
       <g>
         {LEARNING_MAP_EDGES.map((edge) => {
@@ -46,8 +55,8 @@ export function LearningMapFallback({
               y1={p1.y}
               x2={p2.x}
               y2={p2.y}
-              stroke={active ? "#B77B57" : "#456454"}
-              strokeWidth={active ? 2 : 1.1}
+              stroke={active ? activeEdge : idleEdge}
+              strokeWidth={active ? 2.2 : 1.1}
               strokeOpacity={active ? 0.95 : 0.45}
             />
           );
@@ -59,20 +68,30 @@ export function LearningMapFallback({
         const isSelected = node.id === selectedId;
         const r = node.level === 1 ? 10 : node.level === 2 ? 7.5 : 5;
         const fill =
-          node.level === 1 ? "#456454" : node.level === 2 ? "#B77B57" : "#A6B4A2";
+          node.level === 1
+            ? isDark
+              ? "#7EA88B"
+              : "#315C4A"
+            : node.level === 2
+            ? isDark
+              ? "#D19A72"
+              : "#B9815C"
+            : isDark
+            ? "#9EB3A3"
+            : "#6E8978";
 
         return (
           <g key={node.id} onClick={() => onSelect(node)} className="cursor-pointer">
             {isSelected ? (
-              <circle cx={x} cy={y} r={r + 5} fill="none" stroke="#F4F3EE" strokeWidth={1.5} />
+              <circle cx={x} cy={y} r={r + 5} fill="none" stroke={labelFill} strokeWidth={1.5} />
             ) : null}
-            <circle cx={x} cy={y} r={r} fill={fill} stroke="#181E1A" strokeWidth={1.5} />
+            <circle cx={x} cy={y} r={r} fill={fill} stroke={bg} strokeWidth={1.5} />
             {node.level === 1 || isSelected ? (
               <text
                 x={x}
                 y={y + r + 13}
                 textAnchor="middle"
-                fill="#F4F3EE"
+                fill={labelFill}
                 fontSize={node.level === 1 ? 10 : 8.5}
                 fontFamily="var(--font-body)"
               >

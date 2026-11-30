@@ -6,7 +6,7 @@ export function ProgressRing({
   percent,
   size = 68,
   strokeWidth = 5,
-  color = "#263F34",
+  color = "var(--accent)",
   label,
 }: {
   percent: number;
@@ -28,7 +28,7 @@ export function ProgressRing({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#E3E1D8"
+          stroke="var(--border)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -44,7 +44,7 @@ export function ProgressRing({
           className="transition-all duration-300"
         />
       </svg>
-      <span className="absolute font-mono text-xs font-semibold text-[#202922]">
+      <span className="absolute font-mono text-xs font-semibold text-[var(--text)]">
         {label ?? `${clamped}%`}
       </span>
     </div>
