@@ -1,0 +1,168 @@
+export type TopicCategory = "data_structure" | "algorithm";
+
+export type Platform = "leetcode" | "codeforces" | "codechef" | "geeksforgeeks";
+
+export type Difficulty = "beginner" | "easy" | "medium" | "hard";
+
+export type SubmissionFormat = "function_based" | "full_program_io";
+
+export type ProgressStatus = "not_started" | "attempted" | "solved" | "needs_revision";
+
+export type VerificationStatus = "verified" | "community_reported" | "unverified";
+
+export interface Topic {
+  id: string;
+  slug: string;
+  name: string;
+  category: TopicCategory;
+  summary: string;
+  displayOrder: number;
+}
+
+export interface Pattern {
+  id: string;
+  slug: string;
+  name: string;
+  shortDescription: string;
+}
+
+export interface TopicPattern {
+  id: string;
+  topicId: string;
+  patternId: string;
+  slug: string;
+  introduction: string;
+  detailedExplanation: string;
+  howItWorks: string;
+  whenToUse: string;
+  recognitionClues: string[];
+  problemKeywords: string[];
+  visualDryRun: string;
+  stepByStepAlgorithm: string[];
+  cppTemplate: string;
+  timeComplexity: string;
+  spaceComplexity: string;
+  commonMistakes: string[];
+  relatedPatternIds: string[];
+  targetLeetcodeCount: number;
+  targetCodeforcesCount: number;
+  displayOrder: number;
+}
+
+export interface Company {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export interface QuestionCompany {
+  companyId: string;
+  companyName: string;
+  evidenceSourceUrl: string;
+  evidenceType: string;
+  verificationStatus: VerificationStatus;
+  dateChecked: string;
+}
+
+export interface QuestionPatternAssignment {
+  questionId: string;
+  topicPatternId: string;
+  isPrimary: boolean;
+  progressionOrder: number;
+}
+
+export interface Question {
+  id: string;
+  title: string;
+  platform: Platform;
+  platformProblemId: string;
+  canonicalUrl: string;
+  difficulty: Difficulty;
+  codeforcesRating?: number | null;
+  learningObjective: string;
+  estimatedMinutes?: number | null;
+  submissionFormat: SubmissionFormat;
+  companies: QuestionCompany[];
+  isPublished: boolean;
+  isCustom?: boolean;
+}
+
+export interface UserQuestionProgress {
+  userId: string;
+  questionId: string;
+  status: ProgressStatus;
+  attempts: number;
+  personalNotes: string;
+  mistakes: string;
+  solvedAt?: string | null;
+  revisionDueAt?: string | null;
+  updatedAt: string;
+}
+
+export interface RecognitionAttempt {
+  id: string;
+  userId: string;
+  questionId: string;
+  expectedTopicPatternId: string;
+  guessedTopicId: string;
+  guessedPatternId: string;
+  isCorrect: boolean;
+  attemptedAt: string;
+}
+
+export interface ExternalPlatformProfile {
+  platform: Platform;
+  handle: string;
+  profileUrl: string;
+  isVerified: boolean;
+  lastSyncedAt?: string | null;
+  lastSyncMessage?: string | null;
+}
+
+export interface CurationTargets {
+  leetcodePerPattern: number;
+  codeforcesPerPattern: number;
+}
+
+export interface ProgressStats {
+  total: number;
+  solved: number;
+  attempted: number;
+  needsRevision: number;
+  notStarted: number;
+  completionPercent: number;
+}
+
+export interface RecognitionStats {
+  totalAttempts: number;
+  correctAttempts: number;
+  accuracyPercent: number;
+  weakPatterns: Array<{
+    topicPatternId: string;
+    patternName: string;
+    topicName: string;
+    attempts: number;
+    mistakes: number;
+  }>;
+}
+
+export interface NewQuestionInput {
+  title: string;
+  platform: Platform;
+  platformProblemId: string;
+  canonicalUrl: string;
+  difficulty: Difficulty;
+  codeforcesRating?: number | null;
+  primaryTopicPatternId: string;
+  secondaryTopicPatternIds: string[];
+  learningObjective: string;
+  estimatedMinutes?: number | null;
+  submissionFormat: SubmissionFormat;
+  companyAttribution?: {
+    companyName: string;
+    evidenceSourceUrl: string;
+    evidenceType: string;
+    verificationStatus: VerificationStatus;
+  } | null;
+  isCustom?: boolean;
+}
