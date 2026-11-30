@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { Component, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Layers, RotateCcw } from "lucide-react";
@@ -17,14 +17,36 @@ const LearningMapCanvas = dynamic(() => import("./LearningMapCanvas"), {
   ),
 });
 
+class MapErrorBoundary extends Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
 function detectWebGL(): boolean {
   if (typeof window === "undefined") return false;
   try {
     const canvas = document.createElement("canvas");
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"))
-    );
+    const ctx =
+      canvas.getContext("webgl2") ||
+      canvas.getContext("webgl") ||
+      canvas.getContext("experimental-webgl");
+    return Boolean(ctx);
   } catch {
     return false;
   }
@@ -40,6 +62,7 @@ export function LearningMapLazy({
   const containerRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme } = useTheme();
   const [webglSupported, setWebglSupported] = useState<boolean | null>(null);
+  const [contextFailed, setContextFailed] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [resetTick, setResetTick] = useState(0);
@@ -73,6 +96,14 @@ export function LearningMapLazy({
       : selectedNode.kind === "pattern"
       ? "Pattern"
       : "Problem";
+
+  const svgFallback = (
+    <LearningMapFallback
+      selectedId={selectedNode.id}
+      onSelect={(node) => setSelectedNode(node)}
+      theme={resolvedTheme}
+    />
+  );
 
   return (
     <div
@@ -115,24 +146,23 @@ export function LearningMapLazy({
         </div>
       </div>
 
-      {/* 3D Canvas or SVG Fallback */}
+      {/* 3D Canvas with ErrorBoundary + SVG Fallback */}
       <div className={`relative w-full ${heightClass}`}>
-        {webglSupported === false ? (
-          <LearningMapFallback
-            selectedId={selectedNode.id}
-            onSelect={(node) => setSelectedNode(node)}
-            theme={resolvedTheme}
-          />
+        {webglSupported === false || contextFailed ? (
+          svgFallback
         ) : webglSupported === true ? (
-          <LearningMapCanvas
-            selectedId={selectedNode.id}
-            onSelect={(node) => setSelectedNode(node)}
-            isVisible={isVisible}
-            reducedMotion={reducedMotion}
-            theme={resolvedTheme}
-            compact={compact}
-            resetTick={resetTick}
-          />
+          <MapErrorBoundary fallback={svgFallback}>
+            <LearningMapCanvas
+              selectedId={selectedNode.id}
+              onSelect={(node) => setSelectedNode(node)}
+              isVisible={isVisible}
+              reducedMotion={reducedMotion}
+              theme={resolvedTheme}
+              compact={compact}
+              resetTick={resetTick}
+              onContextLost={() => setContextFailed(true)}
+            />
+          </MapErrorBoundary>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[var(--surface-2)] text-xs text-[var(--text-secondary)]">
             Preparing interactive map...
@@ -144,7 +174,7 @@ export function LearningMapLazy({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface-2)] px-5 py-3.5 text-[var(--text)]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent)] border border-[var(--border)]">
+            <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent)]">
               {kindLabel}
             </span>
             <span className="font-serif text-lg">{selectedNode.label}</span>

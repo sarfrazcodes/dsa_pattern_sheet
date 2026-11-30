@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -10,6 +10,15 @@ import {
   LEARNING_MAP_NODES,
   type LearningMapNode,
 } from "./learningMapData";
+
+function SceneThemeSync({ bg }: { bg: string }) {
+  const { scene } = useThree();
+  useEffect(() => {
+    scene.background = new THREE.Color(bg);
+    scene.fog = new THREE.Fog(bg, 12, 22);
+  }, [scene, bg]);
+  return null;
+}
 
 function NetworkNode({
   node,
@@ -174,6 +183,7 @@ export default function LearningMapCanvas({
   theme = "dark",
   compact = false,
   resetTick = 0,
+  onContextLost,
 }: {
   selectedId: string | null;
   onSelect: (node: LearningMapNode) => void;
@@ -182,6 +192,7 @@ export default function LearningMapCanvas({
   theme?: ResolvedTheme;
   compact?: boolean;
   resetTick?: number;
+  onContextLost?: () => void;
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const isDark = theme === "dark";
@@ -214,10 +225,15 @@ export default function LearningMapCanvas({
       dpr={compact ? [1, 1.25] : [1, 1.75]}
       frameloop={isVisible ? "always" : "demand"}
       camera={{ position: [0, 0.25, compact ? 10.8 : 10.4], fov: 44 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, powerPreference: "default" }}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          onContextLost?.();
+        });
+      }}
     >
-      <color attach="background" args={[bg]} />
-      <fog attach="fog" args={[bg, 12, 22]} />
+      <SceneThemeSync bg={bg} />
       <ambientLight intensity={isDark ? 0.78 : 0.95} />
       <directionalLight position={[6, 8, 6]} intensity={isDark ? 1.15 : 0.9} color="#FFFFFF" />
       <pointLight
@@ -226,7 +242,11 @@ export default function LearningMapCanvas({
         color={isDark ? "#D19A72" : "#B9815C"}
       />
 
-      <gridHelper args={[12, 12, gridPrimary, gridSecondary]} position={[0, -2.15, 0]} />
+      <gridHelper
+        key={theme}
+        args={[12, 12, gridPrimary, gridSecondary]}
+        position={[0, -2.15, 0]}
+      />
 
       <CameraRig
         selectedNode={selectedNode}
@@ -262,7 +282,8 @@ export default function LearningMapCanvas({
       {nodes.map((node) => {
         const isSelected = node.id === selectedId;
         const isConnected = connectedIds.has(node.id);
-        const isDimmed = Boolean(activeFocusId) && !isSelected && !isConnected && node.id !== activeFocusId;
+        const isDimmed =
+          Boolean(activeFocusId) && !isSelected && !isConnected && node.id !== activeFocusId;
 
         return (
           <NetworkNode
