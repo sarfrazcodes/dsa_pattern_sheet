@@ -81,19 +81,19 @@ export function QuestionTable({
   return (
     <div className="space-y-4">
       {showFilters ? (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-[8px] border border-[#DEDCD4] bg-white p-3">
+        <div className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-[#E3E1D8] bg-white p-3.5">
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search title or problem ID..."
-            className="min-w-[180px] flex-1 rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-3 py-1.5 text-sm text-[#141B27] placeholder-[#5E6875] focus:border-[#54718B] focus:outline-none"
+            className="min-w-[200px] flex-1 rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-3 py-1.5 text-sm text-[#202922] placeholder-[#68716A] focus:border-[#456454] focus:outline-none"
           />
           <select
             aria-label="Filter by platform"
             value={platformFilter}
             onChange={(e) => setPlatformFilter(e.target.value as "all" | Platform)}
-            className="rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-2.5 py-1.5 text-xs font-medium text-[#141B27]"
+            className="rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-2.5 py-1.5 text-xs font-medium text-[#202922]"
           >
             <option value="all">All Platforms</option>
             <option value="leetcode">LeetCode</option>
@@ -103,7 +103,7 @@ export function QuestionTable({
             aria-label="Filter by difficulty"
             value={difficultyFilter}
             onChange={(e) => setDifficultyFilter(e.target.value as "all" | Difficulty)}
-            className="rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-2.5 py-1.5 text-xs font-medium text-[#141B27]"
+            className="rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-2.5 py-1.5 text-xs font-medium text-[#202922]"
           >
             <option value="all">All Difficulties</option>
             <option value="beginner">Beginner</option>
@@ -115,7 +115,7 @@ export function QuestionTable({
             aria-label="Filter by pattern"
             value={patternFilter}
             onChange={(e) => setPatternFilter(e.target.value)}
-            className="rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-2.5 py-1.5 text-xs font-medium text-[#141B27]"
+            className="rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-2.5 py-1.5 text-xs font-medium text-[#202922]"
           >
             <option value="all">All Patterns</option>
             {snapshot.patterns.map((p) => (
@@ -128,7 +128,7 @@ export function QuestionTable({
             aria-label="Filter by completion status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "all" | ProgressStatus)}
-            className="rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-2.5 py-1.5 text-xs font-medium text-[#141B27]"
+            className="rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-2.5 py-1.5 text-xs font-medium text-[#202922]"
           >
             <option value="all">All Statuses</option>
             <option value="not_started">Not Started</option>
@@ -140,12 +140,12 @@ export function QuestionTable({
       ) : null}
 
       {filtered.length === 0 ? (
-        <div className="rounded-[8px] border border-dashed border-[#DEDCD4] bg-white p-8 text-center text-sm text-[#5E6875]">
+        <div className="rounded-[10px] border border-dashed border-[#E3E1D8] bg-white p-8 text-center text-sm text-[#68716A]">
           {emptyMessage}
         </div>
       ) : (
         <>
-          {/* Mobile Adapted View (zero horizontal overflow) */}
+          {/* Mobile Adapted View */}
           <div className="space-y-3 md:hidden">
             {filtered.map((q) => {
               const prog = snapshot.progressByQuestionId[q.id];
@@ -153,33 +153,31 @@ export function QuestionTable({
               const patternLabels = getPatternLabels(q.id);
               const isExpanded = expandedId === q.id;
               return (
-                <div key={q.id} className="rounded-[8px] border border-[#DEDCD4] bg-white p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <a
-                      href={q.canonicalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 font-medium text-[#141B27] hover:text-[#54718B]"
-                    >
-                      <span className="font-mono text-xs text-[#5E6875]">#{q.platformProblemId}</span>
-                      <span>{q.title}</span>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#5E6875]" />
-                    </a>
-                  </div>
-                  <p className="mt-1.5 text-xs text-[#5E6875]">{q.learningObjective}</p>
+                <div key={q.id} className="rounded-[8px] border border-[#E3E1D8] bg-white p-4">
+                  <a
+                    href={q.canonicalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-medium text-[#202922] hover:text-[#263F34]"
+                  >
+                    <span className="font-mono text-xs text-[#68716A]">#{q.platformProblemId}</span>
+                    <span>{q.title}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#68716A]" />
+                  </a>
+                  <p className="mt-1.5 text-xs text-[#68716A]">{q.learningObjective}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <PlatformBadge platform={q.platform} />
                     <DifficultyBadge difficulty={q.difficulty} codeforcesRating={q.codeforcesRating} />
                     {patternLabels.map((p) => (
                       <span
                         key={p.id}
-                        className="rounded bg-[#F2EFE7] px-2 py-0.5 text-[11px] text-[#141B27]"
+                        className="rounded bg-[#F4F3EE] px-2 py-0.5 text-[11px] text-[#202922]"
                       >
                         {p.label}
                       </span>
                     ))}
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#DEDCD4] pt-3">
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E3E1D8] pt-3">
                     <StatusSelect
                       value={status}
                       ariaLabel={`Status for ${q.title}`}
@@ -193,14 +191,14 @@ export function QuestionTable({
                     <button
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : q.id)}
-                      className="inline-flex items-center gap-1 rounded-[4px] border border-[#DEDCD4] bg-[#F2EFE7] px-2.5 py-1 text-xs font-medium text-[#141B27]"
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-2.5 py-1 text-xs font-medium text-[#202922]"
                     >
                       <FileText className="h-3.5 w-3.5" />
                       <span>Notes</span>
                     </button>
                   </div>
                   {isExpanded ? (
-                    <div className="mt-3 space-y-3 border-t border-[#DEDCD4] pt-3">
+                    <div className="mt-3 space-y-3 border-t border-[#E3E1D8] pt-3">
                       <textarea
                         rows={2}
                         value={prog?.personalNotes ?? ""}
@@ -208,7 +206,7 @@ export function QuestionTable({
                           updateQuestionProgress(q.id, { personalNotes: e.target.value })
                         }
                         placeholder="Personal notes..."
-                        className="w-full rounded border border-[#DEDCD4] bg-[#F2EFE7] p-2 text-xs"
+                        className="w-full rounded border border-[#E3E1D8] bg-[#F4F3EE] p-2 text-xs"
                       />
                       <textarea
                         rows={2}
@@ -217,7 +215,7 @@ export function QuestionTable({
                           updateQuestionProgress(q.id, { mistakes: e.target.value })
                         }
                         placeholder="Mistake log..."
-                        className="w-full rounded border border-[#DEDCD4] bg-[#F2EFE7] p-2 text-xs"
+                        className="w-full rounded border border-[#E3E1D8] bg-[#F4F3EE] p-2 text-xs"
                       />
                     </div>
                   ) : null}
@@ -226,12 +224,12 @@ export function QuestionTable({
             })}
           </div>
 
-          {/* Desktop High-Quality Editorial Table */}
-          <div className="hidden overflow-hidden rounded-[8px] border border-[#DEDCD4] bg-white md:block">
+          {/* Desktop High-Scan Table */}
+          <div className="hidden overflow-hidden rounded-[10px] border border-[#E3E1D8] bg-white md:block">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#DEDCD4] bg-[#F2EFE7] font-mono text-[11px] uppercase tracking-wider text-[#5E6875]">
+                  <tr className="border-b border-[#E3E1D8] bg-[#F4F3EE] text-xs font-semibold text-[#68716A]">
                     <th className="px-4 py-3">Problem</th>
                     <th className="px-4 py-3">Platform</th>
                     <th className="px-4 py-3">Difficulty</th>
@@ -240,7 +238,7 @@ export function QuestionTable({
                     <th className="px-4 py-3 text-right">Notes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DEDCD4]">
+                <tbody className="divide-y divide-[#E3E1D8]">
                   {filtered.map((q) => {
                     const prog = snapshot.progressByQuestionId[q.id];
                     const status: ProgressStatus = prog?.status ?? "not_started";
@@ -249,50 +247,50 @@ export function QuestionTable({
 
                     return (
                       <React.Fragment key={q.id}>
-                        <tr className="transition-colors hover:bg-[#F2EFE7]/50">
-                          <td className="px-4 py-3 align-top">
+                        <tr className="transition-colors hover:bg-[#F4F3EE]/50">
+                          <td className="px-4 py-3.5 align-top">
                             <a
                               href={q.canonicalUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 font-medium text-[#141B27] hover:text-[#54718B] hover:underline"
+                              className="inline-flex items-center gap-1.5 font-medium text-[#202922] hover:text-[#263F34] hover:underline"
                             >
-                              <span className="font-mono text-xs text-[#5E6875]">
+                              <span className="font-mono text-xs text-[#68716A]">
                                 #{q.platformProblemId}
                               </span>
                               <span>{q.title}</span>
-                              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#5E6875]" />
+                              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#68716A]" />
                             </a>
-                            <p className="mt-1 max-w-md text-xs leading-relaxed text-[#5E6875]">
+                            <p className="mt-1 max-w-lg text-xs leading-relaxed text-[#68716A]">
                               {q.learningObjective}
                             </p>
                           </td>
-                          <td className="px-4 py-3 align-top">
+                          <td className="px-4 py-3.5 align-top">
                             <PlatformBadge platform={q.platform} />
-                            <div className="mt-1 font-mono text-[10px] text-[#5E6875]">
+                            <div className="mt-1 font-mono text-[11px] text-[#68716A]">
                               {q.submissionFormat === "function_based" ? "Function" : "Full I/O"}
                             </div>
                           </td>
-                          <td className="px-4 py-3 align-top">
+                          <td className="px-4 py-3.5 align-top">
                             <DifficultyBadge
                               difficulty={q.difficulty}
                               codeforcesRating={q.codeforcesRating}
                             />
                             {q.estimatedMinutes ? (
-                              <div className="mt-1 font-mono text-[10px] text-[#5E6875]">
+                              <div className="mt-1 font-mono text-[11px] text-[#68716A]">
                                 ~{q.estimatedMinutes}m
                               </div>
                             ) : null}
                           </td>
-                          <td className="px-4 py-3 align-top">
+                          <td className="px-4 py-3.5 align-top">
                             <div className="flex flex-wrap gap-1">
                               {patternLabels.map((p) => (
                                 <span
                                   key={p.id}
                                   className={`rounded-[4px] px-2 py-0.5 text-[11px] ${
                                     p.isPrimary
-                                      ? "bg-[#EEF2EC] font-medium text-[#3B5238]"
-                                      : "bg-[#F2EFE7] text-[#5E6875]"
+                                      ? "bg-[#EDF1EC] font-medium text-[#263F34]"
+                                      : "bg-[#F4F3EE] text-[#68716A]"
                                   }`}
                                 >
                                   {p.label}
@@ -300,7 +298,7 @@ export function QuestionTable({
                               ))}
                             </div>
                           </td>
-                          <td className="px-4 py-3 align-top">
+                          <td className="px-4 py-3.5 align-top">
                             <StatusSelect
                               value={status}
                               ariaLabel={`Status for ${q.title}`}
@@ -312,11 +310,11 @@ export function QuestionTable({
                               }
                             />
                           </td>
-                          <td className="px-4 py-3 text-right align-top">
+                          <td className="px-4 py-3.5 text-right align-top">
                             <button
                               type="button"
                               onClick={() => setExpandedId(isExpanded ? null : q.id)}
-                              className="inline-flex items-center gap-1 rounded-[4px] border border-[#DEDCD4] bg-[#F2EFE7] px-2.5 py-1 text-xs font-medium text-[#141B27] hover:bg-[#E9E5DB]"
+                              className="inline-flex items-center gap-1 rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-2.5 py-1 text-xs font-medium text-[#202922] hover:bg-[#EAE8E0]"
                             >
                               <FileText className="h-3.5 w-3.5" />
                               <span>{prog?.personalNotes || prog?.mistakes ? "Edit" : "Add"}</span>
@@ -330,11 +328,11 @@ export function QuestionTable({
                         </tr>
 
                         {isExpanded ? (
-                          <tr className="bg-[#F2EFE7]/40">
+                          <tr className="bg-[#F4F3EE]/40">
                             <td colSpan={6} className="px-4 py-4">
                               <div className="grid gap-4 md:grid-cols-2">
                                 <div>
-                                  <label className="mb-1 block text-xs font-medium text-[#141B27]">
+                                  <label className="mb-1 block text-xs font-medium text-[#202922]">
                                     Personal Notes
                                   </label>
                                   <textarea
@@ -344,11 +342,11 @@ export function QuestionTable({
                                       updateQuestionProgress(q.id, { personalNotes: e.target.value })
                                     }
                                     placeholder="Key invariant, edge cases, or complexity takeaway..."
-                                    className="w-full rounded-[5px] border border-[#DEDCD4] bg-white p-2 text-xs text-[#141B27] focus:border-[#54718B] focus:outline-none"
+                                    className="w-full rounded-[6px] border border-[#E3E1D8] bg-white p-2.5 text-xs text-[#202922] focus:border-[#456454] focus:outline-none"
                                   />
                                 </div>
                                 <div>
-                                  <label className="mb-1 block text-xs font-medium text-[#141B27]">
+                                  <label className="mb-1 block text-xs font-medium text-[#202922]">
                                     Mistake Log
                                   </label>
                                   <textarea
@@ -358,15 +356,15 @@ export function QuestionTable({
                                       updateQuestionProgress(q.id, { mistakes: e.target.value })
                                     }
                                     placeholder="What caused WA/TLE on earlier attempts?"
-                                    className="w-full rounded-[5px] border border-[#DEDCD4] bg-white p-2 text-xs text-[#141B27] focus:border-[#54718B] focus:outline-none"
+                                    className="w-full rounded-[6px] border border-[#E3E1D8] bg-white p-2.5 text-xs text-[#202922] focus:border-[#456454] focus:outline-none"
                                   />
                                 </div>
                               </div>
-                              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#DEDCD4] pt-3 text-xs text-[#5E6875]">
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3E1D8] pt-3 text-xs text-[#68716A]">
                                 <div className="flex flex-wrap items-center gap-4">
                                   <span>
                                     Attempts:{" "}
-                                    <strong className="font-mono text-[#141B27]">
+                                    <strong className="font-mono text-[#202922]">
                                       {prog?.attempts ?? 0}
                                     </strong>
                                   </span>
@@ -385,7 +383,7 @@ export function QuestionTable({
                                           revisionDueAt: e.target.value || null,
                                         })
                                       }
-                                      className="rounded border border-[#DEDCD4] bg-white px-2 py-0.5 text-xs text-[#141B27]"
+                                      className="rounded border border-[#E3E1D8] bg-white px-2 py-0.5 text-xs text-[#202922]"
                                     />
                                   </label>
                                 </div>
@@ -393,7 +391,7 @@ export function QuestionTable({
                                   <button
                                     type="button"
                                     onClick={() => deleteQuestion(q.id)}
-                                    className="inline-flex items-center gap-1 rounded-[4px] border border-[#DFBDB8] bg-[#F6E9E7] px-2.5 py-1 text-xs font-medium text-[#873A32] hover:bg-[#eedbd8]"
+                                    className="inline-flex items-center gap-1 rounded-[6px] border border-[#DFBDB9] bg-[#F6E8E6] px-2.5 py-1 text-xs font-medium text-[#843730] hover:bg-[#eedbd8]"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                     <span>Remove Question</span>

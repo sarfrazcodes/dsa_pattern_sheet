@@ -21,28 +21,28 @@ function buildTwoPointersFrames(): StepFrame[] {
     caption: s.note,
     render: (
       <div className="flex flex-col items-center gap-4 py-4">
-        <div className="font-mono text-xs text-[#5E6875]">
-          target = <strong className="text-[#141B27]">{target}</strong> · nums[L] + nums[R] ={" "}
-          <strong className={nums[s.l] + nums[s.r] === target ? "text-[#3B5238]" : "text-[#B8795B]"}>
+        <div className="font-mono text-xs text-[#68716A]">
+          target = <strong className="text-[#202922]">{target}</strong> · nums[L] + nums[R] ={" "}
+          <strong className={nums[s.l] + nums[s.r] === target ? "text-[#263F34]" : "text-[#B77B57]"}>
             {nums[s.l] + nums[s.r]}
           </strong>
         </div>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2.5">
           {nums.map((val, idx) => {
             const isL = idx === s.l;
             const isR = idx === s.r;
             return (
               <div key={idx} className="flex flex-col items-center gap-1.5">
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-[6px] border font-mono text-sm font-semibold transition-colors ${
+                  className={`flex h-12 w-12 items-center justify-center rounded-[8px] border font-mono text-sm font-semibold transition-colors ${
                     isL || isR
-                      ? "border-[#54718B] bg-[#54718B] text-white"
-                      : "border-[#DEDCD4] bg-white text-[#141B27]"
+                      ? "border-[#263F34] bg-[#263F34] text-[#F4F3EE]"
+                      : "border-[#E3E1D8] bg-white text-[#202922]"
                   }`}
                 >
                   {val}
                 </div>
-                <span className="h-4 font-mono text-[11px] font-semibold text-[#B8795B]">
+                <span className="h-4 font-mono text-[11px] font-semibold text-[#B77B57]">
                   {isL && isR ? "L,R" : isL ? "L" : isR ? "R" : ""}
                 </span>
               </div>
@@ -67,12 +67,12 @@ function buildSlidingWindowFrames(): StepFrame[] {
     caption: s.note,
     render: (
       <div className="flex flex-col items-center gap-4 py-4">
-        <div className="flex gap-4 font-mono text-xs text-[#5E6875]">
+        <div className="flex gap-4 font-mono text-xs text-[#68716A]">
           <span>
-            window sum = <strong className="text-[#141B27]">{s.sum}</strong>
+            window sum = <strong className="text-[#202922]">{s.sum}</strong>
           </span>
           <span>
-            min length = <strong className="text-[#3B5238]">{s.best}</strong>
+            min length = <strong className="text-[#263F34]">{s.best}</strong>
           </span>
         </div>
         <div className="flex flex-wrap justify-center gap-2">
@@ -81,15 +81,15 @@ function buildSlidingWindowFrames(): StepFrame[] {
             return (
               <div key={idx} className="flex flex-col items-center gap-1">
                 <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-[6px] border font-mono text-sm font-semibold transition-colors ${
+                  className={`flex h-11 w-11 items-center justify-center rounded-[8px] border font-mono text-sm font-semibold transition-colors ${
                     inWin
-                      ? "border-[#B8795B] bg-[#F7ECE6] text-[#94563A]"
-                      : "border-[#DEDCD4] bg-white text-[#5E6875]"
+                      ? "border-[#B77B57] bg-[#F7EDE6] text-[#925634]"
+                      : "border-[#E3E1D8] bg-white text-[#68716A]"
                   }`}
                 >
                   {val}
                 </div>
-                <span className="h-4 font-mono text-[10px] text-[#54718B]">
+                <span className="h-4 font-mono text-[10px] text-[#456454]">
                   {idx === s.l && idx === s.r ? "L,R" : idx === s.l ? "L" : idx === s.r ? "R" : ""}
                 </span>
               </div>
@@ -116,17 +116,17 @@ function buildMonotonicStackFrames(): StepFrame[] {
     render: (
       <div className="grid gap-4 py-3 sm:grid-cols-2">
         <div>
-          <div className="mb-2 text-[11px] font-mono uppercase tracking-wider text-[#5E6875]">
-            Input & Resolved Wait Days
+          <div className="mb-2 font-mono text-xs text-[#68716A]">
+            Input &amp; Resolved Wait Days
           </div>
           <div className="flex flex-wrap gap-1.5">
             {temps.map((t, idx) => (
               <div
                 key={idx}
-                className={`rounded border px-2 py-1.5 text-center font-mono text-xs ${
+                className={`rounded-[6px] border px-2.5 py-1.5 text-center font-mono text-xs ${
                   idx === s.i
-                    ? "border-[#54718B] bg-[#54718B] text-white"
-                    : "border-[#DEDCD4] bg-white text-[#141B27]"
+                    ? "border-[#263F34] bg-[#263F34] text-[#F4F3EE]"
+                    : "border-[#E3E1D8] bg-white text-[#202922]"
                 }`}
               >
                 <div>{t}°</div>
@@ -136,14 +136,14 @@ function buildMonotonicStackFrames(): StepFrame[] {
           </div>
         </div>
         <div>
-          <div className="mb-2 text-[11px] font-mono uppercase tracking-wider text-[#5E6875]">
+          <div className="mb-2 font-mono text-xs text-[#68716A]">
             Decreasing Stack (top → right)
           </div>
-          <div className="flex min-h-[52px] items-center gap-1.5 rounded border border-[#DEDCD4] bg-[#F2EFE7] p-2">
+          <div className="flex min-h-[52px] items-center gap-1.5 rounded-[8px] border border-[#E3E1D8] bg-[#F4F3EE] p-2">
             {s.stack.map((idx) => (
               <span
                 key={idx}
-                className="rounded bg-[#222D3B] px-2.5 py-1 font-mono text-xs text-white"
+                className="rounded bg-[#263F34] px-2.5 py-1 font-mono text-xs text-[#F4F3EE]"
               >
                 {temps[idx]}° (#{idx})
               </span>
@@ -178,23 +178,23 @@ function buildFastSlowFrames(): StepFrame[] {
                   <div
                     className={`flex h-10 w-10 items-center justify-center rounded-full border font-mono text-sm font-semibold ${
                       isS && isF
-                        ? "border-[#B8795B] bg-[#B8795B] text-white"
+                        ? "border-[#B77B57] bg-[#B77B57] text-white"
                         : isS || isF
-                        ? "border-[#54718B] bg-[#54718B] text-white"
-                        : "border-[#DEDCD4] bg-white text-[#141B27]"
+                        ? "border-[#263F34] bg-[#263F34] text-[#F4F3EE]"
+                        : "border-[#E3E1D8] bg-white text-[#202922]"
                     }`}
                   >
                     {val}
                   </div>
-                  <span className="h-4 font-mono text-[10px] font-semibold text-[#5E6875]">
+                  <span className="h-4 font-mono text-[10px] font-semibold text-[#68716A]">
                     {isS && isF ? "S=F" : isS ? "Slow" : isF ? "Fast" : ""}
                   </span>
                 </div>
-                {idx < nodes.length - 1 ? <span className="text-[#5E6875]">→</span> : null}
+                {idx < nodes.length - 1 ? <span className="text-[#68716A]">→</span> : null}
               </React.Fragment>
             );
           })}
-          <span className="rounded bg-[#F7ECE6] px-2 py-0.5 font-mono text-[11px] text-[#94563A]">
+          <span className="rounded bg-[#F7EDE6] px-2 py-0.5 font-mono text-[11px] text-[#925634]">
             ↩ 3
           </span>
         </div>
@@ -235,7 +235,7 @@ function buildTraversalFrames(mode: "dfs" | "bfs"): StepFrame[] {
     caption: s.note,
     render: (
       <div className="flex flex-col items-center gap-2 py-2">
-        <div className="font-mono text-xs text-[#54718B]">{s.frontier}</div>
+        <div className="font-mono text-xs text-[#456454]">{s.frontier}</div>
         <svg viewBox="0 0 320 165" className="h-40 w-full max-w-xs">
           {edges.map(([u, v]) => (
             <line
@@ -244,7 +244,7 @@ function buildTraversalFrames(mode: "dfs" | "bfs"): StepFrame[] {
               y1={coords[u].y}
               x2={coords[v].x}
               y2={coords[v].y}
-              stroke="#DEDCD4"
+              stroke="#E3E1D8"
               strokeWidth={2}
             />
           ))}
@@ -257,8 +257,8 @@ function buildTraversalFrames(mode: "dfs" | "bfs"): StepFrame[] {
                   cx={pos.x}
                   cy={pos.y}
                   r={16}
-                  fill={vis ? "#54718B" : "#FFFFFF"}
-                  stroke={vis ? "#141B27" : "#DEDCD4"}
+                  fill={vis ? "#263F34" : "#FFFFFF"}
+                  stroke={vis ? "#263F34" : "#E3E1D8"}
                   strokeWidth={2}
                 />
                 <text
@@ -267,7 +267,7 @@ function buildTraversalFrames(mode: "dfs" | "bfs"): StepFrame[] {
                   textAnchor="middle"
                   fontSize={12}
                   fontFamily="var(--font-code)"
-                  fill={vis ? "#FFFFFF" : "#141B27"}
+                  fill={vis ? "#F4F3EE" : "#202922"}
                 >
                   {id}
                 </text>
@@ -293,7 +293,7 @@ function buildBinarySearchAnswerFrames(): StepFrame[] {
       <div className="flex flex-col items-center gap-3 py-4">
         <div className="flex gap-4 font-mono text-xs">
           <span>low={s.low}</span>
-          <span className={s.feasible ? "text-[#3B5238]" : "text-[#873A32]"}>
+          <span className={s.feasible ? "text-[#263F34]" : "text-[#843730]"}>
             mid={s.mid} ({s.feasible ? "feasible" : "infeasible"})
           </span>
           <span>high={s.high}</span>
@@ -305,12 +305,12 @@ function buildBinarySearchAnswerFrames(): StepFrame[] {
             return (
               <div
                 key={v}
-                className={`flex h-9 w-8 items-center justify-center rounded border font-mono text-xs ${
+                className={`flex h-9 w-8 items-center justify-center rounded-[6px] border font-mono text-xs ${
                   isMid
-                    ? "border-[#B8795B] bg-[#B8795B] text-white font-semibold"
+                    ? "border-[#B77B57] bg-[#B77B57] font-semibold text-white"
                     : inRange
-                    ? "border-[#54718B] bg-white text-[#141B27]"
-                    : "border-[#DEDCD4] bg-[#F2EFE7] text-[#5E6875] opacity-45"
+                    ? "border-[#456454] bg-white text-[#202922]"
+                    : "border-[#E3E1D8] bg-[#F4F3EE] text-[#68716A] opacity-45"
                 }`}
               >
                 {v}
@@ -339,14 +339,14 @@ function buildDp1dFrames(): StepFrame[] {
         <div className="flex flex-wrap justify-center gap-2">
           {nums.map((val, idx) => (
             <div key={idx} className="flex flex-col items-center gap-1">
-              <div className="font-mono text-[10px] text-[#5E6875]">nums[{idx}]={val}</div>
+              <div className="font-mono text-[10px] text-[#68716A]">nums[{idx}]={val}</div>
               <div
-                className={`flex h-11 w-14 items-center justify-center rounded border font-mono text-sm font-semibold ${
+                className={`flex h-11 w-14 items-center justify-center rounded-[6px] border font-mono text-sm font-semibold ${
                   idx === s.idx
-                    ? "border-[#54718B] bg-[#54718B] text-white"
+                    ? "border-[#263F34] bg-[#263F34] text-[#F4F3EE]"
                     : s.dp[idx] !== null
-                    ? "border-[#C8D4C4] bg-[#EEF2EC] text-[#3B5238]"
-                    : "border-[#DEDCD4] bg-white text-[#5E6875]"
+                    ? "border-[#C7D3C4] bg-[#EDF1EC] text-[#263F34]"
+                    : "border-[#E3E1D8] bg-white text-[#68716A]"
                 }`}
               >
                 {s.dp[idx] ?? "—"}
@@ -388,13 +388,13 @@ export function PatternVisualizer({ patternId }: { patternId: string }) {
   const current = frames[Math.min(stepIndex, frames.length - 1)];
 
   return (
-    <div className="rounded-[10px] border border-[#DEDCD4] bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DEDCD4] pb-3">
+    <div className="rounded-[12px] border border-[#E3E1D8] bg-white p-6 shadow-[0_2px_8px_rgba(32,41,34,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E1D8] pb-3.5">
         <div>
-          <div className="font-mono text-[11px] uppercase tracking-wider text-[#54718B]">
-            Interactive Step-by-Step Visualisation
+          <div className="font-mono text-xs font-medium text-[#456454]">
+            Interactive Algorithm Visualisation
           </div>
-          <div className="text-xs text-[#5E6875]">
+          <div className="text-xs text-[#68716A]">
             Step {stepIndex + 1} of {frames.length}
           </div>
         </div>
@@ -404,7 +404,7 @@ export function PatternVisualizer({ patternId }: { patternId: string }) {
             onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
             disabled={stepIndex === 0}
             aria-label="Previous step"
-            className="inline-flex items-center gap-1 rounded-[4px] border border-[#DEDCD4] bg-[#F2EFE7] px-2.5 py-1 text-xs font-medium text-[#141B27] disabled:opacity-40 hover:bg-[#E9E5DB]"
+            className="inline-flex items-center gap-1 rounded-[6px] border border-[#E3E1D8] bg-[#F4F3EE] px-3 py-1.5 text-xs font-medium text-[#202922] disabled:opacity-40 hover:bg-[#EAE8E0]"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             <span>Prev</span>
@@ -414,7 +414,7 @@ export function PatternVisualizer({ patternId }: { patternId: string }) {
             onClick={() => setStepIndex((i) => Math.min(frames.length - 1, i + 1))}
             disabled={stepIndex === frames.length - 1}
             aria-label="Next step"
-            className="inline-flex items-center gap-1 rounded-[4px] bg-[#54718B] px-2.5 py-1 text-xs font-medium text-white disabled:opacity-40 hover:bg-[#425B72]"
+            className="inline-flex items-center gap-1 rounded-[6px] bg-[#263F34] px-3 py-1.5 text-xs font-medium text-[#F4F3EE] disabled:opacity-40 hover:bg-[#456454]"
           >
             <span>Next</span>
             <ChevronRight className="h-3.5 w-3.5" />
@@ -423,16 +423,16 @@ export function PatternVisualizer({ patternId }: { patternId: string }) {
             type="button"
             onClick={() => setStepIndex(0)}
             aria-label="Reset visualisation"
-            className="rounded-[4px] border border-[#DEDCD4] bg-white p-1.5 text-[#5E6875] hover:bg-[#F2EFE7] hover:text-[#141B27]"
+            className="rounded-[6px] border border-[#E3E1D8] bg-white p-1.5 text-[#68716A] hover:bg-[#F4F3EE] hover:text-[#202922]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      <div className="min-h-[150px]">{current.render}</div>
+      <div className="min-h-[155px]">{current.render}</div>
 
-      <div className="mt-2 rounded-[6px] border border-[#DEDCD4] bg-[#F2EFE7] px-3 py-2 text-xs text-[#141B27]">
+      <div className="mt-2 rounded-[8px] border border-[#E3E1D8] bg-[#F4F3EE] px-4 py-2.5 text-sm text-[#202922]">
         {current.caption}
       </div>
     </div>

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import {
   calculateTopicPatternProgress,
@@ -35,30 +35,20 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
   const topicQuestions = snapshot.questions.filter((q) => distinctQuestionIds.has(q.id));
 
   return (
-    <div className="space-y-8">
-      {/* Derived Topic Stats */}
-      <div className="grid gap-4 rounded-[8px] border border-[#DEDCD4] bg-white p-5 sm:grid-cols-4">
+    <div className="space-y-10">
+      {/* Practice Statistics Bar */}
+      <div className="grid gap-4 rounded-[10px] border border-[#E3E1D8] bg-white p-6 sm:grid-cols-4">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#5E6875]">
-            Distinct Questions
-          </div>
-          <div className="mt-1 font-serif text-2xl font-semibold text-[#141B27]">
-            {topicStats.total}
-          </div>
+          <div className="text-xs font-medium text-[#68716A]">Distinct Questions</div>
+          <div className="mt-1 font-serif text-3xl text-[#202922]">{topicStats.total}</div>
         </div>
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#5E6875]">
-            Solved
-          </div>
-          <div className="mt-1 font-serif text-2xl font-semibold text-[#3B5238]">
-            {topicStats.solved}
-          </div>
+          <div className="text-xs font-medium text-[#68716A]">Solved</div>
+          <div className="mt-1 font-serif text-3xl text-[#263F34]">{topicStats.solved}</div>
         </div>
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#5E6875]">
-            Attempted / Revision
-          </div>
-          <div className="mt-1 font-serif text-2xl font-semibold text-[#B8795B]">
+          <div className="text-xs font-medium text-[#68716A]">Attempted / Revision</div>
+          <div className="mt-1 font-serif text-3xl text-[#B77B57]">
             {topicStats.attempted + topicStats.needsRevision}
           </div>
         </div>
@@ -67,35 +57,41 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
         </div>
       </div>
 
-      {/* Associated TopicPatterns */}
+      {/* Associated Pattern Learning Modules */}
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold text-[#141B27]">
-          Patterns Under This Topic ({topicPatterns.length})
-        </h2>
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-2xl text-[#202922]">
+            Pattern Learning Modules ({topicPatterns.length})
+          </h2>
+          <span className="text-xs text-[#68716A]">
+            Select a module for tutorial, visualiser &amp; focused practice
+          </span>
+        </div>
+
         {topicPatterns.length === 0 ? (
-          <div className="rounded-[8px] border border-dashed border-[#DEDCD4] bg-white p-6 text-sm text-[#5E6875]">
+          <div className="rounded-[10px] border border-dashed border-[#E3E1D8] bg-white p-8 text-sm text-[#68716A]">
             Detailed Topic-Pattern guides for this domain are scheduled in the curriculum roadmap.
-            Explore active guides in{" "}
-            <Link href="/topics/arrays" className="text-[#54718B] underline">
+            Explore active modules in{" "}
+            <Link href="/topics/arrays" className="font-medium text-[#263F34] underline">
               Arrays
             </Link>
             ,{" "}
-            <Link href="/topics/strings" className="text-[#54718B] underline">
+            <Link href="/topics/strings" className="font-medium text-[#263F34] underline">
               Strings
             </Link>
             ,{" "}
-            <Link href="/topics/linked-lists" className="text-[#54718B] underline">
+            <Link href="/topics/linked-lists" className="font-medium text-[#263F34] underline">
               Linked Lists
             </Link>
             , and{" "}
-            <Link href="/topics/graphs" className="text-[#54718B] underline">
+            <Link href="/topics/graphs" className="font-medium text-[#263F34] underline">
               Graphs
             </Link>
             .
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {topicPatterns.map((tp) => {
+          <div className="grid gap-5 md:grid-cols-2">
+            {topicPatterns.map((tp, idx) => {
               const pattern = snapshot.patterns.find((p) => p.id === tp.patternId);
               const tpStats = calculateTopicPatternProgress(
                 tp.id,
@@ -108,23 +104,33 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
                 <Link
                   key={tp.id}
                   href={`/patterns/${topicSlug}/${tp.slug}`}
-                  className="group flex flex-col justify-between rounded-[8px] border border-[#DEDCD4] bg-white p-5 transition-colors hover:border-[#54718B]"
+                  className="group flex flex-col justify-between rounded-[10px] border border-[#E3E1D8] bg-white p-6 transition-all hover:border-[#456454] hover:shadow-[0_4px_14px_rgba(32,41,34,0.06)]"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-lg font-semibold text-[#141B27] group-hover:text-[#54718B]">
+                    <div className="flex items-center justify-between text-xs text-[#68716A]">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[#456454]">
+                        <BookOpen className="h-3.5 w-3.5" />
+                        Module {idx + 1}
+                      </span>
+                      <span className="font-mono">{tp.timeComplexity}</span>
+                    </div>
+
+                    <div className="mt-2 flex items-start justify-between gap-2">
+                      <h3 className="text-2xl text-[#202922] group-hover:text-[#263F34]">
                         {pattern?.name ?? tp.slug}
                       </h3>
-                      <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#5E6875] group-hover:text-[#54718B]" />
+                      <ArrowRight className="mt-1.5 h-4 w-4 shrink-0 text-[#68716A] transition-transform group-hover:translate-x-0.5 group-hover:text-[#263F34]" />
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-[#5E6875]">
+
+                    <p className="mt-2 text-sm leading-relaxed text-[#68716A]">
                       {tp.introduction}
                     </p>
+
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {tp.problemKeywords.slice(0, 4).map((kw) => (
                         <span
                           key={kw}
-                          className="rounded bg-[#F2EFE7] px-2 py-0.5 font-mono text-[10px] text-[#5E6875]"
+                          className="rounded bg-[#F4F3EE] px-2.5 py-0.5 font-mono text-xs text-[#202922]"
                         >
                           {kw}
                         </span>
@@ -132,12 +138,12 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
                     </div>
                   </div>
 
-                  <div className="mt-4 space-y-2 border-t border-[#DEDCD4] pt-3">
-                    <div className="flex items-center justify-between text-xs text-[#5E6875]">
+                  <div className="mt-5 space-y-2 border-t border-[#E3E1D8] pt-4">
+                    <div className="flex items-center justify-between text-xs text-[#68716A]">
                       <span>
                         {tpStats.solved}/{tpStats.total} solved
                       </span>
-                      <span className="font-mono text-[11px]">
+                      <span className="font-mono">
                         Target: {tp.targetLeetcodeCount} LC · {tp.targetCodeforcesCount} CF
                       </span>
                     </div>
@@ -152,8 +158,8 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
 
       {topicQuestions.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-xl font-semibold text-[#141B27]">
-            All Questions in This Topic ({topicQuestions.length})
+          <h2 className="text-2xl text-[#202922]">
+            Recommended Questions ({topicQuestions.length})
           </h2>
           <QuestionTable questions={topicQuestions} />
         </section>

@@ -4,9 +4,9 @@ import React from "react";
 
 export function ProgressRing({
   percent,
-  size = 64,
+  size = 68,
   strokeWidth = 5,
-  color = "#54718B",
+  color = "#263F34",
   label,
 }: {
   percent: number;
@@ -28,7 +28,7 @@ export function ProgressRing({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#DEDCD4"
+          stroke="#E3E1D8"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -44,7 +44,7 @@ export function ProgressRing({
           className="transition-all duration-300"
         />
       </svg>
-      <span className="absolute font-mono text-xs font-semibold text-[#141B27]">
+      <span className="absolute font-mono text-xs font-semibold text-[#202922]">
         {label ?? `${clamped}%`}
       </span>
     </div>

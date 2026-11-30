@@ -1,24 +1,25 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { DM_Serif_Display, JetBrains_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { DsaProvider } from "@/context/DsaContext";
 import { AppShell } from "@/components/layout/AppShell";
 
-const inter = Inter({
+const manrope = Manrope({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-manrope",
   display: "swap",
 });
 
-const newsreader = Newsreader({
+const dmSerif = DM_Serif_Display({
   subsets: ["latin"],
-  variable: "--font-serif",
+  weight: "400",
+  variable: "--font-dm-serif",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-jetbrains",
   display: "swap",
 });
 
@@ -27,15 +28,15 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "DSA Nexus — Structured Data Structures, Algorithms & Pattern Recognition",
+    default: "DSA Nexus — Understand the pattern. Master the problem.",
     template: "%s | DSA Nexus",
   },
   description:
-    "Learn Data Structures and Algorithms by underlying problem-solving patterns. Practice pattern recognition without spoilers, master topic-specific templates, and track LeetCode & Codeforces progress.",
+    "An interactive digital laboratory for mastering Data Structures and Algorithms through structured lessons, pattern recognition practice, and curated LeetCode & Codeforces challenges.",
   openGraph: {
     type: "website",
     siteName: "DSA Nexus",
-    title: "DSA Nexus — Pattern-First DSA Mastery",
+    title: "DSA Nexus — Understand the pattern. Master the problem.",
     description:
       "Structured DSA curriculum connecting Topics, reusable Patterns, and curated LeetCode & Codeforces practice.",
   },
@@ -45,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`${manrope.variable} ${dmSerif.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         <DsaProvider>

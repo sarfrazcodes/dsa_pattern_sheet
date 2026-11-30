@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function TopicsPage() {
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-12">
+    <div className="space-y-8 pb-12">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -25,17 +25,17 @@ export default function TopicsPage() {
         }}
       />
 
-      <header className="border-b border-[#E4E1D9] pb-6">
-        <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[#777B73]">
-          <Link href="/" className="hover:text-[#292D29]">
+      <header className="border-b border-[#E3E1D8] pb-6">
+        <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[#68716A]">
+          <Link href="/" className="hover:text-[#202922]">
             Home
           </Link>{" "}
-          / <span className="text-[#292D29]">Explore Topics</span>
+          / <span className="text-[#202922]">Explore Topics</span>
         </nav>
-        <h1 className="text-3xl font-semibold text-[#292D29]">Explore Topics</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#777B73]">
-          Topics are core Data Structures and Algorithmic Domains. Open any topic to study its
-          associated patterns and practice curated LeetCode and Codeforces problems.
+        <h1 className="text-4xl text-[#202922]">Explore Topics</h1>
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-[#68716A]">
+          Topics represent core Data Structures and Algorithmic Domains. Open any topic to inspect
+          its associated pattern modules and curated LeetCode &amp; Codeforces progression.
         </p>
       </header>
 

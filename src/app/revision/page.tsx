@@ -17,14 +17,12 @@ export default function RevisionPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-12">
-      <header className="border-b border-[#DEDCD4] pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-widest text-[#B8795B]">
-          Spaced Review
-        </p>
-        <h1 className="mt-1 text-3xl font-semibold text-[#141B27]">Revision Queue</h1>
-        <p className="mt-1 text-sm text-[#5E6875]">
-          Problems marked <strong className="text-[#141B27]">Needs Revision</strong>, scheduled with
+    <div className="space-y-6 pb-12">
+      <header className="border-b border-[#E3E1D8] pb-6">
+        <p className="font-mono text-xs text-[#B77B57]">Spaced Review</p>
+        <h1 className="mt-1 text-4xl text-[#202922]">Revision Queue</h1>
+        <p className="mt-1.5 text-base text-[#68716A]">
+          Problems marked <strong className="text-[#202922]">Needs Revision</strong>, scheduled with
           a revision date, or carrying recorded mistake logs.
         </p>
       </header>

@@ -3,7 +3,7 @@
 
 @layer base {
   html {
-    background-color: var(--color-paper);
+    background-color: var(--color-bg);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -11,15 +11,23 @@
   }
 
   body {
-    background-color: var(--color-paper);
+    background-color: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
     overflow-x: hidden;
+  }
+
+  @media (min-width: 1024px) {
+    body {
+      font-size: 16px;
+    }
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
     color: var(--color-ink);
   }
 
@@ -28,12 +36,12 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-steel);
+    outline: 2px solid var(--color-forest-secondary);
     outline-offset: 2px;
   }
 }
 
-@keyframes editorialFadeIn {
+@keyframes labFadeIn {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -45,7 +53,7 @@
 }
 
 .animate-editorial-in {
-  animation: editorialFadeIn var(--duration-base) var(--ease-editorial) both;
+  animation: labFadeIn var(--duration-base) var(--ease-lab) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

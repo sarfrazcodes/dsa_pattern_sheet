@@ -1,56 +1,54 @@
-/* DSA Nexus — Milestone 1.5 Design Tokens */
+/* DSA Nexus — Iteration 2: Interactive Digital Laboratory Design Tokens */
 :root {
   /* Palette */
-  --color-ink: #141B27;
-  --color-slate: #222D3B;
-  --color-paper: #F2EFE7;
-  --color-paper-subtle: #E9E5DB;
+  --color-bg: #F4F3EE;
+  --color-bg-subtle: #EAE8E0;
   --color-surface: #FFFFFF;
-  --color-steel: #54718B;
-  --color-steel-hover: #425B72;
-  --color-copper: #B8795B;
-  --color-copper-soft: #F7ECE6;
-  --color-sage: #A5B2A0;
-  --color-sage-deep: #4A5F47;
-  --color-sage-soft: #EEF2EC;
-  --color-divider: #DEDCD4;
-  --color-muted: #5E6875;
+  --color-ink: #202922;
+  --color-forest: #263F34;
+  --color-forest-secondary: #456454;
+  --color-copper: #B77B57;
+  --color-copper-soft: #F7EDE6;
+  --color-sage: #A6B4A2;
+  --color-sage-soft: #EDF1EC;
+  --color-stone: #E3E1D8;
+  --color-muted: #68716A;
+  --color-graphite: #181E1A;
+  --color-graphite-surface: #212A24;
 
   /* Semantic Status */
-  --color-status-solved-bg: #EEF2EC;
-  --color-status-solved-fg: #3B5238;
-  --color-status-solved-border: #C8D4C4;
-  --color-status-attempted-bg: #F7ECE6;
-  --color-status-attempted-fg: #94563A;
-  --color-status-attempted-border: #E5C8B9;
-  --color-status-revision-bg: #F6E9E7;
-  --color-status-revision-fg: #873A32;
-  --color-status-revision-border: #DFBDB8;
+  --color-status-solved-bg: #EDF1EC;
+  --color-status-solved-fg: #263F34;
+  --color-status-solved-border: #C7D3C4;
+  --color-status-attempted-bg: #F7EDE6;
+  --color-status-attempted-fg: #925634;
+  --color-status-attempted-border: #E5C9B8;
+  --color-status-revision-bg: #F6E8E6;
+  --color-status-revision-fg: #843730;
+  --color-status-revision-border: #DFBDB9;
 
   /* Typography */
-  --font-display: var(--font-serif), Georgia, Cambria, "Times New Roman", serif;
-  --font-body: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-code: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-display: var(--font-dm-serif), Georgia, Cambria, "Times New Roman", serif;
+  --font-body: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Spacing & Layout */
-  --space-page-x: clamp(1rem, 3vw, 2.5rem);
-  --space-section: 2.5rem;
-  --sidebar-width: 16.5rem;
-  --sidebar-collapsed-width: 4.5rem;
+  /* Layout */
+  --container-max: 1520px;
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 72px;
 
   /* Radii */
   --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 
-  /* Shadows (Restrained editorial elevation) */
-  --shadow-xs: 0 1px 2px rgba(20, 27, 39, 0.04);
-  --shadow-sm: 0 2px 6px rgba(20, 27, 39, 0.06);
-  --shadow-md: 0 8px 24px rgba(20, 27, 39, 0.08);
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(32, 41, 34, 0.04);
+  --shadow-sm: 0 2px 8px rgba(32, 41, 34, 0.06);
+  --shadow-md: 0 10px 30px rgba(32, 41, 34, 0.08);
 
   /* Motion */
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-lab: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
   --duration-base: 240ms;
-  --duration-slow: 420ms;
 }

@@ -80,43 +80,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isLanding) {
     return (
-      <div className="min-h-screen bg-[#F2EFE7] text-[#141B27]">
-        <header className="sticky top-0 z-30 border-b border-[#DEDCD4] bg-[#F2EFE7]/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-8">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] bg-[#141B27] font-mono text-xs font-semibold text-[#F2EFE7]">
+      <div className="min-h-screen bg-[#F4F3EE] text-[#202922]">
+        <header className="sticky top-0 z-30 border-b border-[#E3E1D8] bg-[#F4F3EE]/95 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-[1520px] items-center justify-between px-4 py-4 sm:px-8 lg:px-12">
+            <Link href="/" className="flex items-center gap-3">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#263F34] font-mono text-xs font-semibold text-[#F4F3EE]">
                 DN
               </span>
-              <span className="font-serif text-lg font-semibold tracking-tight text-[#141B27]">
-                DSA Nexus
-              </span>
+              <div>
+                <span className="font-serif text-xl tracking-tight text-[#202922]">DSA Nexus</span>
+                <span className="ml-2 hidden rounded bg-[#E3E1D8]/70 px-2 py-0.5 font-mono text-[11px] text-[#68716A] sm:inline-block">
+                  Pattern Lab
+                </span>
+              </div>
             </Link>
 
-            <nav aria-label="Primary Navigation" className="hidden items-center gap-6 text-sm md:flex">
-              <Link href="/topics" className="text-[#5E6875] transition-colors hover:text-[#141B27]">
+            <nav aria-label="Primary Navigation" className="hidden items-center gap-7 text-[15px] font-medium md:flex">
+              <Link href="/topics" className="text-[#68716A] transition-colors hover:text-[#202922]">
                 Explore Topics
               </Link>
               <Link
                 href="/pattern-recognition"
-                className="text-[#5E6875] transition-colors hover:text-[#141B27]"
+                className="text-[#68716A] transition-colors hover:text-[#202922]"
               >
                 Pattern Recognition
               </Link>
-              <Link href="/questions" className="text-[#5E6875] transition-colors hover:text-[#141B27]">
+              <Link href="/questions" className="text-[#68716A] transition-colors hover:text-[#202922]">
                 Question Bank
               </Link>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="inline-flex items-center gap-2 rounded-[8px] border border-[#E3E1D8] bg-white px-3 py-1.5 text-xs text-[#68716A] transition-colors hover:border-[#456454] hover:text-[#202922]"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>Search</span>
+                <kbd className="rounded bg-[#F4F3EE] px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+              </button>
               <Link
                 href="/dashboard"
-                className="rounded-[6px] bg-[#141B27] px-3.5 py-1.5 text-xs font-medium text-[#F2EFE7] transition-colors hover:bg-[#222D3B]"
+                className="rounded-[8px] bg-[#263F34] px-4 py-2 text-sm font-medium text-[#F4F3EE] transition-colors hover:bg-[#456454]"
               >
                 Open Workspace
               </Link>
             </nav>
 
             <div className="flex items-center gap-2 md:hidden">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search curriculum"
+                className="rounded-[8px] border border-[#E3E1D8] bg-white p-2 text-[#202922]"
+              >
+                <Search className="h-4 w-4" />
+              </button>
               <Link
                 href="/dashboard"
-                className="rounded-[6px] bg-[#141B27] px-3 py-1.5 text-xs font-medium text-[#F2EFE7]"
+                className="rounded-[8px] bg-[#263F34] px-3.5 py-2 text-xs font-medium text-[#F4F3EE]"
               >
                 Workspace
               </Link>
@@ -124,18 +144,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="animate-editorial-in px-4 py-8 sm:px-8">{children}</main>
+        <main className="animate-editorial-in px-4 py-8 sm:px-8 lg:px-12">{children}</main>
         <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F2EFE7] text-[#141B27]">
+    <div className="min-h-screen bg-[#F4F3EE] text-[#202922]">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#DEDCD4] bg-[#F2EFE7]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
-        <Link href="/" className="flex items-center gap-2 font-serif text-lg font-semibold text-[#141B27]">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] bg-[#141B27] font-mono text-xs text-[#F2EFE7]">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E3E1D8] bg-[#F4F3EE]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+        <Link href="/" className="flex items-center gap-2.5 font-serif text-lg text-[#202922]">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#263F34] font-mono text-xs text-[#F4F3EE]">
             DN
           </span>
           <span>DSA Nexus</span>
@@ -145,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search curriculum"
-            className="rounded-[6px] border border-[#DEDCD4] bg-white p-2 text-[#141B27] hover:bg-[#E9E5DB]"
+            className="rounded-[8px] border border-[#E3E1D8] bg-white p-2 text-[#202922] hover:bg-[#EAE8E0]"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -153,7 +173,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="rounded-[6px] border border-[#DEDCD4] bg-white p-2 text-[#141B27] hover:bg-[#E9E5DB]"
+            className="rounded-[8px] border border-[#E3E1D8] bg-white p-2 text-[#202922] hover:bg-[#EAE8E0]"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -163,18 +183,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Drawer */}
       {mobileOpen ? (
         <div
-          className="fixed inset-0 z-20 bg-[#141B27]/30 lg:hidden"
+          className="fixed inset-0 z-20 bg-[#202922]/30 lg:hidden"
           onClick={() => setMobileOpen(false)}
         >
           <nav
             aria-label="Mobile Navigation"
-            className="h-full w-72 overflow-y-auto border-r border-[#DEDCD4] bg-[#F2EFE7] p-5 pt-20"
+            className="h-full w-72 overflow-y-auto border-r border-[#E3E1D8] bg-[#F4F3EE] p-5 pt-20"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-6">
               {NAV_SECTIONS.map((section) => (
                 <div key={section.title}>
-                  <div className="mb-2 px-3 font-mono text-[10px] uppercase tracking-widest text-[#5E6875]">
+                  <div className="mb-2 px-3 text-xs font-semibold text-[#68716A]">
                     {section.title}
                   </div>
                   <ul className="space-y-1">
@@ -186,10 +206,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           <Link
                             href={item.href}
                             onClick={() => setMobileOpen(false)}
-                            className={`flex items-center gap-3 rounded-[6px] px-3 py-2.5 text-sm font-medium transition-colors ${
+                            className={`flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-sm font-medium transition-colors ${
                               active
-                                ? "bg-[#141B27] text-[#F2EFE7]"
-                                : "text-[#141B27] hover:bg-[#E9E5DB]"
+                                ? "bg-[#263F34] text-[#F4F3EE]"
+                                : "text-[#202922] hover:bg-[#EAE8E0]"
                             }`}
                           >
                             <Icon className="h-4 w-4 shrink-0" />
@@ -206,25 +226,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       ) : null}
 
-      <div className="mx-auto flex max-w-[1440px]">
-        {/* Collapsible Desktop Sidebar */}
+      <div className="mx-auto flex max-w-[1860px]">
+        {/* Collapsible Desktop Sidebar (260px expanded / 72px collapsed) */}
         <aside
-          className={`hidden shrink-0 border-r border-[#DEDCD4] bg-[#F2EFE7] transition-all duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between ${
-            collapsed ? "w-[72px] p-3" : "w-64 p-5"
+          className={`hidden shrink-0 border-r border-[#E3E1D8] bg-[#F4F3EE] transition-all duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between ${
+            collapsed ? "w-[72px] p-3" : "w-[260px] p-5"
           }`}
         >
           <div>
             <div className="mb-5 flex items-center justify-between gap-2">
               <Link href="/" className="flex items-center gap-2.5 overflow-hidden px-1">
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[#141B27] font-mono text-xs font-semibold text-[#F2EFE7]">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#263F34] font-mono text-xs font-semibold text-[#F4F3EE]">
                   DN
                 </span>
                 {!collapsed ? (
                   <div>
-                    <div className="font-serif text-base font-semibold leading-tight text-[#141B27]">
+                    <div className="font-serif text-lg leading-tight text-[#202922]">
                       DSA Nexus
                     </div>
-                    <div className="text-[11px] text-[#5E6875]">Pattern Architecture</div>
+                    <div className="text-[11px] text-[#68716A]">Pattern Laboratory</div>
                   </div>
                 ) : null}
               </Link>
@@ -232,7 +252,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setCollapsed((c) => !c)}
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                className="rounded p-1.5 text-[#5E6875] hover:bg-[#E9E5DB] hover:text-[#141B27]"
+                className="rounded-[6px] p-1.5 text-[#68716A] hover:bg-[#EAE8E0] hover:text-[#202922]"
               >
                 {collapsed ? (
                   <PanelLeftOpen className="h-4 w-4" />
@@ -246,7 +266,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className={`mb-6 flex w-full items-center rounded-[6px] border border-[#DEDCD4] bg-white px-2.5 py-2 text-xs text-[#5E6875] transition-colors hover:border-[#54718B] hover:text-[#141B27] ${
+              className={`mb-6 flex w-full items-center rounded-[8px] border border-[#E3E1D8] bg-white px-3 py-2 text-xs text-[#68716A] transition-colors hover:border-[#456454] hover:text-[#202922] ${
                 collapsed ? "justify-center" : "justify-between"
               }`}
               title="Search (Ctrl+K)"
@@ -256,7 +276,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {!collapsed ? <span>Quick search...</span> : null}
               </span>
               {!collapsed ? (
-                <kbd className="rounded bg-[#F2EFE7] px-1.5 py-0.5 font-mono text-[10px] text-[#5E6875]">
+                <kbd className="rounded bg-[#F4F3EE] px-1.5 py-0.5 font-mono text-[10px] text-[#68716A]">
                   ⌘K
                 </kbd>
               ) : null}
@@ -266,7 +286,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {NAV_SECTIONS.map((section) => (
                 <div key={section.title}>
                   {!collapsed ? (
-                    <div className="mb-1.5 px-2.5 font-mono text-[10px] uppercase tracking-widest text-[#5E6875]">
+                    <div className="mb-1.5 px-2.5 text-xs font-semibold text-[#68716A]">
                       {section.title}
                     </div>
                   ) : null}
@@ -279,12 +299,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           <Link
                             href={item.href}
                             title={collapsed ? item.label : undefined}
-                            className={`flex items-center gap-3 rounded-[6px] px-2.5 py-2 text-sm font-medium transition-colors ${
+                            className={`flex items-center gap-3 rounded-[8px] px-3 py-2 text-[14px] font-medium transition-colors ${
                               collapsed ? "justify-center" : ""
                             } ${
                               active
-                                ? "bg-[#141B27] text-[#F2EFE7]"
-                                : "text-[#141B27] hover:bg-[#E9E5DB]"
+                                ? "bg-[#263F34] text-[#F4F3EE]"
+                                : "text-[#202922] hover:bg-[#EAE8E0]"
                             }`}
                           >
                             <Icon className="h-4 w-4 shrink-0" />
@@ -299,32 +319,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          {/* User Profile / Demo Mode Area */}
-          <div className="border-t border-[#DEDCD4] pt-4">
+          <div className="border-t border-[#E3E1D8] pt-4">
             <div
-              className={`flex items-center gap-2.5 rounded-[6px] bg-white p-2.5 border border-[#DEDCD4] ${
+              className={`flex items-center gap-2.5 rounded-[8px] border border-[#E3E1D8] bg-white p-2.5 ${
                 collapsed ? "justify-center" : ""
               }`}
             >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#54718B] text-white">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#456454] text-white">
                 <User className="h-3.5 w-3.5" />
               </div>
               {!collapsed ? (
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-medium text-[#141B27]">Owner Workspace</div>
-                  <div className="truncate text-[10px] text-[#5E6875]">Local Demo Mode</div>
+                  <div className="truncate text-xs font-semibold text-[#202922]">Owner Lab</div>
+                  <div className="truncate text-[11px] text-[#68716A]">Local Demo Mode</div>
                 </div>
               ) : null}
             </div>
           </div>
         </aside>
 
-        {/* Main Content */}
+        {/* Main Content utilizing 1400–1520px desktop width */}
         <main
           key={pathname}
-          className="animate-editorial-in min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-8"
+          className="animate-editorial-in min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-12 lg:py-9"
         >
-          {children}
+          <div className="mx-auto max-w-[1480px]">{children}</div>
         </main>
       </div>
 

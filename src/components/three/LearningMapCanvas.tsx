@@ -16,36 +16,34 @@ function NetworkNode({
   isConnected,
   reducedMotion,
   onSelect,
+  onHoverChange,
 }: {
   node: LearningMapNode;
   isSelected: boolean;
   isConnected: boolean;
   reducedMotion: boolean;
   onSelect: (node: LearningMapNode) => void;
+  onHoverChange: (id: string | null) => void;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
-  const radius = node.kind === "topic" ? 0.28 : node.kind === "pattern" ? 0.19 : 0.12;
+  const radius = node.level === 1 ? 0.3 : node.level === 2 ? 0.21 : 0.13;
   const baseColor =
-    node.kind === "topic"
-      ? "#54718B"
-      : node.kind === "pattern"
-      ? "#B8795B"
-      : "#A5B2A0";
+    node.level === 1 ? "#456454" : node.level === 2 ? "#B77B57" : "#A6B4A2";
 
   useFrame(({ clock }) => {
     if (!meshRef.current) return;
-    const targetScale = isSelected ? 1.32 : hovered ? 1.2 : isConnected ? 1.08 : 1;
+    const targetScale = isSelected ? 1.28 : hovered ? 1.18 : isConnected ? 1.08 : 1;
     meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12);
     if (!reducedMotion) {
-      const phase = node.position[0] + node.position[1];
-      meshRef.current.position.y =
-        node.position[1] + Math.sin(clock.getElapsedTime() * 0.8 + phase) * 0.035;
+      const phase = node.position[0] * 0.5;
+      meshRef.current.position.y = Math.sin(clock.getElapsedTime() * 0.7 + phase) * 0.025;
     }
   });
 
-  const showLabel = node.kind === "topic" || isSelected || hovered || isConnected;
+  // Prevent overlapping labels: only show Level 1 labels by default, or hovered/selected/connected
+  const showLabel = node.level === 1 || isSelected || hovered || isConnected;
 
   return (
     <group position={node.position}>
@@ -58,42 +56,46 @@ function NetworkNode({
         onPointerOver={(e) => {
           e.stopPropagation();
           setHovered(true);
+          onHoverChange(node.id);
           document.body.style.cursor = "pointer";
         }}
         onPointerOut={() => {
           setHovered(false);
+          onHoverChange(null);
           document.body.style.cursor = "auto";
         }}
       >
-        <sphereGeometry args={[radius, 24, 24]} />
+        <sphereGeometry args={[radius, 28, 28]} />
         <meshStandardMaterial
-          color={isSelected ? "#F2EFE7" : baseColor}
+          color={isSelected ? "#F4F3EE" : baseColor}
           emissive={isSelected || hovered ? baseColor : "#000000"}
-          emissiveIntensity={isSelected ? 0.45 : hovered ? 0.28 : 0}
-          roughness={0.35}
-          metalness={0.18}
+          emissiveIntensity={isSelected ? 0.4 : hovered ? 0.25 : 0}
+          roughness={0.32}
+          metalness={0.15}
         />
       </mesh>
 
       {isSelected ? (
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[radius + 0.08, radius + 0.12, 32]} />
-          <meshBasicMaterial color="#F2EFE7" side={THREE.DoubleSide} transparent opacity={0.85} />
+          <ringGeometry args={[radius + 0.07, radius + 0.11, 32]} />
+          <meshBasicMaterial color="#F4F3EE" side={THREE.DoubleSide} transparent opacity={0.85} />
         </mesh>
       ) : null}
 
       {showLabel ? (
         <Html
-          position={[0, radius + 0.16, 0]}
+          position={[0, radius + 0.18, 0]}
           center
-          distanceFactor={8}
+          distanceFactor={9.5}
           style={{ pointerEvents: "none" }}
         >
           <div
-            className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium tracking-tight transition-opacity ${
+            className={`whitespace-nowrap rounded-[4px] px-2 py-0.5 text-[10px] font-medium tracking-tight ${
               isSelected
-                ? "bg-[#F2EFE7] text-[#141B27] shadow-sm"
-                : "bg-[#141B27]/85 text-[#F2EFE7] border border-[#54718B]/40"
+                ? "bg-[#F4F3EE] text-[#202922] shadow-sm"
+                : hovered
+                ? "bg-[#263F34] text-[#F4F3EE] border border-[#A6B4A2]/50"
+                : "bg-[#181E1A]/90 text-[#F4F3EE] border border-[#456454]/45"
             }`}
           >
             {node.label}
@@ -107,21 +109,29 @@ function NetworkNode({
 function CameraRig({
   selectedNode,
   reducedMotion,
+  resetTick,
 }: {
   selectedNode: LearningMapNode | null;
   reducedMotion: boolean;
+  resetTick: number;
 }) {
   const { camera } = useThree();
   const targetVec = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(() => {
-    if (reducedMotion || !selectedNode) return;
+    if (reducedMotion) return;
+    if (resetTick > 0 && !selectedNode) {
+      targetVec.set(0, 0.25, 10.6);
+      camera.position.lerp(targetVec, 0.06);
+      return;
+    }
+    if (!selectedNode) return;
     targetVec.set(
-      selectedNode.position[0] * 0.45,
-      selectedNode.position[1] * 0.45 + 0.4,
-      7.4
+      selectedNode.position[0] * 0.42,
+      selectedNode.position[1] * 0.35 + 0.15,
+      9.8
     );
-    camera.position.lerp(targetVec, 0.04);
+    camera.position.lerp(targetVec, 0.045);
   });
 
   return null;
@@ -133,29 +143,35 @@ export default function LearningMapCanvas({
   isVisible,
   reducedMotion,
   compact = false,
+  resetTick = 0,
 }: {
   selectedId: string | null;
   onSelect: (node: LearningMapNode) => void;
   isVisible: boolean;
   reducedMotion: boolean;
   compact?: boolean;
+  resetTick?: number;
 }) {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
   const nodes = useMemo(
-    () => (compact ? LEARNING_MAP_NODES.filter((n) => n.kind !== "question") : LEARNING_MAP_NODES),
+    () => (compact ? LEARNING_MAP_NODES.filter((n) => n.level !== 3) : LEARNING_MAP_NODES),
     [compact]
   );
 
   const nodeById = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
 
+  const activeFocusId = hoveredId ?? selectedId;
+
   const connectedIds = useMemo(() => {
     const set = new Set<string>();
-    if (!selectedId) return set;
+    if (!activeFocusId) return set;
     for (const e of LEARNING_MAP_EDGES) {
-      if (e.from === selectedId) set.add(e.to);
-      if (e.to === selectedId) set.add(e.from);
+      if (e.from === activeFocusId) set.add(e.to);
+      if (e.to === activeFocusId) set.add(e.from);
     }
     return set;
-  }, [selectedId]);
+  }, [activeFocusId]);
 
   const selectedNode = selectedId ? nodeById.get(selectedId) ?? null : null;
 
@@ -163,37 +179,43 @@ export default function LearningMapCanvas({
     <Canvas
       dpr={compact ? [1, 1.25] : [1, 1.75]}
       frameloop={isVisible ? "always" : "demand"}
-      camera={{ position: [0, 0.2, compact ? 9.4 : 8.8], fov: 46 }}
+      camera={{ position: [0, 0.25, compact ? 10.8 : 10.4], fov: 44 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
-      onPointerMissed={() => {}}
     >
-      <color attach="background" args={["#141B27"]} />
-      <fog attach="fog" args={["#141B27", 9, 17]} />
-      <ambientLight intensity={0.65} />
-      <directionalLight position={[5, 6, 5]} intensity={1.1} color="#F2EFE7" />
-      <pointLight position={[-5, -4, 3]} intensity={0.5} color="#B8795B" />
+      <color attach="background" args={["#181E1A"]} />
+      <fog attach="fog" args={["#181E1A", 12, 22]} />
+      <ambientLight intensity={0.75} />
+      <directionalLight position={[6, 8, 6]} intensity={1.15} color="#F4F3EE" />
+      <pointLight position={[-6, -4, 4]} intensity={0.45} color="#B77B57" />
 
-      <CameraRig selectedNode={selectedNode} reducedMotion={reducedMotion} />
+      {/* Subtle architectural tier planes */}
+      <gridHelper args={[12, 12, "#263F34", "#212A24"]} position={[0, -2.15, 0]} />
 
-      {/* Connections */}
+      <CameraRig
+        selectedNode={selectedNode}
+        reducedMotion={reducedMotion}
+        resetTick={resetTick}
+      />
+
+      {/* Hierarchical Connections */}
       {LEARNING_MAP_EDGES.map((edge) => {
         const a = nodeById.get(edge.from);
         const b = nodeById.get(edge.to);
         if (!a || !b) return null;
-        const active = selectedId === a.id || selectedId === b.id;
+        const active = activeFocusId === a.id || activeFocusId === b.id;
         return (
           <Line
             key={`${edge.from}-${edge.to}`}
             points={[a.position, b.position]}
-            color={active ? "#B8795B" : "#54718B"}
-            lineWidth={active ? 1.8 : 0.9}
+            color={active ? "#B77B57" : "#456454"}
+            lineWidth={active ? 2.1 : 1}
             transparent
-            opacity={active ? 0.95 : 0.32}
+            opacity={active ? 0.95 : 0.34}
           />
         );
       })}
 
-      {/* Nodes */}
+      {/* Hierarchical Nodes */}
       {nodes.map((node) => (
         <NetworkNode
           key={node.id}
@@ -202,16 +224,19 @@ export default function LearningMapCanvas({
           isConnected={connectedIds.has(node.id)}
           reducedMotion={reducedMotion}
           onSelect={onSelect}
+          onHoverChange={setHoveredId}
         />
       ))}
 
       <OrbitControls
         enablePan={false}
         enableZoom={!compact}
-        minDistance={4.5}
-        maxDistance={12}
+        minDistance={6}
+        maxDistance={15}
+        minPolarAngle={Math.PI / 3.2}
+        maxPolarAngle={Math.PI / 1.8}
         autoRotate={!reducedMotion && !selectedId && isVisible}
-        autoRotateSpeed={0.45}
+        autoRotateSpeed={0.35}
       />
     </Canvas>
   );

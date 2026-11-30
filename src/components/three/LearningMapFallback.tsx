@@ -12,22 +12,26 @@ export function LearningMapFallback({
 }) {
   const nodeById = new Map(LEARNING_MAP_NODES.map((n) => [n.id, n]));
 
-  // Project 3D coordinates into a clean 640x360 2D SVG plane
   const project = (pos: [number, number, number]) => {
-    const x = 320 + pos[0] * 68;
-    const y = 185 - pos[1] * 54;
+    const x = 350 + pos[0] * 62;
+    const y = 185 - pos[1] * 66;
     return { x, y };
   };
 
   return (
     <svg
-      viewBox="0 0 640 370"
+      viewBox="0 0 700 370"
       role="img"
-      aria-label="Interactive DSA Topic, Pattern, and Question Network"
+      aria-label="Hierarchical DSA Topic, Pattern, and Question Network"
       className="h-full w-full select-none"
     >
-      <rect width="640" height="370" fill="#141B27" />
-      <g opacity="0.35">
+      <rect width="700" height="370" fill="#181E1A" />
+      {/* Tier guide lines */}
+      <line x1="24" y1="62" x2="676" y2="62" stroke="#263F34" strokeDasharray="3 4" strokeWidth={1} />
+      <line x1="24" y1="182" x2="676" y2="182" stroke="#263F34" strokeDasharray="3 4" strokeWidth={1} />
+      <line x1="24" y1="295" x2="676" y2="295" stroke="#263F34" strokeDasharray="3 4" strokeWidth={1} />
+
+      <g>
         {LEARNING_MAP_EDGES.map((edge) => {
           const a = nodeById.get(edge.from);
           const b = nodeById.get(edge.to);
@@ -42,8 +46,8 @@ export function LearningMapFallback({
               y1={p1.y}
               x2={p2.x}
               y2={p2.y}
-              stroke={active ? "#B8795B" : "#54718B"}
-              strokeWidth={active ? 1.8 : 1}
+              stroke={active ? "#B77B57" : "#456454"}
+              strokeWidth={active ? 2 : 1.1}
               strokeOpacity={active ? 0.95 : 0.45}
             />
           );
@@ -53,32 +57,24 @@ export function LearningMapFallback({
       {LEARNING_MAP_NODES.map((node) => {
         const { x, y } = project(node.position);
         const isSelected = node.id === selectedId;
-        const r = node.kind === "topic" ? 10 : node.kind === "pattern" ? 7.5 : 5;
+        const r = node.level === 1 ? 10 : node.level === 2 ? 7.5 : 5;
         const fill =
-          node.kind === "topic"
-            ? "#54718B"
-            : node.kind === "pattern"
-            ? "#B8795B"
-            : "#A5B2A0";
+          node.level === 1 ? "#456454" : node.level === 2 ? "#B77B57" : "#A6B4A2";
 
         return (
-          <g
-            key={node.id}
-            onClick={() => onSelect(node)}
-            className="cursor-pointer"
-          >
+          <g key={node.id} onClick={() => onSelect(node)} className="cursor-pointer">
             {isSelected ? (
-              <circle cx={x} cy={y} r={r + 5} fill="none" stroke="#F2EFE7" strokeWidth={1.5} />
+              <circle cx={x} cy={y} r={r + 5} fill="none" stroke="#F4F3EE" strokeWidth={1.5} />
             ) : null}
-            <circle cx={x} cy={y} r={r} fill={fill} stroke="#141B27" strokeWidth={1.5} />
-            {node.kind !== "question" || isSelected ? (
+            <circle cx={x} cy={y} r={r} fill={fill} stroke="#181E1A" strokeWidth={1.5} />
+            {node.level === 1 || isSelected ? (
               <text
                 x={x}
-                y={y + r + 12}
+                y={y + r + 13}
                 textAnchor="middle"
-                fill="#F2EFE7"
-                fontSize={node.kind === "topic" ? 10 : 8.5}
-                fontFamily="var(--font-sans)"
+                fill="#F4F3EE"
+                fontSize={node.level === 1 ? 10 : 8.5}
+                fontFamily="var(--font-body)"
               >
                 {node.label}
               </text>
