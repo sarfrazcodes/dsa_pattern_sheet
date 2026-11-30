@@ -11,17 +11,17 @@ export function DifficultyBadge({
   codeforcesRating?: number | null;
 }) {
   const styles: Record<Difficulty, string> = {
-    beginner: "bg-[#EFECE4] text-[#526B55] border-[#E4E1D9]",
-    easy: "bg-[#EEF3EE] text-[#3F5742] border-[#D5E0D6]",
-    medium: "bg-[#FBF3EC] text-[#9A5B3D] border-[#EAD7C7]",
-    hard: "bg-[#F7ECEA] text-[#8D3F36] border-[#E5CBC6]",
+    beginner: "bg-[#F2EFE7] text-[#4A5F47] border-[#DEDCD4]",
+    easy: "bg-[#EEF2EC] text-[#3B5238] border-[#C8D4C4]",
+    medium: "bg-[#F7ECE6] text-[#94563A] border-[#E5C8B9]",
+    hard: "bg-[#F6E9E7] text-[#873A32] border-[#DFBDB8]",
   };
 
   const label = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium ${styles[difficulty]}`}
+      className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-xs font-medium ${styles[difficulty]}`}
     >
       <span>{label}</span>
       {codeforcesRating ? <span className="font-mono text-[11px] opacity-80">{codeforcesRating}</span> : null}
@@ -37,7 +37,7 @@ export function PlatformBadge({ platform }: { platform: Platform }) {
     geeksforgeeks: "GeeksforGeeks",
   };
   return (
-    <span className="inline-flex items-center rounded border border-[#E4E1D9] bg-[#F6F5F0] px-2 py-0.5 text-xs font-medium text-[#292D29]">
+    <span className="inline-flex items-center rounded-[4px] border border-[#DEDCD4] bg-[#F2EFE7] px-2 py-0.5 text-xs font-medium text-[#141B27]">
       {labels[platform]}
     </span>
   );
@@ -53,10 +53,10 @@ export function StatusSelect({
   ariaLabel?: string;
 }) {
   const ringClass: Record<ProgressStatus, string> = {
-    not_started: "border-[#E4E1D9] bg-white text-[#777B73]",
-    attempted: "border-[#EAD7C7] bg-[#FBF3EC] text-[#9A5B3D]",
-    solved: "border-[#D5E0D6] bg-[#EEF3EE] text-[#3F5742]",
-    needs_revision: "border-[#E5CBC6] bg-[#F7ECEA] text-[#8D3F36]",
+    not_started: "border-[#DEDCD4] bg-white text-[#5E6875]",
+    attempted: "border-[#E5C8B9] bg-[#F7ECE6] text-[#94563A]",
+    solved: "border-[#C8D4C4] bg-[#EEF2EC] text-[#3B5238]",
+    needs_revision: "border-[#DFBDB8] bg-[#F6E9E7] text-[#873A32]",
   };
 
   return (
@@ -64,7 +64,7 @@ export function StatusSelect({
       aria-label={ariaLabel}
       value={value}
       onChange={(e) => onChange(e.target.value as ProgressStatus)}
-      className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#526B55]/30 ${ringClass[value]}`}
+      className={`rounded-[4px] border px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#54718B]/30 ${ringClass[value]}`}
     >
       <option value="not_started">Not Started</option>
       <option value="attempted">Attempted</option>
@@ -85,14 +85,14 @@ export function ProgressBar({
   return (
     <div className="w-full">
       {label ? (
-        <div className="mb-1 flex items-center justify-between text-xs text-[#777B73]">
+        <div className="mb-1 flex items-center justify-between text-xs text-[#5E6875]">
           <span>{label}</span>
-          <span className="font-mono text-[#292D29]">{clamped}%</span>
+          <span className="font-mono text-[#141B27]">{clamped}%</span>
         </div>
       ) : null}
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E4E1D9]">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DEDCD4]">
         <div
-          className="h-full rounded-full bg-[#526B55] transition-all duration-300"
+          className="h-full rounded-full bg-[#54718B] transition-all duration-300"
           style={{ width: `${clamped}%` }}
         />
       </div>

@@ -59,43 +59,45 @@ export default function ConnectedAccountsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 pb-12">
-      <header className="border-b border-[#E4E1D9] pb-5">
-        <h1 className="text-3xl font-semibold text-[#292D29]">Connected Accounts</h1>
-        <p className="mt-1 text-sm text-[#777B73]">
+      <header className="border-b border-[#DEDCD4] pb-5">
+        <p className="font-mono text-[11px] uppercase tracking-widest text-[#54718B]">
+          Platform Adapters
+        </p>
+        <h1 className="mt-1 text-3xl font-semibold text-[#141B27]">Connected Accounts</h1>
+        <p className="mt-1 text-sm text-[#5E6875]">
           Link your Codeforces handle and public LeetCode username. DSA Nexus never asks for
           passwords, session cookies, or CSRF tokens.
         </p>
       </header>
 
       {message ? (
-        <div className="flex items-center gap-2 rounded-md border border-[#D5E0D6] bg-[#EEF3EE] px-4 py-3 text-sm text-[#3F5742]">
+        <div className="flex items-center gap-2 rounded-[6px] border border-[#C8D4C4] bg-[#EEF2EC] px-4 py-3 text-sm text-[#3B5238]">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{message}</span>
         </div>
       ) : null}
 
       {error ? (
-        <div className="rounded-md border border-[#E5CBC6] bg-[#F7ECEA] px-4 py-3 text-sm text-[#8D3F36]">
+        <div className="rounded-[6px] border border-[#DFBDB8] bg-[#F6E9E7] px-4 py-3 text-sm text-[#873A32]">
           {error}
         </div>
       ) : null}
 
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Codeforces */}
-        <section className="rounded-lg border border-[#E4E1D9] bg-white p-6">
+        <section className="rounded-[8px] border border-[#DEDCD4] bg-white p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[#292D29]">Codeforces</h2>
-            <span className="rounded bg-[#EEF3EE] px-2 py-0.5 text-[11px] font-medium text-[#3F5742]">
-              Official API (Milestone 4)
+            <h2 className="text-lg font-semibold text-[#141B27]">Codeforces</h2>
+            <span className="rounded bg-[#EEF2EC] px-2 py-0.5 font-mono text-[10px] uppercase text-[#3B5238]">
+              Official API (M4)
             </span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#777B73]">
+          <p className="mt-2 text-xs leading-relaxed text-[#5E6875]">
             {PLATFORM_ADAPTERS.codeforces.authPolicyNote}
           </p>
 
           <form onSubmit={handleSaveCodeforces} className="mt-4 space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#292D29]">
+              <label className="mb-1 block text-xs font-medium text-[#141B27]">
                 Codeforces Handle
               </label>
               <input
@@ -103,12 +105,12 @@ export default function ConnectedAccountsPage() {
                 value={cfHandle}
                 onChange={(e) => setCfHandle(e.target.value)}
                 placeholder="e.g., tourist"
-                className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm focus:border-[#526B55] focus:outline-none"
+                className="w-full rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-3 py-2 text-sm focus:border-[#54718B] focus:outline-none"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#526B55] px-4 py-2 text-xs font-medium text-white hover:bg-[#435946]"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#141B27] px-4 py-2 text-xs font-medium text-[#F2EFE7] hover:bg-[#222D3B]"
             >
               <Link2 className="h-3.5 w-3.5" />
               <span>Save Codeforces Handle</span>
@@ -116,12 +118,12 @@ export default function ConnectedAccountsPage() {
           </form>
 
           {existingCf ? (
-            <div className="mt-4 border-t border-[#E4E1D9] pt-3 text-xs text-[#777B73]">
+            <div className="mt-4 border-t border-[#DEDCD4] pt-3 text-xs text-[#5E6875]">
               <a
                 href={existingCf.profileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-[#526B55] hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-[#54718B] hover:underline"
               >
                 <span>{existingCf.profileUrl}</span>
                 <ExternalLink className="h-3 w-3" />
@@ -131,21 +133,20 @@ export default function ConnectedAccountsPage() {
           ) : null}
         </section>
 
-        {/* LeetCode */}
-        <section className="rounded-lg border border-[#E4E1D9] bg-white p-6">
+        <section className="rounded-[8px] border border-[#DEDCD4] bg-white p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[#292D29]">LeetCode</h2>
-            <span className="rounded bg-[#EFECE4] px-2 py-0.5 text-[11px] font-medium text-[#292D29]">
+            <h2 className="text-lg font-semibold text-[#141B27]">LeetCode</h2>
+            <span className="rounded bg-[#F2EFE7] px-2 py-0.5 font-mono text-[10px] uppercase text-[#5E6875]">
               Manual Tracking
             </span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#777B73]">
+          <p className="mt-2 text-xs leading-relaxed text-[#5E6875]">
             {PLATFORM_ADAPTERS.leetcode.authPolicyNote}
           </p>
 
           <form onSubmit={handleSaveLeetCode} className="mt-4 space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#292D29]">
+              <label className="mb-1 block text-xs font-medium text-[#141B27]">
                 Public LeetCode Username
               </label>
               <input
@@ -153,12 +154,12 @@ export default function ConnectedAccountsPage() {
                 value={lcHandle}
                 onChange={(e) => setLcHandle(e.target.value)}
                 placeholder="e.g., your-username"
-                className="w-full rounded border border-[#E4E1D9] bg-[#F6F5F0] px-3 py-2 text-sm focus:border-[#526B55] focus:outline-none"
+                className="w-full rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-3 py-2 text-sm focus:border-[#54718B] focus:outline-none"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E1D9] bg-[#F6F5F0] px-4 py-2 text-xs font-medium text-[#292D29] hover:bg-[#EFECE4]"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DEDCD4] bg-[#F2EFE7] px-4 py-2 text-xs font-medium text-[#141B27] hover:bg-[#E9E5DB]"
             >
               <Link2 className="h-3.5 w-3.5" />
               <span>Save Public Profile Link</span>
@@ -166,12 +167,12 @@ export default function ConnectedAccountsPage() {
           </form>
 
           {existingLc ? (
-            <div className="mt-4 border-t border-[#E4E1D9] pt-3 text-xs text-[#777B73]">
+            <div className="mt-4 border-t border-[#DEDCD4] pt-3 text-xs text-[#5E6875]">
               <a
                 href={existingLc.profileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-[#526B55] hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-[#54718B] hover:underline"
               >
                 <span>{existingLc.profileUrl}</span>
                 <ExternalLink className="h-3 w-3" />
@@ -182,11 +183,10 @@ export default function ConnectedAccountsPage() {
         </section>
       </div>
 
-      {/* Reserved Future Platforms */}
-      <section className="rounded-lg border border-[#E4E1D9] bg-[#F6F5F0] p-4 text-xs text-[#777B73]">
-        <div className="flex items-center gap-2 font-medium text-[#292D29]">
-          <Info className="h-4 w-4 text-[#526B55]" />
-          <span>Future Platforms (CodeChef & GeeksforGeeks)</span>
+      <section className="rounded-[8px] border border-[#DEDCD4] bg-white p-4 text-xs text-[#5E6875]">
+        <div className="flex items-center gap-2 font-medium text-[#141B27]">
+          <Info className="h-4 w-4 text-[#54718B]" />
+          <span>Future Platforms (CodeChef &amp; GeeksforGeeks)</span>
         </div>
         <p className="mt-1">
           Both platforms are accommodated in the PostgreSQL schema and provider adapter interface,

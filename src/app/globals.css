@@ -1,37 +1,70 @@
 @import "tailwindcss";
-
-:root {
-  --bg: #F6F5F0;
-  --surface: #FFFFFF;
-  --surface-subtle: #EFECE4;
-  --text: #292D29;
-  --muted: #777B73;
-  --primary: #526B55;
-  --primary-hover: #435946;
-  --secondary: #B8795B;
-  --border: #E4E1D9;
-}
+@import "../styles/tokens.css";
 
 @layer base {
   html {
-    background-color: var(--bg);
-    color: var(--text);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
   }
 
   body {
-    background-color: var(--bg);
-    color: var(--text);
-    font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    overflow-x: hidden;
   }
 
   h1, h2, h3, h4 {
-    font-family: var(--font-serif), Georgia, Cambria, "Times New Roman", serif;
-    letter-spacing: -0.015em;
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
   }
 
   code, pre {
-    font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--font-code);
   }
+
+  :focus-visible {
+    outline: 2px solid var(--color-steel);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes editorialFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-editorial-in {
+  animation: editorialFadeIn var(--duration-base) var(--ease-editorial) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-editorial-in {
+    animation: opacityFadeIn 120ms linear both;
+  }
+
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@keyframes opacityFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

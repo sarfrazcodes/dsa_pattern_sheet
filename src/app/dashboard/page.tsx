@@ -2,14 +2,17 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, Compass, RotateCcw, Target } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import {
   calculateGlobalProgress,
   calculateRecognitionStats,
+  calculateTopicPatternProgress,
   calculateTopicProgress,
 } from "@/domain/progress";
+import { ProgressRing } from "@/components/ui/ProgressRing";
 import { ProgressBar } from "@/components/ui/Badges";
+import { LearningMapLazy } from "@/components/three/LearningMapLazy";
 
 export default function DashboardPage() {
   const { snapshot } = useDsa();
@@ -26,148 +29,282 @@ export default function DashboardPage() {
     snapshot.patterns
   );
 
-  const activeTopics = snapshot.topics.filter((t) =>
-    snapshot.topicPatterns.some((tp) => tp.topicId === t.id)
-  );
+  const patternsMastered = snapshot.topicPatterns.filter((tp) => {
+    const s = calculateTopicPatternProgress(
+      tp.id,
+      snapshot.assignments,
+      snapshot.questions,
+      snapshot.progressByQuestionId
+    );
+    return s.total > 0 && s.solved === s.total;
+  }).length;
+
+  const topicsExplored = snapshot.topics.filter((t) => {
+    const s = calculateTopicProgress(
+      t.id,
+      snapshot.topicPatterns,
+      snapshot.assignments,
+      snapshot.questions,
+      snapshot.progressByQuestionId
+    );
+    return s.solved + s.attempted + s.needsRevision > 0;
+  }).length;
 
   const revisionQueue = snapshot.questions.filter((q) => {
     const prog = snapshot.progressByQuestionId[q.id];
     return prog?.status === "needs_revision" || Boolean(prog?.revisionDueAt);
   });
 
+  const recentlySolved = snapshot.questions
+    .filter((q) => snapshot.progressByQuestionId[q.id]?.status === "solved")
+    .sort((a, b) => {
+      const da = snapshot.progressByQuestionId[a.id]?.updatedAt ?? "";
+      const db = snapshot.progressByQuestionId[b.id]?.updatedAt ?? "";
+      return db.localeCompare(da);
+    })
+    .slice(0, 4);
+
+  const recentlyAttempted = snapshot.questions
+    .filter((q) => {
+      const st = snapshot.progressByQuestionId[q.id]?.status;
+      return st === "attempted" || st === "needs_revision";
+    })
+    .slice(0, 4);
+
+  // Suggest next unstarted question from an active topic-pattern
+  const nextSuggested = snapshot.questions.find(
+    (q) => (snapshot.progressByQuestionId[q.id]?.status ?? "not_started") === "not_started"
+  );
+
+  const weeklyGoalTarget = 5;
+  const weeklyCompleted = Math.min(weeklyGoalTarget, globalStats.solved);
+  const weeklyPercent = Math.round((weeklyCompleted / weeklyGoalTarget) * 100);
+
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-12">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E1D9] pb-5">
-        <div>
-          <h1 className="text-3xl font-semibold text-[#292D29]">Dashboard</h1>
-          <p className="mt-1 text-sm text-[#777B73]">
-            All counts are derived automatically from distinct question records—never manual counters.
+      {/* Workspace Header & Today's Objective */}
+      <header className="grid gap-6 border-b border-[#DEDCD4] pb-6 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-7">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-[#54718B]">
+            Personal Learning Workspace
+          </p>
+          <h1 className="mt-1 text-3xl font-semibold text-[#141B27]">
+            Welcome back to your practice log
+          </h1>
+          <p className="mt-1.5 text-sm text-[#5E6875]">
+            Today&apos;s objective: complete 1 pattern-recognition round and clear{" "}
+            <strong className="font-medium text-[#141B27]">
+              {revisionQueue.length} revision {revisionQueue.length === 1 ? "item" : "items"}
+            </strong>
+            .
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href="/pattern-recognition"
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E1D9] bg-white px-3.5 py-2 text-xs font-medium text-[#292D29] hover:bg-[#EFECE4]"
-          >
-            <Compass className="h-3.5 w-3.5 text-[#B8795B]" />
-            <span>Pattern Recognition</span>
-          </Link>
-          <Link
-            href="/topics"
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#526B55] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#435946]"
-          >
-            <span>Explore Topics</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+
+        <div className="rounded-[8px] border border-[#DEDCD4] bg-white p-4 lg:col-span-5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-[#141B27]">Weekly Practice Cadence</span>
+            <span className="font-mono text-[#54718B]">
+              {weeklyCompleted} / {weeklyGoalTarget} solved
+            </span>
+          </div>
+          <div className="mt-2">
+            <ProgressBar percent={weeklyPercent} />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href="/pattern-recognition"
+              className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#141B27] px-3 py-1.5 text-xs font-medium text-[#F2EFE7] hover:bg-[#222D3B]"
+            >
+              <Compass className="h-3.5 w-3.5 text-[#B8795B]" />
+              <span>Start Recognition</span>
+            </Link>
+            <Link
+              href="/topics"
+              className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-3 py-1.5 text-xs font-medium text-[#141B27] hover:bg-[#E9E5DB]"
+            >
+              <span>Browse Topics</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* Top Metrics */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-[#E4E1D9] bg-white p-5">
-          <div className="text-xs text-[#777B73]">Questions Solved</div>
-          <div className="mt-1 font-serif text-3xl font-semibold text-[#526B55]">
-            {globalStats.solved}
-            <span className="text-base font-normal text-[#777B73]"> / {globalStats.total}</span>
-          </div>
-          <div className="mt-3">
-            <ProgressBar percent={globalStats.completionPercent} />
+      {/* Progress Rings Strip (Varied, non-generic layout) */}
+      <section className="grid gap-4 rounded-[10px] border border-[#DEDCD4] bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex items-center gap-4 border-b border-[#DEDCD4] pb-4 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-4">
+          <ProgressRing
+            percent={globalStats.completionPercent}
+            color="#54718B"
+            label={`${globalStats.solved}/${globalStats.total}`}
+          />
+          <div>
+            <div className="text-xs font-medium text-[#141B27]">Problems Completed</div>
+            <div className="mt-0.5 text-xs text-[#5E6875]">
+              {globalStats.completionPercent}% of library
+            </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-[#E4E1D9] bg-white p-5">
-          <div className="text-xs text-[#777B73]">In Progress / Attempted</div>
-          <div className="mt-1 font-serif text-3xl font-semibold text-[#B8795B]">
-            {globalStats.attempted}
+        <div className="flex items-center gap-4 border-b border-[#DEDCD4] pb-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4">
+          <ProgressRing
+            percent={
+              snapshot.topicPatterns.length === 0
+                ? 0
+                : Math.round((patternsMastered / snapshot.topicPatterns.length) * 100)
+            }
+            color="#4A5F47"
+            label={`${patternsMastered}/${snapshot.topicPatterns.length}`}
+          />
+          <div>
+            <div className="text-xs font-medium text-[#141B27]">Patterns Mastered</div>
+            <div className="mt-0.5 text-xs text-[#5E6875]">100% solved guides</div>
           </div>
-          <p className="mt-2 text-xs text-[#777B73]">
-            {globalStats.notStarted} not started yet
-          </p>
         </div>
 
-        <div className="rounded-lg border border-[#E4E1D9] bg-white p-5">
-          <div className="text-xs text-[#777B73]">Pattern Recognition Accuracy</div>
-          <div className="mt-1 font-serif text-3xl font-semibold text-[#292D29]">
-            {recognitionStats.accuracyPercent}%
+        <div className="flex items-center gap-4 border-b border-[#DEDCD4] pb-4 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-4">
+          <ProgressRing
+            percent={Math.round((topicsExplored / Math.max(1, snapshot.topics.length)) * 100)}
+            color="#B8795B"
+            label={`${topicsExplored}/${snapshot.topics.length}`}
+          />
+          <div>
+            <div className="text-xs font-medium text-[#141B27]">Topics Explored</div>
+            <div className="mt-0.5 text-xs text-[#5E6875]">Active domains</div>
           </div>
-          <p className="mt-2 text-xs text-[#777B73]">
-            {recognitionStats.correctAttempts} / {recognitionStats.totalAttempts} identifications
-          </p>
         </div>
 
-        <div className="rounded-lg border border-[#E4E1D9] bg-white p-5">
-          <div className="text-xs text-[#777B73]">Needs Revision</div>
-          <div className="mt-1 font-serif text-3xl font-semibold text-[#8D3F36]">
-            {revisionQueue.length}
+        <div className="flex items-center gap-4">
+          <ProgressRing
+            percent={recognitionStats.accuracyPercent}
+            color="#141B27"
+            label={`${recognitionStats.accuracyPercent}%`}
+          />
+          <div>
+            <div className="text-xs font-medium text-[#141B27]">Recognition Accuracy</div>
+            <div className="mt-0.5 text-xs text-[#5E6875]">
+              {revisionQueue.length} due for revision
+            </div>
           </div>
-          <Link
-            href="/revision"
-            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#526B55] hover:underline"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>Open Revision Queue</span>
-          </Link>
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Topic Progress */}
-        <section className="space-y-3 lg:col-span-2">
-          <h2 className="text-lg font-semibold text-[#292D29]">Active Topic Progress</h2>
-          <div className="divide-y divide-[#E4E1D9] rounded-lg border border-[#E4E1D9] bg-white">
-            {activeTopics.map((topic) => {
-              const stats = calculateTopicProgress(
-                topic.id,
-                snapshot.topicPatterns,
-                snapshot.assignments,
-                snapshot.questions,
-                snapshot.progressByQuestionId
-              );
-              return (
-                <Link
-                  key={topic.id}
-                  href={`/topics/${topic.slug}`}
-                  className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[#F6F5F0]"
+      {/* Main Split: Learning Activity + Learning Map Preview */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Learning Activity */}
+        <section className="space-y-5 lg:col-span-7">
+          {/* Suggested Next Practice */}
+          {nextSuggested ? (
+            <div className="rounded-[10px] border border-[#DEDCD4] bg-white p-5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#54718B]">
+                  <Target className="h-3.5 w-3.5" />
+                  <span>Suggested Next Practice</span>
+                </span>
+                <span className="font-mono text-xs text-[#5E6875]">
+                  #{nextSuggested.platformProblemId}
+                </span>
+              </div>
+              <h2 className="mt-2 text-lg font-semibold text-[#141B27]">{nextSuggested.title}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#5E6875]">
+                {nextSuggested.learningObjective}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a
+                  href={nextSuggested.canonicalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-[5px] bg-[#54718B] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#425B72]"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium text-[#292D29]">{topic.name}</div>
-                    <div className="text-xs text-[#777B73]">
-                      {stats.solved} solved · {stats.attempted} attempted · {stats.total} distinct
-                    </div>
-                  </div>
-                  <div className="w-36 shrink-0">
-                    <ProgressBar percent={stats.completionPercent} label={`${stats.completionPercent}%`} />
-                  </div>
+                  Open on {nextSuggested.platform === "leetcode" ? "LeetCode" : "Codeforces"}
+                </a>
+                <Link
+                  href="/questions"
+                  className="rounded-[5px] border border-[#DEDCD4] bg-[#F2EFE7] px-3 py-1.5 text-xs font-medium text-[#141B27] hover:bg-[#E9E5DB]"
+                >
+                  Manage in Question Bank
                 </Link>
-              );
-            })}
-          </div>
-        </section>
+              </div>
+            </div>
+          ) : null}
 
-        {/* Weak Patterns from Recognition Practice */}
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-[#292D29]">Weak Patterns (Recognition)</h2>
-          <div className="rounded-lg border border-[#E4E1D9] bg-white p-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            {/* Recently Solved */}
+            <div className="rounded-[10px] border border-[#DEDCD4] bg-white p-5">
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#141B27]">
+                <CheckCircle2 className="h-4 w-4 text-[#4A5F47]" />
+                <span>Recently Solved</span>
+              </div>
+              {recentlySolved.length === 0 ? (
+                <p className="text-xs text-[#5E6875]">No solved questions yet.</p>
+              ) : (
+                <ul className="space-y-2.5 text-xs">
+                  {recentlySolved.map((q) => (
+                    <li
+                      key={q.id}
+                      className="flex items-center justify-between border-b border-[#DEDCD4] pb-2 last:border-b-0 last:pb-0"
+                    >
+                      <span className="truncate pr-2 font-medium text-[#141B27]">{q.title}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-[#5E6875]">
+                        #{q.platformProblemId}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Recently Attempted / Revision */}
+            <div className="rounded-[10px] border border-[#DEDCD4] bg-white p-5">
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#141B27]">
+                <Clock className="h-4 w-4 text-[#B8795B]" />
+                <span>Attempted &amp; Revision</span>
+              </div>
+              {recentlyAttempted.length === 0 ? (
+                <p className="text-xs text-[#5E6875]">No pending attempts.</p>
+              ) : (
+                <ul className="space-y-2.5 text-xs">
+                  {recentlyAttempted.map((q) => (
+                    <li
+                      key={q.id}
+                      className="flex items-center justify-between border-b border-[#DEDCD4] pb-2 last:border-b-0 last:pb-0"
+                    >
+                      <span className="truncate pr-2 font-medium text-[#141B27]">{q.title}</span>
+                      <Link href="/revision" className="shrink-0 text-[#B8795B] hover:underline">
+                        Review
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          {/* Patterns Needing Improvement */}
+          <div className="rounded-[10px] border border-[#DEDCD4] bg-white p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-[#141B27]">
+                Patterns Needing Improvement
+              </h2>
+              <Link
+                href="/pattern-recognition"
+                className="text-xs font-medium text-[#54718B] hover:underline"
+              >
+                Practice Recognition →
+              </Link>
+            </div>
             {recognitionStats.weakPatterns.length === 0 ? (
-              <p className="text-xs leading-relaxed text-[#777B73]">
-                No pattern recognition mistakes recorded yet. Practice in{" "}
-                <Link href="/pattern-recognition" className="text-[#526B55] underline">
-                  Pattern Recognition Mode
-                </Link>{" "}
-                to surface blind spots.
+              <p className="text-xs text-[#5E6875]">
+                No recognition misses logged yet. Test yourself in Pattern Recognition Mode.
               </p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="divide-y divide-[#DEDCD4] text-xs">
                 {recognitionStats.weakPatterns.map((wp) => (
-                  <li
-                    key={wp.topicPatternId}
-                    className="flex items-start justify-between gap-2 border-b border-[#E4E1D9] pb-2.5 last:border-b-0 last:pb-0"
-                  >
+                  <li key={wp.topicPatternId} className="flex items-center justify-between py-2">
                     <div>
-                      <div className="text-sm font-medium text-[#292D29]">{wp.patternName}</div>
-                      <div className="text-xs text-[#777B73]">{wp.topicName}</div>
+                      <span className="font-medium text-[#141B27]">{wp.patternName}</span>
+                      <span className="ml-2 text-[#5E6875]">({wp.topicName})</span>
                     </div>
-                    <span className="rounded bg-[#F7ECEA] px-2 py-0.5 font-mono text-xs text-[#8D3F36]">
+                    <span className="rounded bg-[#F6E9E7] px-2 py-0.5 font-mono text-[#873A32]">
                       {wp.mistakes} miss{wp.mistakes > 1 ? "es" : ""}
                     </span>
                   </li>
@@ -176,6 +313,18 @@ export default function DashboardPage() {
             )}
           </div>
         </section>
+
+        {/* Compact Learning Map Preview */}
+        <aside className="space-y-3 lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-[#141B27]">Learning Map Preview</h2>
+            <Link href="/revision" className="inline-flex items-center gap-1 text-xs text-[#5E6875] hover:text-[#141B27]">
+              <RotateCcw className="h-3 w-3" />
+              <span>{revisionQueue.length} in revision</span>
+            </Link>
+          </div>
+          <LearningMapLazy compact heightClass="h-[290px]" />
+        </aside>
       </div>
     </div>
   );
