@@ -1,0 +1,1818 @@
+{
+  "batch": "01-arrays",
+  "topic": {
+    "id": "7f4714a8-4a70-4564-9700-16a4c5998c55",
+    "slug": "arrays",
+    "name": "Arrays"
+  },
+  "patterns": [
+    {
+      "slug": "two-pointers",
+      "name": "Two Pointers",
+      "short_description": "Coordinated dual-index traversal eliminating redundant nested scans in O(N) time and O(1) space.",
+      "display_order": 1,
+      "introduction": "Two Pointers is an algorithmic technique where two indices traverse an array to solve a problem efficiently without redundant nested loops.",
+      "detailed_explanation": "Four core variations exist: (1) Opposite Direction converging from both ends of a sorted array; (2) Same Direction with read/write pointers; (3) Slow and Fast scanning ahead; (4) Partitioning dividing the array into regions. Do not use when the array is unsorted and sorting destroys required original indices (prefer Hashing).",
+      "how_it_works": "Initialize two pointers (e.g., left = 0, right = n - 1). Evaluate the pair or boundary invariant at each step and advance the pointer that moves toward feasibility.",
+      "when_to_use": "Use for sorted pair/triplet/quadruplet sums, in-place deduplication, moving zeroes, merging sorted arrays, and maximizing container area.",
+      "recognition_clues": [
+        "Find two or three elements with a target sum in a sorted array.",
+        "Remove duplicates or partition elements in-place with O(1) auxiliary space.",
+        "Maximize area or water trapped between two boundaries."
+      ],
+      "problem_keywords": [
+        "sorted array",
+        "pair sum",
+        "3sum",
+        "in-place",
+        "O(1) space",
+        "container"
+      ],
+      "visual_dry_run": "arr = [2, 7, 11, 15], target = 9 -> L=0(2), R=3(15) sum=17>9 -> R--; L=0(2), R=1(7) sum=9 == target.",
+      "step_by_step_algorithm": [
+        "Sort the array if order is not fixed and sorting preserves problem semantics.",
+        "Initialize left = 0 and right = n - 1 (or read/write pointers at 0).",
+        "While left < right, evaluate the invariant and advance the appropriate pointer.",
+        "Skip duplicate values when unique tuples are required."
+      ],
+      "cpp_template": "int left = 0;\nint right = n - 1;\n\nwhile (left < right) {\n    int sum = arr[left] + arr[right];\n    if (sum == target) {\n        break;\n    } else if (sum < target) {\n        left++;\n    } else {\n        right--;\n    }\n}",
+      "time_complexity": "O(n) after sorting (or O(n log n) if sorting is required)",
+      "space_complexity": "O(1) auxiliary space",
+      "common_mistakes": [
+        "Using left <= right when distinct indices are required.",
+        "Forgetting to skip duplicate elements in 3Sum and 4Sum.",
+        "Integer overflow when adding large values without long long."
+      ]
+    },
+    {
+      "slug": "sliding-window",
+      "name": "Sliding Window",
+      "short_description": "Dynamic contiguous range maintaining an invariant as right expands and left contracts.",
+      "display_order": 2,
+      "introduction": "Sliding Window maintains a contiguous subarray or substring state incrementally instead of recomputing from scratch for every range.",
+      "detailed_explanation": "Two variations: Fixed-Size Sliding Window (length K) and Variable-Size Sliding Window. Simple variable-size sum windows rely on monotonic conditions (commonly non-negative elements). Do not apply blindly to arrays with negative numbers (use Prefix Sum + Hashing or Monotonic Deque).",
+      "how_it_works": "Expand right from 0 to n - 1, adding arr[right] to the window state. While the window violates (or satisfies for min-length) the condition, remove arr[left] and increment left.",
+      "when_to_use": "Use for maximum sum of K consecutive elements, minimum-size subarray >= target (positive values), or longest subarray/substring with at most K distinct elements.",
+      "recognition_clues": [
+        "Contiguous subarray or substring with fixed length K.",
+        "Longest or shortest contiguous segment satisfying a monotonic constraint.",
+        "At most K distinct elements or K flips allowed."
+      ],
+      "problem_keywords": [
+        "contiguous",
+        "subarray",
+        "substring",
+        "at most K",
+        "window",
+        "consecutive"
+      ],
+      "visual_dry_run": "arr = [2,3,1,2,4,3], target = 7 -> [2,3,1,2] sum=8 -> shrink to [3,1,2] -> expand [1,2,4] len=3 -> [4,3] len=2.",
+      "step_by_step_algorithm": [
+        "Initialize left = 0 and window state (sum, frequency map, or deque).",
+        "Iterate right from 0 to n - 1 and incorporate arr[right].",
+        "While window condition requires contraction, update best (min-window) and remove arr[left++].",
+        "Update best answer for max-window problems."
+      ],
+      "cpp_template": "int left = 0;\n\nfor (int right = 0; right < n; right++) {\n    // Add arr[right] to current window\n    while (/* window is invalid */) {\n        // Remove arr[left]\n        left++;\n    }\n    // Update answer\n}",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(1) to O(k)",
+      "common_mistakes": [
+        "Applying variable-size two-pointer sum windows to arrays with negative numbers.",
+        "Updating the answer at the wrong point (before vs after the while-shrink loop)."
+      ]
+    },
+    {
+      "slug": "prefix-sum-difference-array",
+      "name": "Prefix Sum and Difference Array",
+      "short_description": "Cumulative prefix preprocessing for O(1) range sums and difference arrays for O(1) range updates.",
+      "display_order": 3,
+      "introduction": "Prefix Sum stores cumulative array totals P[i+1] = P[i] + A[i] for O(1) range sum queries, while Difference Arrays apply batch range updates in O(1) per update.",
+      "detailed_explanation": "Variations include Basic 1D Prefix Sum, Prefix Sum + Hashing (for negative numbers), Prefix Sum + Frequency Counting, Prefix Sum Modulo K, Difference Array (D[L]+=X, D[R+1]-=X), and 2D Prefix Sum. Do not use when point updates and range queries interleave dynamically (use Fenwick/Segment Tree).",
+      "how_it_works": "Precompute P[0]=0 and P[i+1]=P[i]+A[i]. Answer sum(L, R) as P[R+1]-P[L]. For difference arrays, apply +X at L and -X at R+1, then take a prefix sum.",
+      "when_to_use": "Use for multiple range sum queries, subarray sum equals K (with negatives), equal sum partitions, and batch range updates.",
+      "recognition_clues": [
+        "Multiple immutable range sum or submatrix sum queries.",
+        "Count subarrays with sum equal to K or divisible by K.",
+        "Apply many [L, R] range increments before reading the final array."
+      ],
+      "problem_keywords": [
+        "range sum",
+        "prefix",
+        "subarray sum equals k",
+        "divisible by k",
+        "difference array"
+      ],
+      "visual_dry_run": "A = [2, 4, 1, 3] -> P = [0, 2, 6, 7, 10]. sum(1, 3) = P[4] - P[1] = 10 - 2 = 8.",
+      "step_by_step_algorithm": [
+        "Allocate prefix array of size n + 1 initialized to 0 (using long long).",
+        "Compute prefix[i + 1] = prefix[i] + arr[i].",
+        "For Prefix + Hash problems, store seen prefix sums (starting with count[0] = 1).",
+        "For Difference Arrays, update D[L] += X and D[R + 1] -= X, then accumulate."
+      ],
+      "cpp_template": "vector<long long> prefix(n + 1, 0);\nfor (int i = 0; i < n; i++) {\n    prefix[i + 1] = prefix[i] + arr[i];\n}\n\nauto rangeSum = [&](int l, int r) -> long long {\n    return prefix[r + 1] - prefix[l];\n};",
+      "time_complexity": "O(n) preprocessing, O(1) per query",
+      "space_complexity": "O(n)",
+      "common_mistakes": [
+        "Forgetting long long for cumulative sums.",
+        "Omitting count[0] = 1 in Prefix Sum + HashMap subarray counting.",
+        "Off-by-one on D[R + 1] bounds check in difference arrays."
+      ]
+    },
+    {
+      "slug": "hashing-frequency-counting",
+      "name": "Hashing and Frequency Counting",
+      "short_description": "Constant-time average lookup and frequency distribution tracking via hash maps and sets.",
+      "display_order": 4,
+      "introduction": "Hashing stores previously seen values, complement targets, or element frequencies for O(1) average lookup.",
+      "detailed_explanation": "In C++, use unordered_map / unordered_set for O(1) average lookup or map / set when ordered keys are needed. Do not use when strict O(1) auxiliary space is required or when sorted order alone suffices.",
+      "how_it_works": "Traverse the array once, checking whether the needed complement or prior state already exists in the hash table before or while recording the current element.",
+      "when_to_use": "Use for Two Sum in unsorted arrays, duplicate detection, anagram grouping, frequency sorting, and longest consecutive sequence.",
+      "recognition_clues": [
+        "Find duplicate elements or check if a value appeared before.",
+        "Count element frequencies or group anagrams by canonical signature.",
+        "Find pairs matching a target in an unsorted array in O(n) time."
+      ],
+      "problem_keywords": [
+        "duplicate",
+        "frequency",
+        "anagram",
+        "unsorted pair",
+        "consecutive sequence"
+      ],
+      "visual_dry_run": "nums = [2, 7, 11, 15], target = 9 -> see 2 (need 7, store 2->0) -> see 7 (need 2, found idx 0!).",
+      "step_by_step_algorithm": [
+        "Choose unordered_map/unordered_set (or fixed array[26] for lowercase letters).",
+        "Iterate through elements, querying complement or updating frequency.",
+        "Return result or aggregate frequency buckets."
+      ],
+      "cpp_template": "unordered_map<int, int> freq;\nfor (int x : arr) {\n    freq[x]++;\n}",
+      "time_complexity": "O(n) average (O(n^2) worst-case hash collision)",
+      "space_complexity": "O(n)",
+      "common_mistakes": [
+        "Matching an element with itself before checking/inserting in the right order.",
+        "Using custom pair/vector keys in unordered_map without a hash functor."
+      ]
+    },
+    {
+      "slug": "kadanes-algorithm-maximum-subarray",
+      "name": "Kadane's Algorithm / Maximum Subarray",
+      "short_description": "Linear-time contiguous subarray optimization deciding between extending or restarting at each index.",
+      "display_order": 5,
+      "introduction": "Kadane's Algorithm finds the maximum sum of a contiguous subarray in O(n) time and O(1) space by deciding at each step whether to extend or restart.",
+      "detailed_explanation": "Initialize currentSum and maxSum with arr[0] to handle all-negative arrays. Extensions include circular subarrays (total - minSubarray), maximum product (track both maxProd and minProd), one deletion, and DP state transitions. Do not use for non-contiguous subsequences.",
+      "how_it_works": "At index i, set currentSum = max(arr[i], currentSum + arr[i]) and update maxSum = max(maxSum, currentSum).",
+      "when_to_use": "Use for maximum/minimum contiguous subarray sum, circular subarray sum, or subarray optimization with one modification.",
+      "recognition_clues": [
+        "Maximum sum or product of a contiguous subarray.",
+        "Circular array maximum contiguous sum.",
+        "Maximum subarray sum with at most one deletion or transformation."
+      ],
+      "problem_keywords": [
+        "maximum subarray",
+        "contiguous sum",
+        "circular",
+        "product subarray",
+        "one deletion"
+      ],
+      "visual_dry_run": "arr = [-2, 1, -3, 4, -1, 2, 1] -> cur: -2, 1, -2, 4, 3, 5, 6 -> maxSum = 6.",
+      "step_by_step_algorithm": [
+        "Initialize currentSum = arr[0] and maxSum = arr[0].",
+        "For i from 1 to n - 1, compute currentSum = max((long long)arr[i], currentSum + arr[i]).",
+        "Update maxSum = max(maxSum, currentSum)."
+      ],
+      "cpp_template": "long long currentSum = arr[0];\nlong long maxSum = arr[0];\n\nfor (int i = 1; i < n; i++) {\n    currentSum = max((long long)arr[i], currentSum + arr[i]);\n    maxSum = max(maxSum, currentSum);\n}",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(1)",
+      "common_mistakes": [
+        "Initializing maxSum = 0, which fails when all array elements are negative.",
+        "Forgetting to handle the all-negative edge case in circular maximum subarray (total == minSum)."
+      ]
+    },
+    {
+      "slug": "binary-search-on-arrays",
+      "name": "Binary Search on Arrays",
+      "short_description": "Logarithmic halving of sorted index spaces, rotated arrays, or monotonic answer domains.",
+      "display_order": 6,
+      "introduction": "Binary Search eliminates half of a monotonic search space at each iteration, achieving O(log n) index search or O(n log Range) answer-space optimization.",
+      "detailed_explanation": "Variations include Classic Binary Search, Lower/Upper Bound, First & Last Occurrence, Rotated Sorted Array, Peak Element, 2D Matrix Search, and Binary Search on Answer. Do not use without a monotonic ordering or feasibility predicate.",
+      "how_it_works": "Maintain search bounds [left, right]. Compute mid = left + (right - left) / 2 and discard the half guaranteed not to contain the target or optimal boundary.",
+      "when_to_use": "Use for searching sorted/rotated arrays, lower/upper bounds, peak elements, or minimize-maximum / maximize-minimum problems.",
+      "recognition_clues": [
+        "Sorted or rotated sorted array with O(log n) requirement.",
+        "Find first or last occurrence of a target.",
+        "Minimize the maximum or maximize the minimum feasible value."
+      ],
+      "problem_keywords": [
+        "sorted",
+        "rotated",
+        "O(log n)",
+        "peak",
+        "first and last",
+        "minimum capacity"
+      ],
+      "visual_dry_run": "arr = [1, 3, 5, 7, 9], target = 7 -> L=0,R=4 mid=2(5<7) -> L=3,R=4 mid=3(7==7) -> return 3.",
+      "step_by_step_algorithm": [
+        "Establish tight search bounds [left, right].",
+        "Compute mid = left + (right - left) / 2 to avoid overflow.",
+        "Evaluate condition and shrink left or right strictly so the loop terminates."
+      ],
+      "cpp_template": "int left = 0;\nint right = n - 1;\n\nwhile (left <= right) {\n    int mid = left + (right - left) / 2;\n    if (arr[mid] == target) return mid;\n    if (arr[mid] < target) left = mid + 1;\n    else right = mid - 1;\n}",
+      "time_complexity": "O(log n) (or O(n log Range) on answer space)",
+      "space_complexity": "O(1)",
+      "common_mistakes": [
+        "Infinite loop from mid = left + (right - left) / 2 combined with left = mid.",
+        "Overflow in (left + right) / 2."
+      ]
+    },
+    {
+      "slug": "sorting-and-partitioning",
+      "name": "Sorting and Partitioning",
+      "short_description": "Ordering elements or partitioning around pivots and intervals to simplify downstream logic.",
+      "display_order": 7,
+      "introduction": "Sorting arranges elements according to a comparator, while partitioning divides an array around pivots or categories.",
+      "detailed_explanation": "Includes Merge Sort, Quick Sort, Counting Sort, Dutch National Flag (3-way partitioning), Custom Comparators, Interval Merging, and Quickselect. Do not sort directly when original indices must be preserved unless paired as (value, index).",
+      "how_it_works": "Sort with a problem-specific comparator (e.g., interval start or string concatenation order) or partition in-place using low/mid/high boundaries.",
+      "when_to_use": "Use for merging/inserting intervals, 3-way color sorting, custom ordering (Largest Number), and Kth largest selection.",
+      "recognition_clues": [
+        "Merge or insert overlapping intervals.",
+        "Partition elements into 3 categories in-place (Dutch National Flag).",
+        "Find Kth smallest/largest element or custom-order strings/numbers."
+      ],
+      "problem_keywords": [
+        "sort",
+        "intervals",
+        "partition",
+        "kth largest",
+        "custom comparator",
+        "merge"
+      ],
+      "visual_dry_run": "intervals = [[1,3],[2,6],[8,10]] -> sorted -> [1,3] overlaps [2,6] -> merge to [1,6], keep [8,10].",
+      "step_by_step_algorithm": [
+        "Sort the array using std::sort or a custom comparator.",
+        "For intervals, track current merged interval and extend end if next.start <= cur.end.",
+        "For 3-way partitioning, maintain low, mid, and high pointers."
+      ],
+      "cpp_template": "sort(arr.begin(), arr.end());\nsort(arr.begin(), arr.end(), greater<int>());",
+      "time_complexity": "O(n log n) comparison sort (O(n) for Dutch National Flag / avg Quickselect)",
+      "space_complexity": "O(1) to O(n)",
+      "common_mistakes": [
+        "Comparator that violates strict weak ordering (using <= instead of <).",
+        "Forgetting to update mid only when swapping with low, not high, in Dutch National Flag."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "order": 1,
+      "title": "Remove Duplicates from Sorted Array",
+      "platform": "leetcode",
+      "platform_problem_id": "26",
+      "canonical_url": "https://leetcode.com/problems/remove-duplicates-from-sorted-array/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Compact unique elements in-place using a slow write pointer and fast read pointer.",
+      "companies": []
+    },
+    {
+      "order": 2,
+      "title": "Remove Element",
+      "platform": "leetcode",
+      "platform_problem_id": "27",
+      "canonical_url": "https://leetcode.com/problems/remove-element/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Partition non-target elements to the front in-place with O(1) space.",
+      "companies": []
+    },
+    {
+      "order": 3,
+      "title": "Merge Sorted Array",
+      "platform": "leetcode",
+      "platform_problem_id": "88",
+      "canonical_url": "https://leetcode.com/problems/merge-sorted-array/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Merge two sorted arrays from the back to avoid overwriting unconsumed elements.",
+      "companies": []
+    },
+    {
+      "order": 4,
+      "title": "Squares of a Sorted Array",
+      "platform": "leetcode",
+      "platform_problem_id": "977",
+      "canonical_url": "https://leetcode.com/problems/squares-of-a-sorted-array/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Compare absolute values from both ends to fill squared results from largest to smallest.",
+      "companies": []
+    },
+    {
+      "order": 5,
+      "title": "Two Sum II - Input Array Is Sorted",
+      "platform": "leetcode",
+      "platform_problem_id": "167",
+      "canonical_url": "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Converge left and right pointers on a sorted array to match target sum in O(1) space.",
+      "companies": []
+    },
+    {
+      "order": 6,
+      "title": "Container With Most Water",
+      "platform": "leetcode",
+      "platform_problem_id": "11",
+      "canonical_url": "https://leetcode.com/problems/container-with-most-water/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Advance the shorter boundary pointer because moving the taller one cannot increase area.",
+      "companies": []
+    },
+    {
+      "order": 7,
+      "title": "3Sum",
+      "platform": "leetcode",
+      "platform_problem_id": "15",
+      "canonical_url": "https://leetcode.com/problems/3sum/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Sort and fix one anchor element, then solve 2Sum with duplicate skipping.",
+      "companies": []
+    },
+    {
+      "order": 8,
+      "title": "3Sum Closest",
+      "platform": "leetcode",
+      "platform_problem_id": "16",
+      "canonical_url": "https://leetcode.com/problems/3sum-closest/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Track minimum absolute difference while converging pointers for each fixed anchor.",
+      "companies": []
+    },
+    {
+      "order": 9,
+      "title": "4Sum",
+      "platform": "leetcode",
+      "platform_problem_id": "18",
+      "canonical_url": "https://leetcode.com/problems/4sum/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Nest two anchors with inner two-pointer convergence and careful overflow/duplicate handling.",
+      "companies": []
+    },
+    {
+      "order": 10,
+      "title": "Trapping Rain Water",
+      "platform": "leetcode",
+      "platform_problem_id": "42",
+      "canonical_url": "https://leetcode.com/problems/trapping-rain-water/",
+      "difficulty": "hard",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [
+        "prefix-sum-difference-array"
+      ],
+      "learning_objective": "Maintain running leftMax and rightMax with converging pointers in O(1) space.",
+      "companies": []
+    },
+    {
+      "order": 11,
+      "title": "Sereja and Dima",
+      "platform": "codeforces",
+      "platform_problem_id": "381A",
+      "canonical_url": "https://codeforces.com/problemset/problem/381/A",
+      "difficulty": "easy",
+      "codeforces_rating": 800,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Simulate greedy turn-based selection from both ends of a card row.",
+      "companies": []
+    },
+    {
+      "order": 12,
+      "title": "Prepend and Append",
+      "platform": "codeforces",
+      "platform_problem_id": "1791C",
+      "canonical_url": "https://codeforces.com/problemset/problem/1791/C",
+      "difficulty": "easy",
+      "codeforces_rating": 800,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Shrink opposite ends while characters differ to find the shortest possible initial string.",
+      "companies": []
+    },
+    {
+      "order": 13,
+      "title": "Alice, Bob and Chocolate",
+      "platform": "codeforces",
+      "platform_problem_id": "6C",
+      "canonical_url": "https://codeforces.com/problemset/problem/6/C",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Advance left and right consumption timers simultaneously from both ends.",
+      "companies": []
+    },
+    {
+      "order": 14,
+      "title": "Three Parts of the Array",
+      "platform": "codeforces",
+      "platform_problem_id": "1006C",
+      "canonical_url": "https://codeforces.com/problemset/problem/1006/C",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [
+        "prefix-sum-difference-array"
+      ],
+      "learning_objective": "Converge prefix and suffix sums from opposite ends to maximize equal boundary sum.",
+      "companies": []
+    },
+    {
+      "order": 15,
+      "title": "Pair of Topics",
+      "platform": "codeforces",
+      "platform_problem_id": "1324D",
+      "canonical_url": "https://codeforces.com/problemset/problem/1324/D",
+      "difficulty": "medium",
+      "codeforces_rating": 1400,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "two-pointers",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Rearrange inequality to (a_i - b_i) + (a_j - b_j) > 0, sort differences, and count pairs.",
+      "companies": []
+    },
+    {
+      "order": 16,
+      "title": "Maximum Average Subarray I",
+      "platform": "leetcode",
+      "platform_problem_id": "643",
+      "canonical_url": "https://leetcode.com/problems/maximum-average-subarray-i/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Maintain a fixed-size K-element window sum to find the maximum average in O(N).",
+      "companies": []
+    },
+    {
+      "order": 17,
+      "title": "Minimum Size Subarray Sum",
+      "platform": "leetcode",
+      "platform_problem_id": "209",
+      "canonical_url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Contract a variable-size window from the left whenever running sum >= target.",
+      "companies": []
+    },
+    {
+      "order": 18,
+      "title": "Longest Substring Without Repeating Characters",
+      "platform": "leetcode",
+      "platform_problem_id": "3",
+      "canonical_url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Track last-seen character positions to keep all characters inside [left, right] unique.",
+      "companies": []
+    },
+    {
+      "order": 19,
+      "title": "Longest Repeating Character Replacement",
+      "platform": "leetcode",
+      "platform_problem_id": "424",
+      "canonical_url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Maintain windowSize - maxFreq <= k while expanding right.",
+      "companies": []
+    },
+    {
+      "order": 20,
+      "title": "Find All Anagrams in a String",
+      "platform": "leetcode",
+      "platform_problem_id": "438",
+      "canonical_url": "https://leetcode.com/problems/find-all-anagrams-in-a-string/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Slide a fixed-length frequency signature across the text string.",
+      "companies": []
+    },
+    {
+      "order": 21,
+      "title": "Permutation in String",
+      "platform": "leetcode",
+      "platform_problem_id": "567",
+      "canonical_url": "https://leetcode.com/problems/permutation-in-string/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Check if any fixed-size window matches the target character frequency distribution.",
+      "companies": []
+    },
+    {
+      "order": 22,
+      "title": "Fruit Into Baskets",
+      "platform": "leetcode",
+      "platform_problem_id": "904",
+      "canonical_url": "https://leetcode.com/problems/fruit-into-baskets/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Find longest contiguous subarray containing at most 2 distinct fruit types.",
+      "companies": []
+    },
+    {
+      "order": 23,
+      "title": "Max Consecutive Ones III",
+      "platform": "leetcode",
+      "platform_problem_id": "1004",
+      "canonical_url": "https://leetcode.com/problems/max-consecutive-ones-iii/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Maintain at most K zeros inside a contiguous binary window.",
+      "companies": []
+    },
+    {
+      "order": 24,
+      "title": "Minimum Window Substring",
+      "platform": "leetcode",
+      "platform_problem_id": "76",
+      "canonical_url": "https://leetcode.com/problems/minimum-window-substring/",
+      "difficulty": "hard",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Use need/have frequency counters to contract the shortest substring covering t.",
+      "companies": []
+    },
+    {
+      "order": 25,
+      "title": "Sliding Window Maximum",
+      "platform": "leetcode",
+      "platform_problem_id": "239",
+      "canonical_url": "https://leetcode.com/problems/sliding-window-maximum/",
+      "difficulty": "hard",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Maintain a monotonic decreasing deque of indices over a fixed-size K window.",
+      "companies": []
+    },
+    {
+      "order": 26,
+      "title": "Fence",
+      "platform": "codeforces",
+      "platform_problem_id": "363B",
+      "canonical_url": "https://codeforces.com/problemset/problem/363/B",
+      "difficulty": "easy",
+      "codeforces_rating": 1100,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "prefix-sum-difference-array"
+      ],
+      "learning_objective": "Find the K-length contiguous plank segment with minimum total height.",
+      "companies": []
+    },
+    {
+      "order": 27,
+      "title": "Black and White Stripe",
+      "platform": "codeforces",
+      "platform_problem_id": "1690D",
+      "canonical_url": "https://codeforces.com/problemset/problem/1690/D",
+      "difficulty": "easy",
+      "codeforces_rating": 1000,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Minimize white cells inside any fixed K-length window.",
+      "companies": []
+    },
+    {
+      "order": 28,
+      "title": "Ski Resort",
+      "platform": "codeforces",
+      "platform_problem_id": "1840C",
+      "canonical_url": "https://codeforces.com/problemset/problem/1840/C",
+      "difficulty": "easy",
+      "codeforces_rating": 1000,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Count valid subarrays of length >= k within maximal valid temperature runs.",
+      "companies": []
+    },
+    {
+      "order": 29,
+      "title": "Lecture Sleep",
+      "platform": "codeforces",
+      "platform_problem_id": "961B",
+      "canonical_url": "https://codeforces.com/problemset/problem/961/B",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "prefix-sum-difference-array"
+      ],
+      "learning_objective": "Maximize awake-gained theorems over a K-minute fixed window.",
+      "companies": []
+    },
+    {
+      "order": 30,
+      "title": "Books",
+      "platform": "codeforces",
+      "platform_problem_id": "279B",
+      "canonical_url": "https://codeforces.com/problemset/problem/279/B",
+      "difficulty": "medium",
+      "codeforces_rating": 1400,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sliding-window",
+      "secondary_pattern_slugs": [
+        "two-pointers"
+      ],
+      "learning_objective": "Find the longest contiguous book sequence whose sum of reading times <= t.",
+      "companies": []
+    },
+    {
+      "order": 31,
+      "title": "Running Sum of 1D Array",
+      "platform": "leetcode",
+      "platform_problem_id": "1480",
+      "canonical_url": "https://leetcode.com/problems/running-sum-of-1d-array/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Compute basic cumulative prefix sums in a single pass.",
+      "companies": []
+    },
+    {
+      "order": 32,
+      "title": "Range Sum Query - Immutable",
+      "platform": "leetcode",
+      "platform_problem_id": "303",
+      "canonical_url": "https://leetcode.com/problems/range-sum-query-immutable/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Precompute prefix[i+1] to answer immutable sumRange(left, right) in O(1).",
+      "companies": []
+    },
+    {
+      "order": 33,
+      "title": "Find Pivot Index",
+      "platform": "leetcode",
+      "platform_problem_id": "724",
+      "canonical_url": "https://leetcode.com/problems/find-pivot-index/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Compare left prefix sum against totalSum - leftSum - nums[i].",
+      "companies": []
+    },
+    {
+      "order": 34,
+      "title": "Find the Highest Altitude",
+      "platform": "leetcode",
+      "platform_problem_id": "1732",
+      "canonical_url": "https://leetcode.com/problems/find-the-highest-altitude/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Track running prefix sum of altitude gains and record the maximum.",
+      "companies": []
+    },
+    {
+      "order": 35,
+      "title": "Number of Ways to Split Array",
+      "platform": "leetcode",
+      "platform_problem_id": "2270",
+      "canonical_url": "https://leetcode.com/problems/number-of-ways-to-split-array/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Count indices where prefix sum >= suffix sum using 64-bit totals.",
+      "companies": []
+    },
+    {
+      "order": 36,
+      "title": "Subarray Sum Equals K",
+      "platform": "leetcode",
+      "platform_problem_id": "560",
+      "canonical_url": "https://leetcode.com/problems/subarray-sum-equals-k/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Count prior prefix sums equal to currentSum - k using a hash map (handles negatives).",
+      "companies": []
+    },
+    {
+      "order": 37,
+      "title": "Continuous Subarray Sum",
+      "platform": "leetcode",
+      "platform_problem_id": "523",
+      "canonical_url": "https://leetcode.com/problems/continuous-subarray-sum/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Store earliest index of each prefixSum % k to detect multiples of k of length >= 2.",
+      "companies": []
+    },
+    {
+      "order": 38,
+      "title": "Contiguous Array",
+      "platform": "leetcode",
+      "platform_problem_id": "525",
+      "canonical_url": "https://leetcode.com/problems/contiguous-array/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Map 0 -> -1 and track earliest index of each running balance.",
+      "companies": []
+    },
+    {
+      "order": 39,
+      "title": "Subarray Sums Divisible by K",
+      "platform": "leetcode",
+      "platform_problem_id": "974",
+      "canonical_url": "https://leetcode.com/problems/subarray-sums-divisible-by-k/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Normalize negative remainders ((sum % k) + k) % k and count matching modulo frequencies.",
+      "companies": []
+    },
+    {
+      "order": 40,
+      "title": "Number of Submatrices That Sum to Target",
+      "platform": "leetcode",
+      "platform_problem_id": "1074",
+      "canonical_url": "https://leetcode.com/problems/number-of-submatrices-that-sum-to-target/",
+      "difficulty": "hard",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Fix top/bottom row pairs and apply 1D Prefix Sum + HashMap across columns.",
+      "companies": []
+    },
+    {
+      "order": 41,
+      "title": "Kuriyama Mirai's Stones",
+      "platform": "codeforces",
+      "platform_problem_id": "433B",
+      "canonical_url": "https://codeforces.com/problemset/problem/433/B",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Build prefix sums over both original and sorted arrays for O(1) range queries.",
+      "companies": []
+    },
+    {
+      "order": 42,
+      "title": "Greg and Array",
+      "platform": "codeforces",
+      "platform_problem_id": "295A",
+      "canonical_url": "https://codeforces.com/problemset/problem/295/A",
+      "difficulty": "medium",
+      "codeforces_rating": 1400,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Apply difference array first on operation counts, then second difference array on array values.",
+      "companies": []
+    },
+    {
+      "order": 43,
+      "title": "Little Girl and Maximum Sum",
+      "platform": "codeforces",
+      "platform_problem_id": "276C",
+      "canonical_url": "https://codeforces.com/problemset/problem/276/C",
+      "difficulty": "medium",
+      "codeforces_rating": 1500,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Count query frequencies via difference array, then pair largest counts with largest values.",
+      "companies": []
+    },
+    {
+      "order": 44,
+      "title": "Number of Ways",
+      "platform": "codeforces",
+      "platform_problem_id": "466C",
+      "canonical_url": "https://codeforces.com/problemset/problem/466/C",
+      "difficulty": "medium",
+      "codeforces_rating": 1700,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Count positions with prefix == total/3 and suffix == total/3 when total % 3 == 0.",
+      "companies": []
+    },
+    {
+      "order": 45,
+      "title": "Good Subarrays",
+      "platform": "codeforces",
+      "platform_problem_id": "1398C",
+      "canonical_url": "https://codeforces.com/problemset/problem/1398/C",
+      "difficulty": "medium",
+      "codeforces_rating": 1600,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "prefix-sum-difference-array",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Transform sum(l,r) = r - l + 1 into prefix[r] - r == prefix[l-1] - (l-1).",
+      "companies": []
+    },
+    {
+      "order": 46,
+      "title": "Two Sum",
+      "platform": "leetcode",
+      "platform_problem_id": "1",
+      "canonical_url": "https://leetcode.com/problems/two-sum/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Store value -> index in an unordered_map to find target - nums[i] in O(1) average.",
+      "companies": []
+    },
+    {
+      "order": 47,
+      "title": "Contains Duplicate",
+      "platform": "leetcode",
+      "platform_problem_id": "217",
+      "canonical_url": "https://leetcode.com/problems/contains-duplicate/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Detect repeated elements in O(n) average using an unordered_set.",
+      "companies": []
+    },
+    {
+      "order": 48,
+      "title": "Valid Anagram",
+      "platform": "leetcode",
+      "platform_problem_id": "242",
+      "canonical_url": "https://leetcode.com/problems/valid-anagram/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Compare character frequency distributions of two strings.",
+      "companies": []
+    },
+    {
+      "order": 49,
+      "title": "Group Anagrams",
+      "platform": "leetcode",
+      "platform_problem_id": "49",
+      "canonical_url": "https://leetcode.com/problems/group-anagrams/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Group strings sharing the same sorted key or 26-letter frequency signature.",
+      "companies": []
+    },
+    {
+      "order": 50,
+      "title": "Top K Frequent Elements",
+      "platform": "leetcode",
+      "platform_problem_id": "347",
+      "canonical_url": "https://leetcode.com/problems/top-k-frequent-elements/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Count frequencies in a hash map, then extract top K via bucket sort or heap.",
+      "companies": []
+    },
+    {
+      "order": 51,
+      "title": "Longest Consecutive Sequence",
+      "platform": "leetcode",
+      "platform_problem_id": "128",
+      "canonical_url": "https://leetcode.com/problems/longest-consecutive-sequence/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Insert into a hash set and only start counting upward when num - 1 is absent.",
+      "companies": []
+    },
+    {
+      "order": 52,
+      "title": "Valid Sudoku",
+      "platform": "leetcode",
+      "platform_problem_id": "36",
+      "canonical_url": "https://leetcode.com/problems/valid-sudoku/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Track seen digits per row, column, and 3x3 box.",
+      "companies": []
+    },
+    {
+      "order": 53,
+      "title": "Sort Characters By Frequency",
+      "platform": "leetcode",
+      "platform_problem_id": "451",
+      "canonical_url": "https://leetcode.com/problems/sort-characters-by-frequency/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Count character frequencies and reconstruct output by descending count.",
+      "companies": []
+    },
+    {
+      "order": 54,
+      "title": "Check If Array Pairs Are Divisible by K",
+      "platform": "leetcode",
+      "platform_problem_id": "1497",
+      "canonical_url": "https://leetcode.com/problems/check-if-array-pairs-are-divisible-by-k/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Count normalized modulo k remainders and verify freq[r] == freq[k - r].",
+      "companies": []
+    },
+    {
+      "order": 55,
+      "title": "Contains Duplicate III",
+      "platform": "leetcode",
+      "platform_problem_id": "220",
+      "canonical_url": "https://leetcode.com/problems/contains-duplicate-iii/",
+      "difficulty": "hard",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [
+        "sliding-window"
+      ],
+      "learning_objective": "Maintain value-bucketed hash map or ordered set over a sliding indexDiff window.",
+      "companies": []
+    },
+    {
+      "order": 56,
+      "title": "Registration System",
+      "platform": "codeforces",
+      "platform_problem_id": "4C",
+      "canonical_url": "https://codeforces.com/problemset/problem/4/C",
+      "difficulty": "medium",
+      "codeforces_rating": 1300,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Track username occurrence counts in a hash map to append suffixes on collision.",
+      "companies": []
+    },
+    {
+      "order": 57,
+      "title": "Same Differences",
+      "platform": "codeforces",
+      "platform_problem_id": "1520D",
+      "canonical_url": "https://codeforces.com/problemset/problem/1520/D",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Rewrite a_j - a_i = j - i as a_j - j == a_i - i and count equal keys.",
+      "companies": []
+    },
+    {
+      "order": 58,
+      "title": "Vitaliy and Pie",
+      "platform": "codeforces",
+      "platform_problem_id": "525A",
+      "canonical_url": "https://codeforces.com/problemset/problem/525/A",
+      "difficulty": "easy",
+      "codeforces_rating": 1100,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Maintain available key frequencies while traversing alternating rooms and doors.",
+      "companies": []
+    },
+    {
+      "order": 59,
+      "title": "Winner",
+      "platform": "codeforces",
+      "platform_problem_id": "2A",
+      "canonical_url": "https://codeforces.com/problemset/problem/2/A",
+      "difficulty": "medium",
+      "codeforces_rating": 1500,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Accumulate final scores per player, then replay rounds to find first to reach max score.",
+      "companies": []
+    },
+    {
+      "order": 60,
+      "title": "Zero Quantity Maximization",
+      "platform": "codeforces",
+      "platform_problem_id": "1133D",
+      "canonical_url": "https://codeforces.com/problemset/problem/1133/D",
+      "difficulty": "medium",
+      "codeforces_rating": 1500,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "hashing-frequency-counting",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Normalize slope ratios (-b_i / a_i) by GCD to count maximum identical c candidates.",
+      "companies": []
+    },
+    {
+      "order": 61,
+      "title": "Maximum Subarray",
+      "platform": "leetcode",
+      "platform_problem_id": "53",
+      "canonical_url": "https://leetcode.com/problems/maximum-subarray/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Classic Kadane recurrence choosing between extending currentSum or starting at nums[i].",
+      "companies": []
+    },
+    {
+      "order": 62,
+      "title": "Maximum Sum Circular Subarray",
+      "platform": "leetcode",
+      "platform_problem_id": "918",
+      "canonical_url": "https://leetcode.com/problems/maximum-sum-circular-subarray/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Take max(normalMax, totalSum - normalMin) with all-negative guard.",
+      "companies": []
+    },
+    {
+      "order": 63,
+      "title": "Maximum Product Subarray",
+      "platform": "leetcode",
+      "platform_problem_id": "152",
+      "canonical_url": "https://leetcode.com/problems/maximum-product-subarray/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Track both running maxProd and minProd to handle sign flips from negative numbers.",
+      "companies": []
+    },
+    {
+      "order": 64,
+      "title": "Maximum Subarray Sum with One Deletion",
+      "platform": "leetcode",
+      "platform_problem_id": "1186",
+      "canonical_url": "https://leetcode.com/problems/maximum-subarray-sum-with-one-deletion/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Maintain best subarray ending at i with 0 deletions and with 1 deletion.",
+      "companies": []
+    },
+    {
+      "order": 65,
+      "title": "Maximum Absolute Sum of Any Subarray",
+      "platform": "leetcode",
+      "platform_problem_id": "1749",
+      "canonical_url": "https://leetcode.com/problems/maximum-absolute-sum-of-any-subarray/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [
+        "prefix-sum-difference-array"
+      ],
+      "learning_objective": "Compute max(maxSubarraySum, abs(minSubarraySum)) via dual Kadane.",
+      "companies": []
+    },
+    {
+      "order": 66,
+      "title": "K Concatenation Maximum Sum",
+      "platform": "leetcode",
+      "platform_problem_id": "1191",
+      "canonical_url": "https://leetcode.com/problems/k-concatenation-maximum-sum/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [
+        "prefix-sum-difference-array"
+      ],
+      "learning_objective": "Combine Kadane on 1 or 2 copies with positive totalSum * (k - 2) middle copies.",
+      "companies": []
+    },
+    {
+      "order": 67,
+      "title": "Maximum Score Of Spliced Array",
+      "platform": "leetcode",
+      "platform_problem_id": "2321",
+      "canonical_url": "https://leetcode.com/problems/maximum-score-of-spliced-array/",
+      "difficulty": "hard",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Apply Kadane on element-wise gain arrays (nums2[i] - nums1[i]) and vice versa.",
+      "companies": []
+    },
+    {
+      "order": 68,
+      "title": "Maximum Subarray Sum After One Operation",
+      "platform": "leetcode",
+      "platform_problem_id": "1746",
+      "canonical_url": "https://leetcode.com/problems/maximum-subarray-sum-after-one-operation/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Track DP states for subarray ending at i with 0 squarings and 1 squaring.",
+      "companies": []
+    },
+    {
+      "order": 69,
+      "title": "Longest Turbulent Subarray",
+      "platform": "leetcode",
+      "platform_problem_id": "978",
+      "canonical_url": "https://leetcode.com/problems/longest-turbulent-subarray/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [
+        "sliding-window"
+      ],
+      "learning_objective": "Subarray DP/Kadane extension: maintain alternating up/down run lengths at each index.",
+      "companies": []
+    },
+    {
+      "order": 70,
+      "title": "Maximum Length of Subarray With Positive Product",
+      "platform": "leetcode",
+      "platform_problem_id": "1567",
+      "canonical_url": "https://leetcode.com/problems/maximum-length-of-subarray-with-positive-product/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [
+        "sliding-window"
+      ],
+      "learning_objective": "Subarray DP extension: track longest positive-product and negative-product lengths.",
+      "companies": []
+    },
+    {
+      "order": 71,
+      "title": "Flipping Game",
+      "platform": "codeforces",
+      "platform_problem_id": "327A",
+      "canonical_url": "https://codeforces.com/problemset/problem/327/A",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Map 0->+1 and 1->-1, then run Kadane to maximize net gain from one flip.",
+      "companies": []
+    },
+    {
+      "order": 72,
+      "title": "Beautiful Array",
+      "platform": "codeforces",
+      "platform_problem_id": "1155D",
+      "canonical_url": "https://codeforces.com/problemset/problem/1155/D",
+      "difficulty": "hard",
+      "codeforces_rating": 1900,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Multi-state Kadane DP tracking before, inside, and after multiplying a segment by x.",
+      "companies": []
+    },
+    {
+      "order": 73,
+      "title": "Maximum Subarray",
+      "platform": "codeforces",
+      "platform_problem_id": "1796D",
+      "canonical_url": "https://codeforces.com/problemset/problem/1796/D",
+      "difficulty": "hard",
+      "codeforces_rating": 2000,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "DP/Kadane over subarray with exactly k elements incremented by x and others decremented.",
+      "companies": []
+    },
+    {
+      "order": 74,
+      "title": "Big Maximum Sum",
+      "platform": "codeforces",
+      "platform_problem_id": "75D",
+      "canonical_url": "https://codeforces.com/problemset/problem/75/D",
+      "difficulty": "hard",
+      "codeforces_rating": 2000,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [
+        "prefix-sum-difference-array"
+      ],
+      "learning_objective": "Precompute total, maxPrefix, maxSuffix, and maxSubarray per block, then chain with Kadane.",
+      "companies": []
+    },
+    {
+      "order": 75,
+      "title": "Maximum Sum Subarrays",
+      "platform": "codeforces",
+      "platform_problem_id": "1910E",
+      "canonical_url": "https://codeforces.com/problemset/problem/1910/E",
+      "difficulty": "hard",
+      "codeforces_rating": 2100,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "kadanes-algorithm-maximum-subarray",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Select two disjoint subarrays maximizing total sum via forward/backward Kadane DP.",
+      "companies": []
+    },
+    {
+      "order": 76,
+      "title": "Binary Search",
+      "platform": "leetcode",
+      "platform_problem_id": "704",
+      "canonical_url": "https://leetcode.com/problems/binary-search/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Classic iterative binary search over a sorted integer array in O(log n).",
+      "companies": []
+    },
+    {
+      "order": 77,
+      "title": "Search Insert Position",
+      "platform": "leetcode",
+      "platform_problem_id": "35",
+      "canonical_url": "https://leetcode.com/problems/search-insert-position/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Compute lower_bound index where target belongs in sorted order.",
+      "companies": []
+    },
+    {
+      "order": 78,
+      "title": "Find First and Last Position of Element in Sorted Array",
+      "platform": "leetcode",
+      "platform_problem_id": "34",
+      "canonical_url": "https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Run two binary searches (leftmost and rightmost boundary) for target.",
+      "companies": []
+    },
+    {
+      "order": 79,
+      "title": "Search in Rotated Sorted Array",
+      "platform": "leetcode",
+      "platform_problem_id": "33",
+      "canonical_url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Identify which half [left..mid] or [mid..right] is sorted and check target range.",
+      "companies": []
+    },
+    {
+      "order": 80,
+      "title": "Find Minimum in Rotated Sorted Array",
+      "platform": "leetcode",
+      "platform_problem_id": "153",
+      "canonical_url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Compare nums[mid] against nums[right] to locate the rotation pivot.",
+      "companies": []
+    },
+    {
+      "order": 81,
+      "title": "Find Peak Element",
+      "platform": "leetcode",
+      "platform_problem_id": "162",
+      "canonical_url": "https://leetcode.com/problems/find-peak-element/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Move toward the ascending neighbor nums[mid] < nums[mid + 1] to guarantee a peak.",
+      "companies": []
+    },
+    {
+      "order": 82,
+      "title": "Search a 2D Matrix",
+      "platform": "leetcode",
+      "platform_problem_id": "74",
+      "canonical_url": "https://leetcode.com/problems/search-a-2d-matrix/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Map 1D index [0..m*n-1] to (mid / n, mid % n) for O(log(mn)) search.",
+      "companies": []
+    },
+    {
+      "order": 83,
+      "title": "Koko Eating Bananas",
+      "platform": "leetcode",
+      "platform_problem_id": "875",
+      "canonical_url": "https://leetcode.com/problems/koko-eating-bananas/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Binary search the minimum eating speed k satisfying total hours <= h.",
+      "companies": []
+    },
+    {
+      "order": 84,
+      "title": "Capacity To Ship Packages Within D Days",
+      "platform": "leetcode",
+      "platform_problem_id": "1011",
+      "canonical_url": "https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Binary search the minimum ship weight capacity between max(weights) and sum(weights).",
+      "companies": []
+    },
+    {
+      "order": 85,
+      "title": "Find Minimum in Rotated Sorted Array II",
+      "platform": "leetcode",
+      "platform_problem_id": "154",
+      "canonical_url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array-ii/",
+      "difficulty": "hard",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Handle duplicate elements by shrinking right-- when nums[mid] == nums[right].",
+      "companies": []
+    },
+    {
+      "order": 86,
+      "title": "Interesting Drink",
+      "platform": "codeforces",
+      "platform_problem_id": "706B",
+      "canonical_url": "https://codeforces.com/problemset/problem/706/B",
+      "difficulty": "easy",
+      "codeforces_rating": 1100,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Sort shop prices and answer each budget query using upper_bound.",
+      "companies": []
+    },
+    {
+      "order": 87,
+      "title": "Worms",
+      "platform": "codeforces",
+      "platform_problem_id": "474B",
+      "canonical_url": "https://codeforces.com/problemset/problem/474/B",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [
+        "prefix-sum-difference-array"
+      ],
+      "learning_objective": "Build prefix sums of pile sizes and binary search with lower_bound.",
+      "companies": []
+    },
+    {
+      "order": 88,
+      "title": "Queries about Less or Equal Elements",
+      "platform": "codeforces",
+      "platform_problem_id": "600B",
+      "canonical_url": "https://codeforces.com/problemset/problem/600/B",
+      "difficulty": "medium",
+      "codeforces_rating": 1300,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Sort array a and use upper_bound for each query element in b.",
+      "companies": []
+    },
+    {
+      "order": 89,
+      "title": "Hamburgers",
+      "platform": "codeforces",
+      "platform_problem_id": "371C",
+      "canonical_url": "https://codeforces.com/problemset/problem/371/C",
+      "difficulty": "medium",
+      "codeforces_rating": 1600,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Binary search maximum number of hamburgers producible within ruble budget.",
+      "companies": []
+    },
+    {
+      "order": 90,
+      "title": "Sagheer and Nubian Market",
+      "platform": "codeforces",
+      "platform_problem_id": "812C",
+      "canonical_url": "https://codeforces.com/problemset/problem/812/C",
+      "difficulty": "medium",
+      "codeforces_rating": 1500,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "binary-search-on-arrays",
+      "secondary_pattern_slugs": [
+        "sorting-and-partitioning"
+      ],
+      "learning_objective": "Binary search item count k; for fixed k, sort adjusted costs a_i + i*k and sum smallest k.",
+      "companies": []
+    },
+    {
+      "order": 91,
+      "title": "Height Checker",
+      "platform": "leetcode",
+      "platform_problem_id": "1051",
+      "canonical_url": "https://leetcode.com/problems/height-checker/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Compare original array against sorted expected heights to count mismatches.",
+      "companies": []
+    },
+    {
+      "order": 92,
+      "title": "Sort Array by Increasing Frequency",
+      "platform": "leetcode",
+      "platform_problem_id": "1636",
+      "canonical_url": "https://leetcode.com/problems/sort-array-by-increasing-frequency/",
+      "difficulty": "easy",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [
+        "hashing-frequency-counting"
+      ],
+      "learning_objective": "Sort with a custom comparator ordered by ascending frequency then descending value.",
+      "companies": []
+    },
+    {
+      "order": 93,
+      "title": "Sort Colors",
+      "platform": "leetcode",
+      "platform_problem_id": "75",
+      "canonical_url": "https://leetcode.com/problems/sort-colors/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [
+        "two-pointers"
+      ],
+      "learning_objective": "Dutch National Flag 3-way in-place partitioning around 0, 1, and 2.",
+      "companies": []
+    },
+    {
+      "order": 94,
+      "title": "Sort an Array",
+      "platform": "leetcode",
+      "platform_problem_id": "912",
+      "canonical_url": "https://leetcode.com/problems/sort-an-array/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Implement O(n log n) merge sort or heap sort without relying on built-in sort.",
+      "companies": []
+    },
+    {
+      "order": 95,
+      "title": "Merge Intervals",
+      "platform": "leetcode",
+      "platform_problem_id": "56",
+      "canonical_url": "https://leetcode.com/problems/merge-intervals/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Sort intervals by start time and merge any interval where next.start <= current.end.",
+      "companies": []
+    },
+    {
+      "order": 96,
+      "title": "Insert Interval",
+      "platform": "leetcode",
+      "platform_problem_id": "57",
+      "canonical_url": "https://leetcode.com/problems/insert-interval/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Emit non-overlapping left intervals, merge overlapping middle, and emit right intervals.",
+      "companies": []
+    },
+    {
+      "order": 97,
+      "title": "Largest Number",
+      "platform": "leetcode",
+      "platform_problem_id": "179",
+      "canonical_url": "https://leetcode.com/problems/largest-number/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Sort stringified numbers using custom comparator (a + b > b + a).",
+      "companies": []
+    },
+    {
+      "order": 98,
+      "title": "H-Index",
+      "platform": "leetcode",
+      "platform_problem_id": "274",
+      "canonical_url": "https://leetcode.com/problems/h-index/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Sort citations descending (or bucket count) to find largest h with >= h citations >= h.",
+      "companies": []
+    },
+    {
+      "order": 99,
+      "title": "Kth Largest Element in an Array",
+      "platform": "leetcode",
+      "platform_problem_id": "215",
+      "canonical_url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+      "difficulty": "medium",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Partition around random pivot via Quickselect (or min-heap) for Kth largest.",
+      "companies": []
+    },
+    {
+      "order": 100,
+      "title": "Create Sorted Array through Instructions",
+      "platform": "leetcode",
+      "platform_problem_id": "1649",
+      "canonical_url": "https://leetcode.com/problems/create-sorted-array-through-instructions/",
+      "difficulty": "hard",
+      "codeforces_rating": null,
+      "submission_format": "function_based",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Count smaller and larger elements dynamically using Merge Sort inversion / Fenwick.",
+      "companies": []
+    },
+    {
+      "order": 101,
+      "title": "Sasha and Array Coloring",
+      "platform": "codeforces",
+      "platform_problem_id": "1843A",
+      "canonical_url": "https://codeforces.com/problemset/problem/1843/A",
+      "difficulty": "easy",
+      "codeforces_rating": 800,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [
+        "two-pointers"
+      ],
+      "learning_objective": "Sort array and pair smallest with largest elements to maximize color cost sum.",
+      "companies": []
+    },
+    {
+      "order": 102,
+      "title": "Parity Sort",
+      "platform": "codeforces",
+      "platform_problem_id": "1851B",
+      "canonical_url": "https://codeforces.com/problemset/problem/1851/B",
+      "difficulty": "easy",
+      "codeforces_rating": 800,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Sort a copy and verify every index retains the same parity as its sorted target.",
+      "companies": []
+    },
+    {
+      "order": 103,
+      "title": "Assembly via Minimums",
+      "platform": "codeforces",
+      "platform_problem_id": "1857C",
+      "canonical_url": "https://codeforces.com/problemset/problem/1857/C",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Sort pairwise minimums and reconstruct array by stepping stride (n - 1 - i).",
+      "companies": []
+    },
+    {
+      "order": 104,
+      "title": "Sort the Array",
+      "platform": "codeforces",
+      "platform_problem_id": "451B",
+      "canonical_url": "https://codeforces.com/problemset/problem/451/B",
+      "difficulty": "medium",
+      "codeforces_rating": 1300,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [
+        "two-pointers"
+      ],
+      "learning_objective": "Compare against sorted copy to find leftmost/rightmost mismatch and test reversing [l, r].",
+      "companies": []
+    },
+    {
+      "order": 105,
+      "title": "Vanya and Lanterns",
+      "platform": "codeforces",
+      "platform_problem_id": "492B",
+      "canonical_url": "https://codeforces.com/problemset/problem/492/B",
+      "difficulty": "easy",
+      "codeforces_rating": 1200,
+      "submission_format": "full_program_io",
+      "primary_pattern_slug": "sorting-and-partitioning",
+      "secondary_pattern_slugs": [],
+      "learning_objective": "Sort lantern coordinates and take max(first, l - last, maxGap / 2.0).",
+      "companies": []
+    }
+  ]
+}
