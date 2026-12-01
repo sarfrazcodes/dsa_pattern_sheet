@@ -9,6 +9,8 @@ import {
   LayoutDashboard,
   Link2,
   ListChecks,
+  LogIn,
+  LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 import { CommandSearchModal } from "./CommandSearchModal";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { useAuth } from "@/context/AuthContext";
 
 const NAV_SECTIONS = [
   {
@@ -48,6 +51,7 @@ const NAV_SECTIONS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { isConfigured, user, profile, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -343,20 +347,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div
-              className={`flex items-center gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2.5 ${
+              className={`flex items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2.5 ${
                 collapsed ? "justify-center" : ""
               }`}
             >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]">
-                <User className="h-3.5 w-3.5" />
-              </div>
-              {!collapsed ? (
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[var(--text)]">Owner Lab</div>
-                  <div className="truncate text-[11px] text-[var(--text-secondary)]">
-                    Local Demo Mode
-                  </div>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]">
+                  <User className="h-3.5 w-3.5" />
                 </div>
+                {!collapsed ? (
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-[var(--text)]">
+                      {user ? profile?.displayName ?? user.email : "Owner Lab"}
+                    </div>
+                    <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                      {user
+                        ? profile?.role === "admin"
+                          ? "Cloud · Admin"
+                          : "Cloud Synced"
+                        : isConfigured
+                        ? "Guest (Public)"
+                        : "Local Demo Mode"}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {!collapsed && isConfigured ? (
+                user ? (
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    title="Sign out"
+                    aria-label="Sign out"
+                    className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  <Link
+                    href="/login"
+                    title="Sign in"
+                    aria-label="Sign in"
+                    className="rounded p-1 text-[var(--accent)] hover:bg-[var(--surface-2)]"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                  </Link>
+                )
               ) : null}
             </div>
           </div>

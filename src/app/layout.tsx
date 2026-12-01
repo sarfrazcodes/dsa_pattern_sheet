@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Serif_Display, JetBrains_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { DsaProvider } from "@/context/DsaContext";
+import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AppShell } from "@/components/layout/AppShell";
 
@@ -57,9 +58,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ThemeProvider>
-          <DsaProvider>
-            <AppShell>{children}</AppShell>
-          </DsaProvider>
+          <AuthProvider>
+            <DsaProvider>
+              <AppShell>{children}</AppShell>
+            </DsaProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>
