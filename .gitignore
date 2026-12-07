@@ -10,14 +10,14 @@ coverage/
 next-env.d.ts
 
 # Database, migrations, seeds & local DB files
-supabase/
-.supabase/
+/supabase/
+/.supabase/
 *.db
 *.sqlite
 *.sqlite3
 
 # Curriculum & audit documentation
-docs/
+/docs/
 
 # Logs, OS & deployment artifacts
 *.log
