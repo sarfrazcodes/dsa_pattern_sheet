@@ -122,7 +122,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const supabase = createClient();
       if (!supabase) return { error: "Supabase is not configured in environment variables." };
 
-      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const origin =
+        (typeof window !== "undefined" ? window.location.origin : "") ||
+        process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+        "";
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -150,7 +153,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const supabase = createClient();
     if (!supabase) return { error: "Supabase is not configured in environment variables." };
 
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const origin =
+      (typeof window !== "undefined" ? window.location.origin : "") ||
+      process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+      "";
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: origin ? `${origin}/auth/callback?next=/reset-password` : undefined,
     });

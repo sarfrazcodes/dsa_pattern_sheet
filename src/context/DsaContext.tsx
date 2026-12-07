@@ -23,13 +23,8 @@ import {
   createInitialSeedSnapshot,
   LocalDemoRepository,
 } from "@/lib/repositories/localDemoRepository";
-import {
-  type DemoImportCandidate,
-  prepareDemoImportCandidates,
-  SupabaseRepository,
-} from "@/lib/repositories/supabaseRepository";
+import { SupabaseRepository } from "@/lib/repositories/supabaseRepository";
 import type { DsaRepository, DsaSnapshot } from "@/lib/repositories/types";
-import { ImportDemoProgressModal } from "@/components/auth/ImportDemoProgressModal";
 
 interface DsaContextValue {
   snapshot: DsaSnapshot;
@@ -67,13 +62,20 @@ interface DsaContextValue {
 
 const DsaContext = createContext<DsaContextValue | null>(null);
 
-const IMPORT_DISMISSED_KEY = "dsa_nexus_demo_import_dismissed_v1";
-
 export function DsaProvider({ children }: { children: React.ReactNode }) {
   const { isConfigured, user, profile } = useAuth();
 
   const [repo, setRepo] = useState<DsaRepository | null>(null);
-  const [snapshot, setSnapshot] = useState<DsaSnapshot>(() => createInitialSeedSnapshot());
+  const [snapshot, setSnapshot] = useState<DsaSnapshot>(() => {
+    const seed = createInitialSeedSnapshot();
+    return isConfigured
+      ? {
+          ...seed,
+          progressByQuestionId: {},
+          recognitionAttempts: [],
+        }
+      : seed;
+  });
   const [isHydrated, setIsHydrated] = useState(false);
   const [loadState, setLoadState] = useState<DataLoadState>(() =>
     isConfigured ? "loading" : "success"
@@ -82,8 +84,6 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [importCandidates, setImportCandidates] = useState<DemoImportCandidate[]>([]);
-  const [importModalOpen, setImportModalOpen] = useState(false);
   const requestIdRef = useRef(0);
   const hasLoadedOnceRef = useRef(false);
 
@@ -129,23 +129,6 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
               ? "empty"
               : "success"
           );
-
-          // Check for unimported local demo progress when signed in
-          if (user && typeof window !== "undefined") {
-            const alreadyDismissed = window.localStorage.getItem(IMPORT_DISMISSED_KEY) === user.id;
-            if (!alreadyDismissed) {
-              const localDemo = new LocalDemoRepository({ persistToStorage: true }).getSnapshot();
-              const candidates = prepareDemoImportCandidates({
-                demoSnapshot: localDemo,
-                cloudQuestions: hydratedSnapshot.questions,
-                existingCloudProgress: hydratedSnapshot.progressByQuestionId,
-              });
-              if (candidates.length > 0) {
-                setImportCandidates(candidates);
-                setImportModalOpen(true);
-              }
-            }
-          }
         })
         .catch((err: unknown) => {
           if (!active || currentRequestId !== requestIdRef.current) return;
@@ -247,26 +230,6 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
   return (
     <DsaContext.Provider value={value}>
       {children}
-      <ImportDemoProgressModal
-        open={importModalOpen}
-        candidates={importCandidates}
-        onConfirm={async () => {
-          if (repo instanceof SupabaseRepository) {
-            const updated = await repo.importDemoCandidates(importCandidates);
-            setSnapshot(updated);
-          }
-          if (user && typeof window !== "undefined") {
-            window.localStorage.setItem(IMPORT_DISMISSED_KEY, user.id);
-          }
-          setImportModalOpen(false);
-        }}
-        onDismiss={() => {
-          if (user && typeof window !== "undefined") {
-            window.localStorage.setItem(IMPORT_DISMISSED_KEY, user.id);
-          }
-          setImportModalOpen(false);
-        }}
-      />
     </DsaContext.Provider>
   );
 }
