@@ -1,3 +1,13 @@
+import type {
+  Pattern,
+  Question,
+  QuestionPatternAssignment,
+  Topic,
+  TopicPattern,
+} from "@/domain/types";
+import { SEED_TOPICS } from "@/lib/seed/curriculum";
+import { SEED_QUESTIONS } from "@/lib/seed/questions";
+
 export type MapNodeKind = "topic" | "pattern" | "question";
 
 export interface LearningMapNode {
@@ -16,288 +26,438 @@ export interface LearningMapEdge {
   to: string;
 }
 
-/**
- * Structured 3-tier architectural hierarchy:
- * Level 1 (y = +1.8): Main Topics
- * Level 2 (y =  0.0): Reusable Patterns (many-to-many with Topics)
- * Level 3 (y = -1.7): Curated Coding Problems
- */
-export const LEARNING_MAP_NODES: LearningMapNode[] = [
-  // Level 1: Topics
-  {
-    id: "topic-arrays",
-    label: "Arrays",
-    subtitle: "Level 1 · Data Structure · 2 Patterns",
-    level: 1,
-    kind: "topic",
-    position: [-4.4, 1.85, 0.3],
-    href: "/topics/arrays",
-  },
-  {
-    id: "topic-strings",
-    label: "Strings",
-    subtitle: "Level 1 · Data Structure · 2 Patterns",
-    level: 1,
-    kind: "topic",
-    position: [-2.6, 1.85, -1.1],
-    href: "/topics/strings",
-  },
-  {
-    id: "topic-ll",
-    label: "Linked Lists",
-    subtitle: "Level 1 · Data Structure · 2 Patterns",
-    level: 1,
-    kind: "topic",
-    position: [-1.1, 1.85, 1.1],
-    href: "/topics/linked-lists",
-  },
-  {
-    id: "topic-stacks",
-    label: "Stacks",
-    subtitle: "Level 1 · Data Structure · Monotonic",
-    level: 1,
-    kind: "topic",
-    position: [0.5, 1.85, -0.8],
-    href: "/topics/stacks",
-  },
-  {
-    id: "topic-trees",
-    label: "Trees",
-    subtitle: "Level 1 · Data Structure · DFS",
-    level: 1,
-    kind: "topic",
-    position: [2.0, 1.85, 0.9],
-    href: "/topics/trees",
-  },
-  {
-    id: "topic-graphs",
-    label: "Graphs",
-    subtitle: "Level 1 · Data Structure · DFS & BFS",
-    level: 1,
-    kind: "topic",
-    position: [3.6, 1.85, -0.4],
-    href: "/topics/graphs",
-  },
-  {
-    id: "topic-bs",
-    label: "Binary Search",
-    subtitle: "Level 1 · Algorithmic Paradigm",
-    level: 1,
-    kind: "topic",
-    position: [-0.2, 2.25, 0.2],
-    href: "/topics/searching-and-binary-search",
-  },
-  {
-    id: "topic-dp",
-    label: "Dynamic Programming",
-    subtitle: "Level 1 · Algorithmic Paradigm",
-    level: 1,
-    kind: "topic",
-    position: [4.6, 1.85, 0.9],
-    href: "/topics/dynamic-programming",
-  },
+interface StaticPatternDef {
+  slug: string;
+  name: string;
+  topics: string[];
+}
 
-  // Level 2: Patterns
+export const ALL_CURRICULUM_PATTERNS: StaticPatternDef[] = [
+  { slug: "two-pointers", name: "Two Pointers", topics: ["arrays", "strings", "linked-lists"] },
+  { slug: "sliding-window", name: "Sliding Window", topics: ["arrays", "strings"] },
+  { slug: "prefix-sum-difference-array", name: "Prefix Sum & Difference", topics: ["arrays"] },
   {
-    id: "pat-two-pointers",
-    label: "Two Pointers",
-    subtitle: "Level 2 · Shared Pattern (Arrays, Strings, Linked Lists)",
-    level: 2,
-    kind: "pattern",
-    position: [-3.1, 0.05, 0.4],
-    href: "/patterns/arrays/two-pointers",
+    slug: "hashing-frequency-counting",
+    name: "Hashing & Frequency",
+    topics: ["arrays", "hash-tables-and-hashing"],
   },
   {
-    id: "pat-sliding-window",
-    label: "Sliding Window",
-    subtitle: "Level 2 · Shared Pattern (Arrays & Strings)",
-    level: 2,
-    kind: "pattern",
-    position: [-3.9, 0.05, -0.9],
-    href: "/patterns/arrays/sliding-window",
+    slug: "kadanes-algorithm-maximum-subarray",
+    name: "Kadane's Algorithm",
+    topics: ["arrays"],
   },
   {
-    id: "pat-fast-slow",
-    label: "Fast & Slow Pointers",
-    subtitle: "Level 2 · Cycle & Midpoint Pattern",
-    level: 2,
-    kind: "pattern",
-    position: [-1.1, 0.05, 1.1],
-    href: "/patterns/linked-lists/fast-and-slow-pointers",
+    slug: "binary-search-on-arrays",
+    name: "Binary Search on Arrays",
+    topics: ["arrays", "searching-and-binary-search"],
   },
   {
-    id: "pat-monotonic-stack",
-    label: "Monotonic Stack",
-    subtitle: "Level 2 · Next Greater / Boundary Pattern",
-    level: 2,
-    kind: "pattern",
-    position: [0.6, 0.05, -0.7],
-    href: "/patterns/stacks/monotonic-stack",
+    slug: "sorting-and-partitioning",
+    name: "Sorting & Partitioning",
+    topics: ["arrays", "sorting-algorithms"],
   },
   {
-    id: "pat-bs-answer",
-    label: "Binary Search on Answer",
-    subtitle: "Level 2 · Monotonic Feasibility Predicate",
-    level: 2,
-    kind: "pattern",
-    position: [-0.1, 0.25, 0.3],
-    href: "/patterns/searching-and-binary-search/binary-search-on-answer",
+    slug: "stack-fundamentals-bracket-processing",
+    name: "Stack Brackets",
+    topics: ["stacks"],
   },
   {
-    id: "pat-dfs",
-    label: "Depth-First Search",
-    subtitle: "Level 2 · Shared Pattern (Trees & Graphs)",
-    level: 2,
-    kind: "pattern",
-    position: [2.4, 0.05, 0.3],
-    href: "/patterns/graphs/depth-first-search",
+    slug: "stack-simulation-expression-evaluation",
+    name: "Expression Evaluation",
+    topics: ["stacks"],
+  },
+  { slug: "monotonic-stack", name: "Monotonic Stack", topics: ["stacks"] },
+  {
+    slug: "queue-fundamentals-implementation-simulation",
+    name: "Queue Simulation",
+    topics: ["queues"],
   },
   {
-    id: "pat-bfs",
-    label: "Breadth-First Search",
-    subtitle: "Level 2 · Unweighted Shortest Path",
-    level: 2,
-    kind: "pattern",
-    position: [3.6, 0.05, -0.5],
-    href: "/patterns/graphs/breadth-first-search",
+    slug: "breadth-first-search",
+    name: "Breadth-First Search",
+    topics: ["queues", "trees", "graphs"],
+  },
+  { slug: "deque-monotonic-queue", name: "Monotonic Deque", topics: ["queues"] },
+  {
+    slug: "linked-list-fundamentals-traversal-dummy-nodes",
+    name: "Dummy Nodes & Traversal",
+    topics: ["linked-lists"],
   },
   {
-    id: "pat-1d-dp",
-    label: "1D Dynamic Programming",
-    subtitle: "Level 2 · Linear State Recurrence",
-    level: 2,
-    kind: "pattern",
-    position: [4.5, 0.05, 0.8],
-    href: "/patterns/dynamic-programming/1d-dynamic-programming",
-  },
-
-  // Level 3: Curated Problems
-  {
-    id: "q-two-sum-ii",
-    label: "Two Sum II",
-    subtitle: "Level 3 · LeetCode #167 · Medium",
-    level: 3,
-    kind: "question",
-    position: [-3.9, -1.65, 0.9],
-    href: "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
-    external: true,
+    slug: "fast-and-slow-pointers",
+    name: "Fast & Slow Pointers",
+    topics: ["linked-lists"],
   },
   {
-    id: "q-3sum",
-    label: "3Sum",
-    subtitle: "Level 3 · LeetCode #15 · Medium",
-    level: 3,
-    kind: "question",
-    position: [-3.1, -1.75, 0.1],
-    href: "https://leetcode.com/problems/3sum/",
-    external: true,
+    slug: "linked-list-reversal-reordering",
+    name: "List Reversal & Reorder",
+    topics: ["linked-lists"],
   },
   {
-    id: "q-container",
-    label: "Container With Most Water",
-    subtitle: "Level 3 · LeetCode #11 · Medium",
-    level: 3,
-    kind: "question",
-    position: [-2.2, -1.65, 0.7],
-    href: "https://leetcode.com/problems/container-with-most-water/",
-    external: true,
+    slug: "linked-list-merge-doubly-circular-design",
+    name: "Merge & LRU Design",
+    topics: ["linked-lists"],
   },
   {
-    id: "q-min-subarray",
-    label: "Min Size Subarray Sum",
-    subtitle: "Level 3 · LeetCode #209 · Medium",
-    level: 3,
-    kind: "question",
-    position: [-4.4, -1.65, -0.9],
-    href: "https://leetcode.com/problems/minimum-size-subarray-sum/",
-    external: true,
+    slug: "string-fundamentals-frequency-anagrams",
+    name: "Anagrams & Frequency",
+    topics: ["strings"],
   },
   {
-    id: "q-ll-cycle",
-    label: "Linked List Cycle",
-    subtitle: "Level 3 · LeetCode #141 · Easy",
-    level: 3,
-    kind: "question",
-    position: [-1.1, -1.65, 1.2],
-    href: "https://leetcode.com/problems/linked-list-cycle/",
-    external: true,
+    slug: "string-matching-kmp-z-rolling-hash",
+    name: "KMP, Z & Rolling Hash",
+    topics: ["strings", "string-matching-algorithms"],
   },
   {
-    id: "q-daily-temps",
-    label: "Daily Temperatures",
-    subtitle: "Level 3 · LeetCode #739 · Medium",
-    level: 3,
-    kind: "question",
-    position: [0.8, -1.65, -0.7],
-    href: "https://leetcode.com/problems/daily-temperatures/",
-    external: true,
+    slug: "depth-first-search",
+    name: "Depth-First Search",
+    topics: ["trees", "graphs"],
   },
   {
-    id: "q-koko",
-    label: "Koko Eating Bananas",
-    subtitle: "Level 3 · LeetCode #875 · Medium",
-    level: 3,
-    kind: "question",
-    position: [-0.1, -1.55, 0.4],
-    href: "https://leetcode.com/problems/koko-eating-bananas/",
-    external: true,
+    slug: "tree-recursion-diameter-path-dp",
+    name: "Tree Diameter & Path DP",
+    topics: ["trees"],
+  },
+  { slug: "tree-lca-binary-lifting", name: "LCA & Binary Lifting", topics: ["trees"] },
+  {
+    slug: "binary-search-tree-operations-validation",
+    name: "BST Operations & Validation",
+    topics: ["trees", "binary-search-trees"],
   },
   {
-    id: "q-islands",
-    label: "Number of Islands",
-    subtitle: "Level 3 · LeetCode #200 · Medium",
-    level: 3,
-    kind: "question",
-    position: [2.3, -1.65, 0.4],
-    href: "https://leetcode.com/problems/number-of-islands/",
-    external: true,
+    slug: "graph-cycle-detection-bipartite",
+    name: "Cycle & Bipartite",
+    topics: ["graphs"],
   },
   {
-    id: "q-rotting-oranges",
-    label: "Rotting Oranges",
-    subtitle: "Level 3 · LeetCode #994 · Medium",
-    level: 3,
-    kind: "question",
-    position: [3.6, -1.65, -0.5],
-    href: "https://leetcode.com/problems/rotting-oranges/",
-    external: true,
+    slug: "graph-topological-sorting-dag",
+    name: "Topological Sort (DAG)",
+    topics: ["graphs"],
   },
   {
-    id: "q-house-robber",
-    label: "House Robber",
-    subtitle: "Level 3 · LeetCode #198 · Medium",
-    level: 3,
-    kind: "question",
-    position: [4.6, -1.65, 0.9],
-    href: "https://leetcode.com/problems/house-robber/",
-    external: true,
+    slug: "graph-weighted-shortest-paths",
+    name: "Shortest Paths (Dijkstra)",
+    topics: ["graphs"],
+  },
+  {
+    slug: "graph-dsu-union-find-mst",
+    name: "Union Find & MST",
+    topics: ["graphs", "disjoint-set-union"],
+  },
+  {
+    slug: "1d-dynamic-programming",
+    name: "1D Linear DP",
+    topics: ["dynamic-programming"],
+  },
+  { slug: "dp-grid-matrix", name: "Grid & Matrix DP", topics: ["dynamic-programming"] },
+  {
+    slug: "dp-knapsack-subset-sum-coin-change",
+    name: "Knapsack & Coin Change",
+    topics: ["dynamic-programming"],
+  },
+  {
+    slug: "dp-lis-increasing-subsequence",
+    name: "LIS Subsequence DP",
+    topics: ["dynamic-programming"],
+  },
+  { slug: "dp-lcs-string-dp", name: "LCS & String DP", topics: ["dynamic-programming"] },
+  {
+    slug: "dp-interval-partition",
+    name: "Interval & Partition DP",
+    topics: ["dynamic-programming"],
+  },
+  {
+    slug: "dp-tree-rerooting",
+    name: "Tree DP & Rerooting",
+    topics: ["dynamic-programming", "trees"],
+  },
+  { slug: "dp-bitmask", name: "Bitmask DP", topics: ["dynamic-programming"] },
+  { slug: "dp-digit-dp", name: "Digit DP", topics: ["dynamic-programming"] },
+  {
+    slug: "heaps-and-priority-queues",
+    name: "Two Heaps & Top-K",
+    topics: ["heaps-and-priority-queues"],
+  },
+  { slug: "tries", name: "Tries & Bitwise XOR", topics: ["tries"] },
+  {
+    slug: "segment-trees-and-fenwick-trees",
+    name: "Segment & Fenwick Trees",
+    topics: ["segment-trees-and-fenwick-trees"],
+  },
+  {
+    slug: "recursion-divide-conquer",
+    name: "Divide & Conquer",
+    topics: ["recursion"],
+  },
+  { slug: "backtracking", name: "Backtracking Search", topics: ["backtracking"] },
+  {
+    slug: "greedy-algorithms",
+    name: "Greedy & Intervals",
+    topics: ["greedy-algorithms"],
+  },
+  {
+    slug: "bit-manipulation",
+    name: "Bitmasks & XOR Basis",
+    topics: ["bit-manipulation"],
+  },
+  {
+    slug: "mathematical-algorithms",
+    name: "Combinatorics & Matrix Exp",
+    topics: ["mathematical-algorithms"],
+  },
+  {
+    slug: "number-theory",
+    name: "Sieves, GCD & Mod Inverse",
+    topics: ["number-theory"],
+  },
+  {
+    slug: "computational-geometry",
+    name: "Convex Hull & Sweep Line",
+    topics: ["computational-geometry"],
+  },
+  {
+    slug: "advanced-range-query-algorithms",
+    name: "Mo's & Sparse Table",
+    topics: ["advanced-range-query-algorithms"],
   },
 ];
 
-export const LEARNING_MAP_EDGES: LearningMapEdge[] = [
-  // Level 1 -> Level 2
-  { from: "topic-arrays", to: "pat-two-pointers" },
-  { from: "topic-strings", to: "pat-two-pointers" },
-  { from: "topic-ll", to: "pat-two-pointers" },
-  { from: "topic-arrays", to: "pat-sliding-window" },
-  { from: "topic-strings", to: "pat-sliding-window" },
-  { from: "topic-ll", to: "pat-fast-slow" },
-  { from: "topic-stacks", to: "pat-monotonic-stack" },
-  { from: "topic-bs", to: "pat-bs-answer" },
-  { from: "topic-trees", to: "pat-dfs" },
-  { from: "topic-graphs", to: "pat-dfs" },
-  { from: "topic-graphs", to: "pat-bfs" },
-  { from: "topic-dp", to: "pat-1d-dp" },
+function computeRingPosition(
+  index: number,
+  total: number,
+  yBase: number,
+  radiusX: number,
+  radiusZ: number,
+  yWave = 0.18
+): [number, number, number] {
+  const angle = (index / Math.max(1, total)) * Math.PI * 2 - Math.PI / 2;
+  const x = Number((Math.cos(angle) * radiusX).toFixed(2));
+  const z = Number((Math.sin(angle) * radiusZ).toFixed(2));
+  const y = Number((yBase + ((index % 2 === 0 ? 1 : -1) * yWave)).toFixed(2));
+  return [x, y, z];
+}
 
-  // Level 2 -> Level 3
-  { from: "pat-two-pointers", to: "q-two-sum-ii" },
-  { from: "pat-two-pointers", to: "q-3sum" },
-  { from: "pat-two-pointers", to: "q-container" },
-  { from: "pat-sliding-window", to: "q-min-subarray" },
-  { from: "pat-fast-slow", to: "q-ll-cycle" },
-  { from: "pat-monotonic-stack", to: "q-daily-temps" },
-  { from: "pat-bs-answer", to: "q-koko" },
-  { from: "pat-dfs", to: "q-islands" },
-  { from: "pat-bfs", to: "q-rotting-oranges" },
-  { from: "pat-1d-dp", to: "q-house-robber" },
-];
+export function buildLearningMapGraph(input?: {
+  topics: Topic[];
+  patterns: Pattern[];
+  topicPatterns: TopicPattern[];
+  questions: Question[];
+  assignments: QuestionPatternAssignment[];
+}): { nodes: LearningMapNode[]; edges: LearningMapEdge[] } {
+  const useLive = Boolean(input && input.topics.length >= 20 && input.patterns.length >= 20);
+
+  const topics = useLive && input ? [...input.topics].sort((a, b) => a.displayOrder - b.displayOrder) : SEED_TOPICS;
+
+  const nodes: LearningMapNode[] = [];
+  const edges: LearningMapEdge[] = [];
+  const edgeKeys = new Set<string>();
+
+  const addEdge = (from: string, to: string) => {
+    const key = `${from}->${to}`;
+    if (!edgeKeys.has(key)) {
+      edgeKeys.add(key);
+      edges.push({ from, to });
+    }
+  };
+
+  // Level 1: All Data Structures (inner ring) + Algorithms (outer ring)
+  const dataStructures = topics.filter((t) => t.category === "data_structure");
+  const algorithms = topics.filter((t) => t.category !== "data_structure");
+  const topicNodeIdBySlug = new Map<string, string>();
+  const topicNodeIdById = new Map<string, string>();
+
+  dataStructures.forEach((t, idx) => {
+    const id = `topic-${t.slug}`;
+    topicNodeIdBySlug.set(t.slug, id);
+    topicNodeIdById.set(t.id, id);
+    nodes.push({
+      id,
+      label: t.name,
+      subtitle: "Level 1 · Data Structure",
+      level: 1,
+      kind: "topic",
+      position: computeRingPosition(idx, dataStructures.length, 2.05, 4.1, 2.0, 0.22),
+      href: `/topics/${t.slug}`,
+    });
+  });
+
+  algorithms.forEach((t, idx) => {
+    const id = `topic-${t.slug}`;
+    topicNodeIdBySlug.set(t.slug, id);
+    topicNodeIdById.set(t.id, id);
+    nodes.push({
+      id,
+      label: t.name,
+      subtitle: "Level 1 · Algorithmic Paradigm",
+      level: 1,
+      kind: "topic",
+      position: computeRingPosition(idx, algorithms.length, 2.45, 6.2, 3.1, 0.2),
+      href: `/topics/${t.slug}`,
+    });
+  });
+
+  // Level 2: All Patterns (arranged in two concentric rings)
+  const patternNodeIdBySlug = new Map<string, string>();
+  const patternNodeIdById = new Map<string, string>();
+
+  if (useLive && input) {
+    const topicById = new Map(topics.map((t) => [t.id, t]));
+    const tpByPatternId = new Map<string, TopicPattern[]>();
+    for (const tp of input.topicPatterns) {
+      const list = tpByPatternId.get(tp.patternId) ?? [];
+      list.push(tp);
+      tpByPatternId.set(tp.patternId, list);
+    }
+
+    input.patterns.forEach((p, idx) => {
+      const id = `pat-${p.slug}`;
+      patternNodeIdBySlug.set(p.slug, id);
+      patternNodeIdById.set(p.id, id);
+      const links = tpByPatternId.get(p.id) ?? [];
+      const firstTopic = links[0] ? topicById.get(links[0].topicId) : undefined;
+      const primaryTopicSlug = firstTopic?.slug ?? "arrays";
+      const linkedNames = links
+        .map((l) => topicById.get(l.topicId)?.name)
+        .filter(Boolean)
+        .join(", ");
+
+      const isInner = idx % 2 === 0;
+      const ringIdx = Math.floor(idx / 2);
+      const ringTotal = Math.ceil(input.patterns.length / 2);
+
+      nodes.push({
+        id,
+        label: p.name,
+        subtitle: linkedNames
+          ? `Level 2 · Pattern (${linkedNames})`
+          : "Level 2 · Reusable Pattern",
+        level: 2,
+        kind: "pattern",
+        position: computeRingPosition(
+          ringIdx,
+          ringTotal,
+          isInner ? 0.0 : 0.25,
+          isInner ? 3.8 : 6.0,
+          isInner ? 1.85 : 2.95,
+          0.12
+        ),
+        href: `/patterns/${primaryTopicSlug}/${p.slug}`,
+      });
+
+      for (const l of links) {
+        const tNodeId = topicNodeIdById.get(l.topicId);
+        if (tNodeId) addEdge(tNodeId, id);
+      }
+    });
+
+    // Level 3: Sample up to 28 representative problems across patterns
+    const questionById = new Map(input.questions.map((q) => [q.id, q]));
+    const tpById = new Map(input.topicPatterns.map((tp) => [tp.id, tp]));
+    const pickedQuestions: { q: Question; patNodeId: string }[] = [];
+    const seenQ = new Set<string>();
+    const perPatternCount = new Map<string, number>();
+
+    for (const a of input.assignments) {
+      if (pickedQuestions.length >= 28) break;
+      const tp = tpById.get(a.topicPatternId);
+      if (!tp) continue;
+      const patNodeId = patternNodeIdById.get(tp.patternId);
+      if (!patNodeId) continue;
+      const count = perPatternCount.get(patNodeId) ?? 0;
+      if (count >= 1 && pickedQuestions.length < 20) continue;
+      if (seenQ.has(a.questionId)) continue;
+      const q = questionById.get(a.questionId);
+      if (!q || !q.isPublished) continue;
+      seenQ.add(q.id);
+      perPatternCount.set(patNodeId, count + 1);
+      pickedQuestions.push({ q, patNodeId });
+    }
+
+    pickedQuestions.forEach(({ q, patNodeId }, idx) => {
+      const qNodeId = `q-${q.platform}-${q.platformProblemId}`;
+      nodes.push({
+        id: qNodeId,
+        label: q.title,
+        subtitle: `Level 3 · ${q.platform === "leetcode" ? "LeetCode" : "Codeforces"} #${q.platformProblemId} · ${q.difficulty}`,
+        level: 3,
+        kind: "question",
+        position: computeRingPosition(idx, pickedQuestions.length, -1.85, 5.2, 2.4, 0.14),
+        href: q.canonicalUrl,
+        external: true,
+      });
+      addEdge(patNodeId, qNodeId);
+    });
+
+    return { nodes, edges };
+  }
+
+  // Static fallback: all 25 topics + all 47 patterns + representative problems
+  ALL_CURRICULUM_PATTERNS.forEach((p, idx) => {
+    const id = `pat-${p.slug}`;
+    patternNodeIdBySlug.set(p.slug, id);
+    const primaryTopicSlug = p.topics[0] ?? "arrays";
+    const isInner = idx % 2 === 0;
+    const ringIdx = Math.floor(idx / 2);
+    const ringTotal = Math.ceil(ALL_CURRICULUM_PATTERNS.length / 2);
+
+    nodes.push({
+      id,
+      label: p.name,
+      subtitle: `Level 2 · Pattern (${p.topics.join(", ")})`,
+      level: 2,
+      kind: "pattern",
+      position: computeRingPosition(
+        ringIdx,
+        ringTotal,
+        isInner ? 0.0 : 0.25,
+        isInner ? 3.8 : 6.0,
+        isInner ? 1.85 : 2.95,
+        0.12
+      ),
+      href: `/patterns/${primaryTopicSlug}/${p.slug}`,
+    });
+
+    for (const tSlug of p.topics) {
+      const tNodeId = topicNodeIdBySlug.get(tSlug);
+      if (tNodeId) addEdge(tNodeId, id);
+    }
+  });
+
+  // Connect representative Level 3 questions from SEED_QUESTIONS
+  const staticQuestionLinks: Array<{ qIndex: number; patSlug: string }> = [
+    { qIndex: 0, patSlug: "two-pointers" },
+    { qIndex: 1, patSlug: "two-pointers" },
+    { qIndex: 2, patSlug: "two-pointers" },
+    { qIndex: 3, patSlug: "sliding-window" },
+    { qIndex: 6, patSlug: "fast-and-slow-pointers" },
+    { qIndex: 10, patSlug: "monotonic-stack" },
+    { qIndex: 14, patSlug: "binary-search-on-arrays" },
+    { qIndex: 18, patSlug: "depth-first-search" },
+    { qIndex: 20, patSlug: "breadth-first-search" },
+    { qIndex: 22, patSlug: "1d-dynamic-programming" },
+  ];
+
+  staticQuestionLinks.forEach(({ qIndex, patSlug }, idx) => {
+    const q = SEED_QUESTIONS[qIndex];
+    const patNodeId = patternNodeIdBySlug.get(patSlug);
+    if (!q || !patNodeId) return;
+    const qNodeId = `q-${q.platform}-${q.platformProblemId}`;
+    nodes.push({
+      id: qNodeId,
+      label: q.title,
+      subtitle: `Level 3 · ${q.platform === "leetcode" ? "LeetCode" : "Codeforces"} #${q.platformProblemId} · ${q.difficulty}`,
+      level: 3,
+      kind: "question",
+      position: computeRingPosition(idx, staticQuestionLinks.length, -1.85, 5.0, 2.2, 0.14),
+      href: q.canonicalUrl,
+      external: true,
+    });
+    addEdge(patNodeId, qNodeId);
+  });
+
+  return { nodes, edges };
+}
+
+const DEFAULT_GRAPH = buildLearningMapGraph();
+export const LEARNING_MAP_NODES: LearningMapNode[] = DEFAULT_GRAPH.nodes;
+export const LEARNING_MAP_EDGES: LearningMapEdge[] = DEFAULT_GRAPH.edges;

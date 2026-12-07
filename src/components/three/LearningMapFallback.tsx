@@ -2,18 +2,29 @@
 
 import React from "react";
 import type { ResolvedTheme } from "@/context/ThemeContext";
-import { LEARNING_MAP_EDGES, LEARNING_MAP_NODES, type LearningMapNode } from "./learningMapData";
+import {
+  LEARNING_MAP_EDGES,
+  LEARNING_MAP_NODES,
+  type LearningMapEdge,
+  type LearningMapNode,
+} from "./learningMapData";
 
 export function LearningMapFallback({
+  nodes: propNodes,
+  edges: propEdges,
   selectedId,
   onSelect,
   theme = "dark",
 }: {
+  nodes?: LearningMapNode[];
+  edges?: LearningMapEdge[];
   selectedId: string | null;
   onSelect: (node: LearningMapNode) => void;
   theme?: ResolvedTheme;
 }) {
-  const nodeById = new Map(LEARNING_MAP_NODES.map((n) => [n.id, n]));
+  const nodes = propNodes ?? LEARNING_MAP_NODES;
+  const edges = propEdges ?? LEARNING_MAP_EDGES;
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
   const isDark = theme === "dark";
 
   const bg = isDark ? "#141C18" : "#ECEFE8";
@@ -23,8 +34,8 @@ export function LearningMapFallback({
   const idleEdge = isDark ? "#4D6D5B" : "#7A9484";
 
   const project = (pos: [number, number, number]) => {
-    const x = 350 + pos[0] * 62;
-    const y = 185 - pos[1] * 66;
+    const x = 350 + pos[0] * 48;
+    const y = 185 - pos[1] * 56;
     return { x, y };
   };
 
@@ -41,7 +52,7 @@ export function LearningMapFallback({
       <line x1="24" y1="295" x2="676" y2="295" stroke={gridStroke} strokeDasharray="3 4" strokeWidth={1} />
 
       <g>
-        {LEARNING_MAP_EDGES.map((edge) => {
+        {edges.map((edge) => {
           const a = nodeById.get(edge.from);
           const b = nodeById.get(edge.to);
           if (!a || !b) return null;
@@ -63,7 +74,7 @@ export function LearningMapFallback({
         })}
       </g>
 
-      {LEARNING_MAP_NODES.map((node) => {
+      {nodes.map((node) => {
         const { x, y } = project(node.position);
         const isSelected = node.id === selectedId;
         const r = node.level === 1 ? 10 : node.level === 2 ? 7.5 : 5;

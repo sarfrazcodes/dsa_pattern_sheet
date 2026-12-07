@@ -8,6 +8,7 @@ import type { ResolvedTheme } from "@/context/ThemeContext";
 import {
   LEARNING_MAP_EDGES,
   LEARNING_MAP_NODES,
+  type LearningMapEdge,
   type LearningMapNode,
 } from "./learningMapData";
 
@@ -118,7 +119,7 @@ function NodeLabelSprite({
 
   if (!texture) return null;
 
-  const spriteHeight = 0.28;
+  const spriteHeight = isSelected || hovered ? 0.27 : 0.21;
   return (
     <sprite position={position} scale={[spriteHeight * aspect, spriteHeight, 1]}>
       <spriteMaterial map={texture} transparent depthTest={false} />
@@ -257,15 +258,15 @@ function CameraRig({
   useFrame(() => {
     if (reducedMotion) return;
     if (resetTick > 0 && !selectedNode) {
-      targetVec.set(0, 0.25, 10.6);
+      targetVec.set(0, 0.45, 13.6);
       camera.position.lerp(targetVec, 0.06);
       return;
     }
     if (!selectedNode) return;
     targetVec.set(
       selectedNode.position[0] * 0.42,
-      selectedNode.position[1] * 0.35 + 0.15,
-      9.8
+      selectedNode.position[1] * 0.35 + 0.25,
+      12.4
     );
     camera.position.lerp(targetVec, 0.045);
   });
@@ -274,6 +275,8 @@ function CameraRig({
 }
 
 export default function LearningMapCanvas({
+  nodes: propNodes,
+  edges: propEdges,
   selectedId,
   onSelect,
   isVisible,
@@ -283,6 +286,8 @@ export default function LearningMapCanvas({
   resetTick = 0,
   onContextLost,
 }: {
+  nodes?: LearningMapNode[];
+  edges?: LearningMapEdge[];
   selectedId: string | null;
   onSelect: (node: LearningMapNode) => void;
   isVisible: boolean;
@@ -295,9 +300,12 @@ export default function LearningMapCanvas({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const isDark = theme === "dark";
 
+  const sourceNodes = propNodes ?? LEARNING_MAP_NODES;
+  const sourceEdges = propEdges ?? LEARNING_MAP_EDGES;
+
   const nodes = useMemo(
-    () => (compact ? LEARNING_MAP_NODES.filter((n) => n.level !== 3) : LEARNING_MAP_NODES),
-    [compact]
+    () => (compact ? sourceNodes.filter((n) => n.level !== 3) : sourceNodes),
+    [compact, sourceNodes]
   );
 
   const nodeById = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
@@ -306,12 +314,12 @@ export default function LearningMapCanvas({
   const connectedIds = useMemo(() => {
     const set = new Set<string>();
     if (!activeFocusId) return set;
-    for (const e of LEARNING_MAP_EDGES) {
+    for (const e of sourceEdges) {
       if (e.from === activeFocusId) set.add(e.to);
       if (e.to === activeFocusId) set.add(e.from);
     }
     return set;
-  }, [activeFocusId]);
+  }, [activeFocusId, sourceEdges]);
 
   const selectedNode = selectedId ? nodeById.get(selectedId) ?? null : null;
   const bg = isDark ? "#141C18" : "#ECEFE8";
@@ -322,7 +330,7 @@ export default function LearningMapCanvas({
     <Canvas
       dpr={compact ? [1, 1.25] : [1, 1.75]}
       frameloop={isVisible ? "always" : "demand"}
-      camera={{ position: [0, 0.25, compact ? 10.8 : 10.4], fov: 44 }}
+      camera={{ position: [0, 0.55, compact ? 13.8 : 13.4], fov: 44 }}
       gl={{ antialias: true, powerPreference: "default" }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => {
@@ -342,8 +350,8 @@ export default function LearningMapCanvas({
 
       <gridHelper
         key={theme}
-        args={[12, 12, gridPrimary, gridSecondary]}
-        position={[0, -2.15, 0]}
+        args={[16, 16, gridPrimary, gridSecondary]}
+        position={[0, -2.25, 0]}
       />
 
       <CameraRig
@@ -352,7 +360,7 @@ export default function LearningMapCanvas({
         resetTick={resetTick}
       />
 
-      {LEARNING_MAP_EDGES.map((edge) => {
+      {sourceEdges.map((edge) => {
         const a = nodeById.get(edge.from);
         const b = nodeById.get(edge.to);
         if (!a || !b) return null;
@@ -402,7 +410,7 @@ export default function LearningMapCanvas({
         enablePan={false}
         enableZoom={!compact}
         minDistance={6}
-        maxDistance={15}
+        maxDistance={20}
         minPolarAngle={Math.PI / 3.2}
         maxPolarAngle={Math.PI / 1.8}
         autoRotate={!reducedMotion && !selectedId && isVisible}

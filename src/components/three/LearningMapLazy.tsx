@@ -1,11 +1,16 @@
 "use client";
 
-import React, { Component, useEffect, useRef, useState } from "react";
+import React, { Component, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Layers, RotateCcw } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
-import { LEARNING_MAP_NODES, type LearningMapNode } from "./learningMapData";
+import { useDsa } from "@/context/DsaContext";
+import {
+  buildLearningMapGraph,
+  LEARNING_MAP_NODES,
+  type LearningMapNode,
+} from "./learningMapData";
 import { LearningMapFallback } from "./LearningMapFallback";
 
 const LearningMapCanvas = dynamic(() => import("./LearningMapCanvas"), {
@@ -61,13 +66,25 @@ export function LearningMapLazy({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme } = useTheme();
+  const { snapshot } = useDsa();
+  const graph = useMemo(() => buildLearningMapGraph(snapshot), [snapshot]);
+  const topicCount = useMemo(
+    () => graph.nodes.filter((n) => n.kind === "topic").length,
+    [graph.nodes]
+  );
+  const patternCount = useMemo(
+    () => graph.nodes.filter((n) => n.kind === "pattern").length,
+    [graph.nodes]
+  );
   const [webglSupported, setWebglSupported] = useState<boolean | null>(null);
   const [contextFailed, setContextFailed] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [resetTick, setResetTick] = useState(0);
   const [selectedNode, setSelectedNode] = useState<LearningMapNode>(
-    LEARNING_MAP_NODES.find((n) => n.id === "pat-two-pointers") ?? LEARNING_MAP_NODES[0]
+    graph.nodes.find((n) => n.id === "pat-two-pointers") ??
+      LEARNING_MAP_NODES.find((n) => n.id === "pat-two-pointers") ??
+      graph.nodes[0]
   );
 
   useEffect(() => {
@@ -99,6 +116,8 @@ export function LearningMapLazy({
 
   const svgFallback = (
     <LearningMapFallback
+      nodes={graph.nodes}
+      edges={graph.edges}
       selectedId={selectedNode.id}
       onSelect={(node) => setSelectedNode(node)}
       theme={resolvedTheme}
@@ -114,7 +133,9 @@ export function LearningMapLazy({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--text)]">
         <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--accent)]">
           <Layers className="h-3.5 w-3.5" />
-          <span>3-Tier DSA Network</span>
+          <span>
+            3-Tier DSA Network ({topicCount} Topics · {patternCount} Patterns)
+          </span>
         </div>
         <div className="flex items-center gap-4 text-[11px] text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
@@ -153,6 +174,8 @@ export function LearningMapLazy({
         ) : webglSupported === true ? (
           <MapErrorBoundary fallback={svgFallback}>
             <LearningMapCanvas
+              nodes={graph.nodes}
+              edges={graph.edges}
               selectedId={selectedNode.id}
               onSelect={(node) => setSelectedNode(node)}
               isVisible={isVisible}

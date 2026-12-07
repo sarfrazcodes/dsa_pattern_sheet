@@ -2,8 +2,9 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Compass, Layers, Target } from "lucide-react";
-import { SEED_PATTERNS, SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
+import { SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
 import { SEED_QUESTIONS } from "@/lib/seed/questions";
+import { ALL_CURRICULUM_PATTERNS } from "@/components/three/learningMapData";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LearningMapLazy } from "@/components/three/LearningMapLazy";
 import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
@@ -86,7 +87,7 @@ export default function LandingPage() {
             <div>
               <dt className="text-xs font-medium text-[var(--text-secondary)]">Shared Patterns</dt>
               <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
-                {SEED_PATTERNS.length}
+                {ALL_CURRICULUM_PATTERNS.length}
               </dd>
             </div>
             <div>
