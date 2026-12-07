@@ -10,7 +10,7 @@ import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
 import { TopicIllustration } from "@/components/topics/TopicIllustration";
 
 export const metadata: Metadata = {
-  title: "DSA Nexus — Understand the pattern. Master the problem.",
+  title: "GrabDSA — Understand the pattern. Master the problem.",
   description:
     "Learn Data Structures and Algorithms through structured lessons, intelligent practice and real coding challenges.",
   alternates: { canonical: "/" },
@@ -36,7 +36,7 @@ export default function LandingPage() {
         data={{
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "DSA Nexus",
+          name: "GrabDSA",
           description:
             "Learn Data Structures and Algorithms through structured lessons, intelligent practice and real coding challenges.",
         }}

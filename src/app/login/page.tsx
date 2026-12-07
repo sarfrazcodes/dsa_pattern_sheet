@@ -42,7 +42,7 @@ function LoginForm() {
     <div className="mx-auto max-w-md py-10">
       <div className="surface-panel rounded-[12px] p-8">
         <p className="font-mono text-xs text-[var(--accent)]">Account</p>
-        <h1 className="mt-1 text-3xl text-[var(--text)]">Sign in to DSA Nexus</h1>
+        <h1 className="mt-1 text-3xl text-[var(--text)]">Sign in to GrabDSA</h1>
         <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
           Access your personal progress, notes, revision schedule, and recognition history.
         </p>
@@ -108,7 +108,7 @@ function LoginForm() {
         </form>
 
         <div className="mt-6 border-t border-[var(--border)] pt-4 text-center text-xs text-[var(--text-secondary)]">
-          New to DSA Nexus?{" "}
+          New to GrabDSA?{" "}
           <Link href="/register" className="font-semibold text-[var(--accent)] hover:underline">
             Create an account
           </Link>

@@ -30,15 +30,15 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "DSA Nexus — Understand the pattern. Master the problem.",
-    template: "%s | DSA Nexus",
+    default: "GrabDSA — Understand the pattern. Master the problem.",
+    template: "%s | GrabDSA",
   },
   description:
     "An interactive digital laboratory for mastering Data Structures and Algorithms through structured lessons, pattern recognition practice, and curated LeetCode & Codeforces challenges.",
   openGraph: {
     type: "website",
-    siteName: "DSA Nexus",
-    title: "DSA Nexus — Understand the pattern. Master the problem.",
+    siteName: "GrabDSA",
+    title: "GrabDSA — Understand the pattern. Master the problem.",
     description:
       "Structured DSA curriculum connecting Topics, reusable Patterns, and curated LeetCode & Codeforces practice.",
   },

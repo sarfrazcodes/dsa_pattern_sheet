@@ -93,11 +93,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto flex max-w-[1520px] items-center justify-between px-4 py-3.5 sm:px-8 lg:px-12">
             <Link href="/" className="flex items-center gap-3">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--accent)] font-mono text-xs font-semibold text-[var(--accent-fg)]">
-                DN
+                GD
               </span>
               <div>
                 <span className="font-serif text-xl tracking-tight text-[var(--text)]">
-                  DSA Nexus
+                  GrabDSA
                 </span>
                 <span className="ml-2 hidden rounded bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] sm:inline-block">
                   Pattern Lab
@@ -174,9 +174,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/92 px-4 py-3 backdrop-blur-sm lg:hidden">
         <Link href="/" className="flex items-center gap-2.5 font-serif text-lg text-[var(--text)]">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--accent)] font-mono text-xs text-[var(--accent-fg)]">
-            DN
+            GD
           </span>
-          <span>DSA Nexus</span>
+          <span>GrabDSA</span>
         </Link>
         <div className="flex items-center gap-2">
           <ThemeSwitcher compact />
@@ -261,12 +261,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="mb-5 flex items-center justify-between gap-2">
               <Link href="/" className="flex items-center gap-2.5 overflow-hidden px-1">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent)] font-mono text-xs font-semibold text-[var(--accent-fg)]">
-                  DN
+                  GD
                 </span>
                 {!collapsed ? (
                   <div>
                     <div className="font-serif text-lg leading-tight text-[var(--text)]">
-                      DSA Nexus
+                      GrabDSA
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)]">
                       Pattern Laboratory

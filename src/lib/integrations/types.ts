@@ -43,7 +43,7 @@ export const PLATFORM_ADAPTERS: Record<Platform, PlatformIntegrationAdapter> = {
     enabled: true,
     supportsAutoSync: false,
     authPolicyNote:
-      "Public profile link only. LeetCode has no official public submission API; DSA Nexus never scrapes or requests session cookies.",
+      "Public profile link only. LeetCode has no official public submission API; GrabDSA never scrapes or requests session cookies.",
     buildProfileUrl: (handle) => `https://leetcode.com/u/${encodeURIComponent(handle.trim())}/`,
     validateHandleFormat: (handle) => /^[a-zA-Z0-9_-]{2,30}$/.test(handle.trim()),
   },

@@ -63,7 +63,7 @@ export default function ConnectedAccountsPage() {
         <p className="font-mono text-xs text-[var(--accent)]">Platform Adapters</p>
         <h1 className="mt-1 text-4xl text-[var(--text)]">Connected Accounts</h1>
         <p className="mt-1.5 max-w-2xl text-base text-[var(--text-secondary)]">
-          Link your Codeforces handle and public LeetCode username. DSA Nexus never asks for
+          Link your Codeforces handle and public LeetCode username. GrabDSA never asks for
           passwords, session cookies, or CSRF tokens.
         </p>
       </header>

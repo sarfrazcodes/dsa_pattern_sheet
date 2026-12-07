@@ -57,7 +57,7 @@ export default function RegisterPage() {
     <div className="mx-auto max-w-md py-10">
       <div className="surface-panel rounded-[12px] p-8">
         <p className="font-mono text-xs text-[var(--accent)]">Registration</p>
-        <h1 className="mt-1 text-3xl text-[var(--text)]">Create your DSA Nexus account</h1>
+        <h1 className="mt-1 text-3xl text-[var(--text)]">Create your GrabDSA account</h1>
         <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
           Your progress, notes, and recognition accuracy are stored privately under your account.
         </p>

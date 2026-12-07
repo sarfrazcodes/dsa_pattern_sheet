@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="font-mono text-xs uppercase tracking-widest text-[#777B73]">404</p>
       <h1 className="mt-2 text-2xl font-semibold text-[#292D29]">Page not found</h1>
       <p className="mt-2 text-sm text-[#777B73]">
-        The topic, pattern, or route you requested does not exist in DSA Nexus.
+        The topic, pattern, or route you requested does not exist in GrabDSA.
       </p>
       <div className="mt-6 flex justify-center gap-3">
         <Link
