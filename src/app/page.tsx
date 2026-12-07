@@ -50,7 +50,7 @@ export default function LandingPage() {
             <span>Interactive DSA Laboratory</span>
           </div>
 
-          <h1 className="text-4xl leading-[1.08] text-[var(--text)] sm:text-5xl xl:text-[56px]">
+          <h1 className="text-3xl leading-[1.1] text-[var(--text)] sm:text-5xl xl:text-[56px]">
             Understand the pattern. Master the problem.
           </h1>
 
@@ -60,33 +60,38 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-wrap gap-3 pt-2">
-            <Link href="/topics" className="btn-3d btn-3d-primary px-6 py-3 text-[15px]">
+            <Link
+              href="/topics"
+              className="btn-3d btn-3d-primary w-full px-6 py-3 text-[15px] sm:w-auto"
+            >
               <span>Explore Topics</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/pattern-recognition"
-              className="btn-3d btn-3d-secondary px-6 py-3 text-[15px]"
+              className="btn-3d btn-3d-secondary w-full px-6 py-3 text-[15px] sm:w-auto"
             >
               <Compass className="h-4 w-4 text-[var(--accent-secondary)]" />
               <span>Start Pattern Recognition</span>
             </Link>
           </div>
 
-          <dl className="grid grid-cols-3 gap-6 border-t border-[var(--border)] pt-6">
+          <dl className="grid grid-cols-3 gap-3 border-t border-[var(--border)] pt-6 sm:gap-6">
             <div>
               <dt className="text-xs font-medium text-[var(--text-secondary)]">Topics</dt>
-              <dd className="mt-1 font-serif text-3xl text-[var(--text)]">{SEED_TOPICS.length}</dd>
+              <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
+                {SEED_TOPICS.length}
+              </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-[var(--text-secondary)]">Shared Patterns</dt>
-              <dd className="mt-1 font-serif text-3xl text-[var(--text)]">
+              <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
                 {SEED_PATTERNS.length}
               </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-[var(--text-secondary)]">Curated Problems</dt>
-              <dd className="mt-1 font-serif text-3xl text-[var(--text)]">
+              <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
                 {SEED_QUESTIONS.length}
               </dd>
             </div>
@@ -94,7 +99,7 @@ export default function LandingPage() {
         </div>
 
         <div className="min-w-0 lg:col-span-7">
-          <LearningMapLazy heightClass="h-[380px] sm:h-[480px] lg:h-[540px]" />
+          <LearningMapLazy heightClass="h-[300px] sm:h-[460px] lg:h-[540px]" />
         </div>
       </section>
 

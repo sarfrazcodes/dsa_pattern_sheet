@@ -19,7 +19,7 @@ export function QuestionTable({
   allowDeleteCustomOnly = true,
   emptyMessage = "No questions match the current filters.",
 }: QuestionTableProps) {
-  const { snapshot, updateQuestionProgress, deleteQuestion } = useDsa();
+  const { snapshot, isGuest, openAuthPrompt, updateQuestionProgress, deleteQuestion } = useDsa();
 
   const [platformFilter, setPlatformFilter] = useState<"all" | Platform>("all");
   const [difficultyFilter, setDifficultyFilter] = useState<"all" | Difficulty>("all");
@@ -81,19 +81,19 @@ export function QuestionTable({
   return (
     <div className="space-y-4">
       {showFilters ? (
-        <div className="surface-panel flex flex-wrap items-center gap-2.5 rounded-[10px] p-3.5">
+        <div className="surface-panel grid grid-cols-1 gap-2.5 rounded-[10px] p-3.5 sm:flex sm:flex-wrap sm:items-center">
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search title or problem ID..."
-            className="min-w-[200px] flex-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-sm text-[var(--text)] placeholder-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+            className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-sm text-[var(--text)] placeholder-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none sm:min-w-[200px] sm:flex-1"
           />
           <select
             aria-label="Filter by platform"
             value={platformFilter}
             onChange={(e) => setPlatformFilter(e.target.value as "all" | Platform)}
-            className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)]"
+            className="w-full max-w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] sm:w-auto"
           >
             <option value="all">All Platforms</option>
             <option value="leetcode">LeetCode</option>
@@ -103,7 +103,7 @@ export function QuestionTable({
             aria-label="Filter by difficulty"
             value={difficultyFilter}
             onChange={(e) => setDifficultyFilter(e.target.value as "all" | Difficulty)}
-            className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)]"
+            className="w-full max-w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] sm:w-auto"
           >
             <option value="all">All Difficulties</option>
             <option value="beginner">Beginner</option>
@@ -115,7 +115,7 @@ export function QuestionTable({
             aria-label="Filter by pattern"
             value={patternFilter}
             onChange={(e) => setPatternFilter(e.target.value)}
-            className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)]"
+            className="w-full max-w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] sm:w-auto"
           >
             <option value="all">All Patterns</option>
             {snapshot.patterns.map((p) => (
@@ -128,7 +128,7 @@ export function QuestionTable({
             aria-label="Filter by completion status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "all" | ProgressStatus)}
-            className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)]"
+            className="w-full max-w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] sm:w-auto"
           >
             <option value="all">All Statuses</option>
             <option value="not_started">Not Started</option>
@@ -179,10 +179,12 @@ export function QuestionTable({
                       </span>
                     ))}
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
                     <StatusSelect
                       value={status}
                       ariaLabel={`Status for ${q.title}`}
+                      locked={isGuest}
+                      onLockedClick={() => openAuthPrompt("mark problems as solved")}
                       onChange={(next) =>
                         updateQuestionProgress(q.id, {
                           status: next,
@@ -192,7 +194,11 @@ export function QuestionTable({
                     />
                     <button
                       type="button"
-                      onClick={() => setExpandedId(isExpanded ? null : q.id)}
+                      onClick={() =>
+                        isGuest
+                          ? openAuthPrompt("save personal notes and mistake logs")
+                          : setExpandedId(isExpanded ? null : q.id)
+                      }
                       className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--text)]"
                     >
                       <FileText className="h-3.5 w-3.5" />
@@ -303,6 +309,8 @@ export function QuestionTable({
                             <StatusSelect
                               value={status}
                               ariaLabel={`Status for ${q.title}`}
+                              locked={isGuest}
+                              onLockedClick={() => openAuthPrompt("mark problems as solved")}
                               onChange={(next) =>
                                 updateQuestionProgress(q.id, {
                                   status: next,
@@ -314,7 +322,11 @@ export function QuestionTable({
                           <td className="px-4 py-3.5 text-right align-top">
                             <button
                               type="button"
-                              onClick={() => setExpandedId(isExpanded ? null : q.id)}
+                              onClick={() =>
+                                isGuest
+                                  ? openAuthPrompt("save personal notes and mistake logs")
+                                  : setExpandedId(isExpanded ? null : q.id)
+                              }
                               className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)]"
                             >
                               <FileText className="h-3.5 w-3.5" />

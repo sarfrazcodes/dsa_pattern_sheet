@@ -25,6 +25,7 @@ import {
 } from "@/lib/repositories/localDemoRepository";
 import { SupabaseRepository } from "@/lib/repositories/supabaseRepository";
 import type { DsaRepository, DsaSnapshot } from "@/lib/repositories/types";
+import { SignInRequiredModal } from "@/components/auth/SignInRequiredModal";
 
 interface DsaContextValue {
   snapshot: DsaSnapshot;
@@ -34,6 +35,8 @@ interface DsaContextValue {
   isRefreshing: boolean;
   retryLoad: () => void;
   storageMode: "local_demo" | "supabase_cloud";
+  isGuest: boolean;
+  openAuthPrompt: (actionLabel?: string) => void;
   syncError: string | null;
   updateQuestionProgress: (
     questionId: string,
@@ -52,7 +55,7 @@ interface DsaContextValue {
     expectedTopicPatternId: string;
     guessedTopicId: string;
     guessedPatternId: string;
-  }) => RecognitionAttempt;
+  }) => RecognitionAttempt | null;
   saveExternalProfile: (profile: ExternalPlatformProfile) => void;
   updateCurationTargets: (targets: CurationTargets) => void;
   confirmPatternMastery: (topicPatternId: string) => void;
@@ -84,6 +87,10 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [authPrompt, setAuthPrompt] = useState<{ open: boolean; actionLabel: string }>({
+    open: false,
+    actionLabel: "save your progress",
+  });
   const requestIdRef = useRef(0);
   const hasLoadedOnceRef = useRef(false);
 
@@ -91,8 +98,17 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
     setReloadNonce((n) => n + 1);
   }, []);
 
+  const isGuest = isConfigured && !user;
   const storageMode: "local_demo" | "supabase_cloud" =
     isConfigured && user ? "supabase_cloud" : "local_demo";
+
+  const openAuthPrompt = useCallback((actionLabel = "save your progress") => {
+    setAuthPrompt({ open: true, actionLabel });
+  }, []);
+
+  const closeAuthPrompt = useCallback(() => {
+    setAuthPrompt((prev) => ({ ...prev, open: false }));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -172,13 +188,23 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
       isRefreshing,
       retryLoad,
       storageMode,
+      isGuest,
+      openAuthPrompt,
       syncError,
       updateQuestionProgress: (questionId, patch) => {
+        if (isGuest) {
+          openAuthPrompt("mark problems as solved or save notes");
+          return;
+        }
         if (!repo) return;
         setSyncError(null);
         setSnapshot(repo.updateQuestionProgress(questionId, patch));
       },
       addQuestion: (input) => {
+        if (isGuest) {
+          openAuthPrompt("add custom questions");
+          return { error: "Sign in required to add custom questions." };
+        }
         if (!repo) return { error: "Repository not ready yet." };
         setSyncError(null);
         const result = repo.addQuestion(input);
@@ -186,11 +212,19 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
         return { error: result.error };
       },
       deleteQuestion: (questionId) => {
+        if (isGuest) {
+          openAuthPrompt("delete questions");
+          return;
+        }
         if (!repo) return;
         setSyncError(null);
         setSnapshot(repo.deleteQuestion(questionId));
       },
       recordRecognitionAttempt: (params) => {
+        if (isGuest) {
+          openAuthPrompt("record pattern recognition attempts");
+          return null;
+        }
         if (!repo) {
           throw new Error("Repository not ready yet.");
         }
@@ -200,36 +234,73 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
         return result.attempt;
       },
       saveExternalProfile: (extProfile) => {
+        if (isGuest) {
+          openAuthPrompt("connect external coding profiles");
+          return;
+        }
         if (!repo) return;
         setSyncError(null);
         setSnapshot(repo.saveExternalProfile(extProfile));
       },
       updateCurationTargets: (targets) => {
+        if (isGuest) {
+          openAuthPrompt("update curation targets");
+          return;
+        }
         if (!repo) return;
         setSyncError(null);
         setSnapshot(repo.updateCurationTargets(targets));
       },
       confirmPatternMastery: (topicPatternId) => {
+        if (isGuest) {
+          openAuthPrompt("confirm pattern mastery");
+          return;
+        }
         if (!repo) return;
         setSyncError(null);
         setSnapshot(repo.confirmPatternMastery(topicPatternId));
       },
       revokePatternMastery: (topicPatternId) => {
+        if (isGuest) {
+          openAuthPrompt("update pattern mastery");
+          return;
+        }
         if (!repo) return;
         setSyncError(null);
         setSnapshot(repo.revokePatternMastery(topicPatternId));
       },
       resetDemoState: () => {
+        if (isGuest) {
+          openAuthPrompt("manage workspace data");
+          return;
+        }
         if (!repo) return;
         setSnapshot(repo.resetDemoState());
       },
     }),
-    [repo, snapshot, isHydrated, loadState, loadError, isRefreshing, retryLoad, storageMode, syncError]
+    [
+      repo,
+      snapshot,
+      isHydrated,
+      loadState,
+      loadError,
+      isRefreshing,
+      retryLoad,
+      storageMode,
+      isGuest,
+      openAuthPrompt,
+      syncError,
+    ]
   );
 
   return (
     <DsaContext.Provider value={value}>
       {children}
+      <SignInRequiredModal
+        open={authPrompt.open}
+        actionLabel={authPrompt.actionLabel}
+        onClose={closeAuthPrompt}
+      />
     </DsaContext.Provider>
   );
 }

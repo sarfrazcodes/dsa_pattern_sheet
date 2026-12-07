@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Link2,
   ListChecks,
+  Lock,
   LogIn,
   LogOut,
   Menu,
@@ -161,7 +162,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="animate-editorial-in px-4 py-8 sm:px-8 lg:px-12">{children}</main>
+        <main className="animate-editorial-in overflow-x-hidden px-4 py-8 sm:px-8 lg:px-12">{children}</main>
         <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       </div>
     );
@@ -207,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <nav
             aria-label="Mobile Navigation"
-            className="flex h-full w-72 flex-col justify-between overflow-y-auto border-r border-[var(--border)] bg-[var(--bg)] p-5 pt-20"
+            className="flex h-full w-[min(18rem,85vw)] flex-col justify-between overflow-y-auto border-r border-[var(--border)] bg-[var(--bg)] p-5 pt-20"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-6">
@@ -242,9 +243,59 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ))}
             </div>
 
-            <div className="border-t border-[var(--border)] pt-4">
-              <div className="mb-2 text-xs font-medium text-[var(--text-secondary)]">Theme</div>
-              <ThemeSwitcher />
+            <div className="space-y-3 border-t border-[var(--border)] pt-4">
+              <div>
+                <div className="mb-2 text-xs font-medium text-[var(--text-secondary)]">Theme</div>
+                <ThemeSwitcher />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]">
+                    <User className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-[var(--text)]">
+                      {user ? profile?.displayName ?? user.email : "Guest User"}
+                    </div>
+                    <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                      {user
+                        ? profile?.role === "admin"
+                          ? "Cloud · Admin"
+                          : "Cloud Synced"
+                        : isConfigured
+                        ? "Read-Only Preview"
+                        : "Local Demo Mode"}
+                    </div>
+                  </div>
+                </div>
+
+                {isConfigured ? (
+                  user ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        void signOut();
+                      }}
+                      title="Sign out"
+                      aria-label="Sign out"
+                      className="rounded p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                    >
+                      <LogOut className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/login?redirect=${encodeURIComponent(pathname || "/dashboard")}`}
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-[var(--accent-fg)]"
+                    >
+                      <LogIn className="h-3.5 w-3.5" />
+                      <span>Sign In</span>
+                    </Link>
+                  )
+                ) : null}
+              </div>
             </div>
           </nav>
         </div>
@@ -407,9 +458,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Content */}
         <main
           key={pathname}
-          className="animate-editorial-in w-full min-w-0 flex-1 px-[clamp(1rem,3vw,2.75rem)] py-6 lg:py-8"
+          className="animate-editorial-in w-full min-w-0 flex-1 overflow-x-hidden px-[clamp(1rem,3vw,2.75rem)] py-5 sm:py-6 lg:py-8"
         >
-          <div className="mx-auto w-full max-w-[1550px]">{children}</div>
+          <div className="mx-auto w-full max-w-[1550px]">
+            {isConfigured && !user ? (
+              <div className="mb-5 flex flex-col gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5 sm:items-center">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)] sm:mt-0" />
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                    <strong className="font-semibold text-[var(--text)]">Guest Mode:</strong>{" "}
+                    Curriculum is read-only. Sign in to mark problems Solved, save notes, and
+                    track your progress.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link
+                    href={`/login?redirect=${encodeURIComponent(pathname || "/dashboard")}`}
+                    className="btn-3d btn-3d-primary px-3 py-1.5 text-xs"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    href={`/register?redirect=${encodeURIComponent(pathname || "/dashboard")}`}
+                    className="btn-3d btn-3d-secondary px-3 py-1.5 text-xs"
+                  >
+                    Sign Up
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+            {children}
+          </div>
         </main>
       </div>
 

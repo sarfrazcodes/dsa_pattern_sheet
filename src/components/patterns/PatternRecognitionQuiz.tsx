@@ -38,7 +38,7 @@ export function PatternRecognitionQuiz({
   showFilters = false,
   embedded = false,
 }: PatternRecognitionQuizProps) {
-  const { snapshot, recordRecognitionAttempt } = useDsa();
+  const { snapshot, isGuest, openAuthPrompt, recordRecognitionAttempt } = useDsa();
 
   const [selectedTopicSlug, setSelectedTopicSlug] = useState<string>(
     topicSlug ?? initialTopicSlug
@@ -98,6 +98,10 @@ export function PatternRecognitionQuiz({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!current || !selectedPatternId) return;
+    if (isGuest) {
+      openAuthPrompt("submit pattern recognition answers and track accuracy");
+      return;
+    }
 
     const chosenOption = current.options.find((o) => o.patternId === selectedPatternId);
     const matched =

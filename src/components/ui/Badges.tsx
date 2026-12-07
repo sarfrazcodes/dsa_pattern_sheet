@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Lock } from "lucide-react";
 import type { Difficulty, Platform, ProgressStatus } from "@/domain/types";
 
 export function DifficultyBadge({
@@ -47,10 +48,14 @@ export function StatusSelect({
   value,
   onChange,
   ariaLabel = "Question completion status",
+  locked = false,
+  onLockedClick,
 }: {
   value: ProgressStatus;
   onChange: (next: ProgressStatus) => void;
   ariaLabel?: string;
+  locked?: boolean;
+  onLockedClick?: () => void;
 }) {
   const ringClass: Record<ProgressStatus, string> = {
     not_started: "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]",
@@ -61,6 +66,28 @@ export function StatusSelect({
     needs_revision:
       "border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] text-[var(--status-revision-fg)]",
   };
+
+  const labelMap: Record<ProgressStatus, string> = {
+    not_started: "Not Started",
+    attempted: "Attempted",
+    solved: "Solved",
+    needs_revision: "Needs Revision",
+  };
+
+  if (locked) {
+    return (
+      <button
+        type="button"
+        aria-label={`${ariaLabel} (sign in required)`}
+        title="Sign in to track problem status"
+        onClick={onLockedClick}
+        className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-medium opacity-85 transition-colors hover:border-[var(--accent)] hover:text-[var(--text)] ${ringClass[value]}`}
+      >
+        <Lock className="h-3 w-3 shrink-0" />
+        <span>{labelMap[value]}</span>
+      </button>
+    );
+  }
 
   return (
     <select

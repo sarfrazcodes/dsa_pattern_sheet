@@ -88,7 +88,7 @@ export function TopicsDirectoryClient() {
     <div className="space-y-12">
       {/* Search, Category Filter & Sort Toolbar */}
       <div className="surface-panel flex flex-wrap items-center gap-3 rounded-[10px] p-3.5">
-        <div className="relative min-w-[220px] flex-1">
+        <div className="relative w-full sm:min-w-[220px] sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--text-secondary)]" />
           <input
             type="search"
@@ -227,7 +227,7 @@ export function TopicsDirectoryClient() {
                       {advGroup.def.description}
                     </p>
                   </div>
-                  <div className="min-w-[180px] space-y-1.5">
+                  <div className="w-full space-y-1.5 sm:w-auto sm:min-w-[180px]">
                     <div className="flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
                       <span>{advGroup.topics.length} supporting topics</span>
                       <span className="text-[var(--text)]">

@@ -131,7 +131,7 @@ export function GraphFundamentalsSection() {
             ))}
           </svg>
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
             <div className="rounded bg-[var(--surface)] p-2.5">
               <div className="font-mono text-[var(--text-secondary)]">0-based (LeetCode)</div>
               <div className="mt-0.5 font-semibold text-[var(--text)]">Vertices 0 .. n − 1</div>
