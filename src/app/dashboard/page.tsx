@@ -7,14 +7,43 @@ import { useDsa } from "@/context/DsaContext";
 import {
   calculateGlobalProgress,
   calculateRecognitionStats,
-  calculateTopicPatternProgress,
   calculateTopicProgress,
 } from "@/domain/progress";
+import { calculateProfileOverview } from "@/domain/profileMetrics";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { LearningMapLazy } from "@/components/three/LearningMapLazy";
+import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 
 export default function DashboardPage() {
-  const { snapshot } = useDsa();
+  const { snapshot, loadState, loadError, retryLoad } = useDsa();
+  const overview = useMemo(() => calculateProfileOverview(snapshot), [snapshot]);
+
+  const weeklyActivity = useMemo(() => {
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    for (const prog of Object.values(snapshot.progressByQuestionId)) {
+      if (prog.status === "not_started") continue;
+      const d = new Date(prog.solvedAt ?? prog.updatedAt);
+      if (!Number.isNaN(d.getTime())) {
+        const dayIdx = (d.getDay() + 6) % 7;
+        counts[dayIdx] += 1;
+      }
+    }
+    const maxCount = Math.max(1, ...counts);
+    return days.map((label, idx) => ({
+      label,
+      count: counts[idx],
+      heightPct: Math.round((counts[idx] / maxCount) * 100),
+    }));
+  }, [snapshot.progressByQuestionId]);
+
+  if (loadState === "loading") {
+    return <DsaLoadingState label="Loading your DSA progress dashboard..." variant="cards" count={4} />;
+  }
+
+  if (loadState === "error") {
+    return <DsaErrorState message={loadError} onRetry={retryLoad} />;
+  }
 
   const globalStats = calculateGlobalProgress(
     snapshot.questions,
@@ -28,15 +57,7 @@ export default function DashboardPage() {
     snapshot.patterns
   );
 
-  const patternsPractised = snapshot.topicPatterns.filter((tp) => {
-    const s = calculateTopicPatternProgress(
-      tp.id,
-      snapshot.assignments,
-      snapshot.questions,
-      snapshot.progressByQuestionId
-    );
-    return s.solved + s.attempted + s.needsRevision > 0;
-  }).length;
+  const patternsPractised = overview.patternsPractised;
 
   const topicsExplored = snapshot.topics.filter((t) => {
     const s = calculateTopicProgress(
@@ -66,25 +87,6 @@ export default function DashboardPage() {
   const nextSuggested = snapshot.questions.find(
     (q) => (snapshot.progressByQuestionId[q.id]?.status ?? "not_started") === "not_started"
   );
-
-  const weeklyActivity = useMemo(() => {
-    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    const counts = [0, 0, 0, 0, 0, 0, 0];
-    for (const prog of Object.values(snapshot.progressByQuestionId)) {
-      if (prog.status === "not_started") continue;
-      const d = new Date(prog.solvedAt ?? prog.updatedAt);
-      if (!Number.isNaN(d.getTime())) {
-        const dayIdx = (d.getDay() + 6) % 7;
-        counts[dayIdx] += 1;
-      }
-    }
-    const maxCount = Math.max(1, ...counts);
-    return days.map((label, idx) => ({
-      label,
-      count: counts[idx],
-      heightPct: Math.round((counts[idx] / maxCount) * 100),
-    }));
-  }, [snapshot.progressByQuestionId]);
 
   const journeyTopics = snapshot.topics
     .filter((t) => snapshot.topicPatterns.some((tp) => tp.topicId === t.id))
@@ -123,6 +125,9 @@ export default function DashboardPage() {
           <Link href="/topics" className="btn-3d btn-3d-secondary px-4 py-2.5 text-sm">
             <span>Explore Topics</span>
             <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link href="/profile" className="btn-3d btn-3d-secondary px-4 py-2.5 text-sm">
+            <span>Profile ({overview.patternsMastered} mastered)</span>
           </Link>
         </div>
       </header>

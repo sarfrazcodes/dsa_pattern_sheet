@@ -4,18 +4,33 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
+import { buildNineMainCurriculumGroups } from "@/domain/curriculumHierarchy";
 import { calculateTopicProgress } from "@/domain/progress";
 import type { TopicCategory } from "@/domain/types";
 import { ProgressBar } from "@/components/ui/Badges";
+import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 import { TopicIllustration } from "./TopicIllustration";
 
 type SortMode = "order" | "patterns" | "questions" | "name";
 
 export function TopicsDirectoryClient() {
-  const { snapshot } = useDsa();
+  const { snapshot, loadState, loadError, retryLoad } = useDsa();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<"all" | TopicCategory>("all");
   const [sortBy, setSortBy] = useState<SortMode>("order");
+
+  const nineGroups = useMemo(
+    () =>
+      buildNineMainCurriculumGroups({
+        topics: snapshot.topics,
+        patterns: snapshot.patterns,
+        topicPatterns: snapshot.topicPatterns,
+        assignments: snapshot.assignments,
+        questions: snapshot.questions,
+        progressByQuestionId: snapshot.progressByQuestionId,
+      }),
+    [snapshot]
+  );
 
   const enrichedTopics = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -37,6 +52,7 @@ export function TopicsDirectoryClient() {
         );
         const topicPatternNames = snapshot.topicPatterns
           .filter((tp) => tp.topicId === topic.id)
+          .sort((a, b) => a.displayOrder - b.displayOrder)
           .map((tp) => snapshot.patterns.find((p) => p.id === tp.patternId)?.name)
           .filter((n): n is string => Boolean(n));
         return {
@@ -53,6 +69,17 @@ export function TopicsDirectoryClient() {
         return a.topic.displayOrder - b.topic.displayOrder;
       });
   }, [snapshot, search, categoryFilter, sortBy]);
+
+  if (loadState === "loading") {
+    return <DsaLoadingState label="Preparing pattern library..." variant="cards" count={9} />;
+  }
+
+  if (loadState === "error") {
+    return <DsaErrorState message={loadError} onRetry={retryLoad} />;
+  }
+
+  const showNineMainAreas =
+    categoryFilter === "all" && sortBy === "order" && search.trim() === "";
 
   const dsList = enrichedTopics.filter((item) => item.topic.category === "data_structure");
   const algoList = enrichedTopics.filter((item) => item.topic.category === "algorithm");
@@ -84,11 +111,10 @@ export function TopicsDirectoryClient() {
               key={tab.id}
               type="button"
               onClick={() => setCategoryFilter(tab.id)}
-              className={`rounded-[6px] px-3 py-1.5 font-medium transition-colors ${
-                categoryFilter === tab.id
-                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text)]"
-              }`}
+              className={`rounded-[6px] px-3 py-1.5 font-medium transition-colors ${categoryFilter === tab.id
+                ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text)]"
+                }`}
             >
               {tab.label}
             </button>
@@ -108,145 +134,284 @@ export function TopicsDirectoryClient() {
         </select>
       </div>
 
-      {enrichedTopics.length === 0 ? (
-        <div className="surface-panel rounded-[10px] border-dashed p-10 text-center text-sm text-[var(--text-secondary)]">
-          No topics match &ldquo;{search}&rdquo;.
-        </div>
-      ) : null}
-
-      {/* A. Data Structures */}
-      {dsList.length > 0 ? (
-        <section className="space-y-5">
+      {showNineMainAreas ? (
+        <section className="space-y-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="text-2xl text-[var(--text)]">Data Structures</h2>
+              <h2 className="text-2xl text-[var(--text)]">Nine-Area Core Curriculum</h2>
               <p className="text-sm text-[var(--text-secondary)]">
-                Foundational memory structures and their associated problem-solving patterns.
+                Structured progression across 8 core data structures &amp; paradigms plus supporting
+                algorithms and advanced structures.
               </p>
             </div>
             <span className="font-mono text-xs text-[var(--text-secondary)]">
-              {dsList.length} domains
+              9 main learning areas
             </span>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {dsList.map(({ topic, stats, patternCount, topicPatternNames }) => (
-              <Link
-                key={topic.id}
-                href={`/topics/${topic.slug}`}
-                className="card-interactive group flex flex-col justify-between rounded-[10px] p-6"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <TopicIllustration slug={topic.slug} category={topic.category} />
-                    <span className="font-mono text-xs text-[var(--text-secondary)]">
-                      {patternCount} {patternCount === 1 ? "pattern" : "patterns"}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between gap-2">
-                    <h3 className="text-xl text-[var(--text)] group-hover:text-[var(--accent)]">
-                      {topic.name}
-                    </h3>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
-                  </div>
-
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {topic.summary}
-                  </p>
-
-                  {topicPatternNames.length > 0 ? (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {topicPatternNames.map((name) => (
-                        <span
-                          key={name}
-                          className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]"
-                        >
-                          {name}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className="mt-5 space-y-2 border-t border-[var(--border)] pt-3.5">
-                  <div className="flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
-                    <span>{stats.total} questions</span>
-                    <span className="text-[var(--text)]">
-                      {stats.solved}/{stats.total} solved
-                    </span>
-                  </div>
-                  <ProgressBar percent={stats.completionPercent} />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {/* B. Algorithms */}
-      {algoList.length > 0 ? (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-2xl text-[var(--text)]">
-                Algorithms &amp; Problem-Solving Paradigms
-              </h2>
-              <p className="text-sm text-[var(--text-secondary)]">
-                Decision frameworks for searching, optimization, recursion, and state transitions.
-              </p>
-            </div>
-            <span className="font-mono text-xs text-[var(--text-secondary)]">
-              {algoList.length} domains
-            </span>
-          </div>
-
-          <div className="surface-panel divide-y divide-[var(--border)] rounded-[10px]">
-            {algoList.map(({ topic, stats, patternCount, topicPatternNames }) => (
-              <Link
-                key={topic.id}
-                href={`/topics/${topic.slug}`}
-                className="group flex flex-col justify-between gap-4 px-6 py-4.5 transition-colors hover:bg-[var(--surface-2)]/60 lg:flex-row lg:items-center"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-4">
-                  <div className="hidden sm:block">
-                    <TopicIllustration slug={topic.slug} category={topic.category} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-lg text-[var(--text)] group-hover:text-[var(--accent)]">
-                        {topic.name}
-                      </h3>
-                      <span className="rounded bg-[var(--accent-secondary-soft)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent-secondary)]">
-                        {patternCount} {patternCount === 1 ? "pattern" : "patterns"}
+            {nineGroups
+              .filter((g) => g.def.isCoreTopic)
+              .map((group) => (
+                <div
+                  key={group.def.slug}
+                  className="card-interactive flex flex-col justify-between rounded-[10px] p-6"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <TopicIllustration
+                        slug={group.def.primaryTopicSlug ?? group.def.slug}
+                        category={group.topics[0]?.category ?? "data_structure"}
+                      />
+                      <span className="font-mono text-xs text-[var(--text-secondary)]">
+                        {group.def.numberLabel} · {group.orderedPatterns.length}{" "}
+                        {group.orderedPatterns.length === 1 ? "pattern" : "patterns"}
                       </span>
-                      {topicPatternNames.map((name) => (
-                        <span
-                          key={name}
-                          className="rounded bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
-                        >
-                          {name}
-                        </span>
-                      ))}
                     </div>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">{topic.summary}</p>
+
+                    <Link
+                      href={`/topics/${group.def.primaryTopicSlug}`}
+                      className="group mt-4 flex items-center justify-between gap-2"
+                    >
+                      <h3 className="text-xl text-[var(--text)] group-hover:text-[var(--accent)]">
+                        {group.def.numberLabel}. {group.def.name}
+                      </h3>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
+                    </Link>
+
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {group.def.description}
+                    </p>
+
+                    {group.orderedPatterns.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {group.orderedPatterns.map(({ topicSlug, topicPattern, pattern }) => (
+                          <Link
+                            key={topicPattern.id}
+                            href={`/patterns/${topicSlug}/${topicPattern.slug}`}
+                            className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] transition-opacity hover:opacity-80"
+                          >
+                            {pattern?.name ?? topicPattern.slug}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-5 space-y-2 border-t border-[var(--border)] pt-3.5">
+                    <div className="flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
+                      <span>{group.stats.total} questions</span>
+                      <span className="text-[var(--text)]">
+                        {group.stats.solved}/{group.stats.total} solved
+                      </span>
+                    </div>
+                    <ProgressBar percent={group.stats.completionPercent} />
+                  </div>
+                </div>
+              ))}
+          </div>
+
+          {nineGroups
+            .filter((g) => !g.def.isCoreTopic)
+            .map((advGroup) => (
+              <div key={advGroup.def.slug} className="surface-panel rounded-[10px] p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
+                  <div>
+                    <div className="font-mono text-xs text-[var(--accent)]">
+                      {advGroup.def.numberLabel} · Supporting Topics &amp; Specialized Structures
+                    </div>
+                    <h3 className="mt-1 text-2xl text-[var(--text)]">
+                      {advGroup.def.numberLabel}. {advGroup.def.name}
+                    </h3>
+                    <p className="mt-1 max-w-3xl text-sm text-[var(--text-secondary)]">
+                      {advGroup.def.description}
+                    </p>
+                  </div>
+                  <div className="min-w-[180px] space-y-1.5">
+                    <div className="flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
+                      <span>{advGroup.topics.length} supporting topics</span>
+                      <span className="text-[var(--text)]">
+                        {advGroup.stats.solved}/{advGroup.stats.total} solved
+                      </span>
+                    </div>
+                    <ProgressBar percent={advGroup.stats.completionPercent} />
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-5 lg:w-64">
-                  <div className="flex-1">
-                    <ProgressBar
-                      percent={stats.completionPercent}
-                      label={`${stats.solved}/${stats.total} solved`}
-                    />
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {advGroup.topics.map((topic) => {
+                    const stats = calculateTopicProgress(
+                      topic.id,
+                      snapshot.topicPatterns,
+                      snapshot.assignments,
+                      snapshot.questions,
+                      snapshot.progressByQuestionId
+                    );
+                    return (
+                      <Link
+                        key={topic.id}
+                        href={`/topics/${topic.slug}`}
+                        className="group flex items-center justify-between gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)]/50 px-4 py-3 transition-colors hover:border-[var(--accent)]"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium text-[var(--text)] group-hover:text-[var(--accent)]">
+                            {topic.name}
+                          </div>
+                          <div className="mt-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                            {stats.solved}/{stats.total} solved
+                          </div>
+                        </div>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)] group-hover:text-[var(--accent)]" />
+                      </Link>
+                    );
+                  })}
                 </div>
-              </Link>
+              </div>
             ))}
-          </div>
         </section>
-      ) : null}
+      ) : (
+        <>
+          {enrichedTopics.length === 0 ? (
+            <div className="surface-panel rounded-[10px] border-dashed p-10 text-center text-sm text-[var(--text-secondary)]">
+              No topics match &ldquo;{search}&rdquo;.
+            </div>
+          ) : null}
+
+          {/* A. Data Structures */}
+          {dsList.length > 0 ? (
+            <section className="space-y-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3">
+                <div>
+                  <h2 className="text-2xl text-[var(--text)]">Data Structures</h2>
+                  <p className="text-sm text-[var(--text-secondary)]">
+                    Foundational memory structures and their associated problem-solving patterns.
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-[var(--text-secondary)]">
+                  {dsList.length} domains
+                </span>
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {dsList.map(({ topic, stats, patternCount, topicPatternNames }) => (
+                  <Link
+                    key={topic.id}
+                    href={`/topics/${topic.slug}`}
+                    className="card-interactive group flex flex-col justify-between rounded-[10px] p-6"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <TopicIllustration slug={topic.slug} category={topic.category} />
+                        <span className="font-mono text-xs text-[var(--text-secondary)]">
+                          {patternCount} {patternCount === 1 ? "pattern" : "patterns"}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-2">
+                        <h3 className="text-xl text-[var(--text)] group-hover:text-[var(--accent)]">
+                          {topic.name}
+                        </h3>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
+                      </div>
+
+                      <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                        {topic.summary}
+                      </p>
+
+                      {topicPatternNames.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {topicPatternNames.map((name) => (
+                            <span
+                              key={name}
+                              className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]"
+                            >
+                              {name}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="mt-5 space-y-2 border-t border-[var(--border)] pt-3.5">
+                      <div className="flex items-center justify-between font-mono text-xs text-[var(--text-secondary)]">
+                        <span>{stats.total} questions</span>
+                        <span className="text-[var(--text)]">
+                          {stats.solved}/{stats.total} solved
+                        </span>
+                      </div>
+                      <ProgressBar percent={stats.completionPercent} />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {/* B. Algorithms */}
+          {algoList.length > 0 ? (
+            <section className="space-y-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3">
+                <div>
+                  <h2 className="text-2xl text-[var(--text)]">
+                    Algorithms &amp; Problem-Solving Paradigms
+                  </h2>
+                  <p className="text-sm text-[var(--text-secondary)]">
+                    Decision frameworks for searching, optimization, recursion, and state transitions.
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-[var(--text-secondary)]">
+                  {algoList.length} domains
+                </span>
+              </div>
+
+              <div className="surface-panel divide-y divide-[var(--border)] rounded-[10px]">
+                {algoList.map(({ topic, stats, patternCount, topicPatternNames }) => (
+                  <Link
+                    key={topic.id}
+                    href={`/topics/${topic.slug}`}
+                    className="group flex flex-col justify-between gap-4 px-6 py-4.5 transition-colors hover:bg-[var(--surface-2)]/60 lg:flex-row lg:items-center"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-4">
+                      <div className="hidden sm:block">
+                        <TopicIllustration slug={topic.slug} category={topic.category} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="text-lg text-[var(--text)] group-hover:text-[var(--accent)]">
+                            {topic.name}
+                          </h3>
+                          <span className="rounded bg-[var(--accent-secondary-soft)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent-secondary)]">
+                            {patternCount} {patternCount === 1 ? "pattern" : "patterns"}
+                          </span>
+                          {topicPatternNames.map((name) => (
+                            <span
+                              key={name}
+                              className="rounded bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                            >
+                              {name}
+                            </span>
+                          ))}
+                        </div>
+                        <p className="mt-1 text-sm text-[var(--text-secondary)]">{topic.summary}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-5 lg:w-64">
+                      <div className="flex-1">
+                        <ProgressBar
+                          percent={stats.completionPercent}
+                          label={`${stats.solved}/${stats.total} solved`}
+                        />
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }

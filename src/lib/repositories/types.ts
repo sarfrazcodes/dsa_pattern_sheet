@@ -3,12 +3,14 @@ import type {
   ExternalPlatformProfile,
   NewQuestionInput,
   Pattern,
+  PatternRecognitionQuestion,
   ProgressStatus,
   Question,
   QuestionPatternAssignment,
   RecognitionAttempt,
   Topic,
   TopicPattern,
+  UserPatternMastery,
   UserQuestionProgress,
 } from "@/domain/types";
 
@@ -18,7 +20,9 @@ export interface DsaSnapshot {
   topicPatterns: TopicPattern[];
   questions: Question[];
   assignments: QuestionPatternAssignment[];
+  patternRecognitionQuestions: PatternRecognitionQuestion[];
   progressByQuestionId: Record<string, UserQuestionProgress>;
+  patternMasteryByTopicPatternId: Record<string, UserPatternMastery>;
   recognitionAttempts: RecognitionAttempt[];
   externalProfiles: ExternalPlatformProfile[];
   curationTargets: CurationTargets;
@@ -46,5 +50,7 @@ export interface DsaRepository {
   }): { snapshot: DsaSnapshot; attempt: RecognitionAttempt };
   saveExternalProfile(profile: ExternalPlatformProfile): DsaSnapshot;
   updateCurationTargets(targets: CurationTargets): DsaSnapshot;
+  confirmPatternMastery(topicPatternId: string): DsaSnapshot;
+  revokePatternMastery(topicPatternId: string): DsaSnapshot;
   resetDemoState(): DsaSnapshot;
 }

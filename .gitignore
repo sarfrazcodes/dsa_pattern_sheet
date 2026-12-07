@@ -1,5 +1,6 @@
 node_modules/
 .next/
+.next-dev/
 out/
 .env
 .env.local
@@ -7,3 +8,20 @@ out/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+
+# Database, migrations, seeds & local DB files
+supabase/
+.supabase/
+*.db
+*.sqlite
+*.sqlite3
+
+# Curriculum & audit documentation
+docs/
+
+# Logs, OS & deployment artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vercel/

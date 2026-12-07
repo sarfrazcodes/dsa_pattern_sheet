@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, Line, OrbitControls } from "@react-three/drei";
+import { Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { ResolvedTheme } from "@/context/ThemeContext";
 import {
@@ -10,6 +10,121 @@ import {
   LEARNING_MAP_NODES,
   type LearningMapNode,
 } from "./learningMapData";
+
+function NodeLabelSprite({
+  label,
+  position,
+  isSelected,
+  hovered,
+  isDark,
+}: {
+  label: string;
+  position: [number, number, number];
+  isSelected: boolean;
+  hovered: boolean;
+  isDark: boolean;
+}) {
+  const { texture, aspect } = useMemo(() => {
+    if (typeof document === "undefined") {
+      return { texture: null as THREE.CanvasTexture | null, aspect: 3 };
+    }
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return { texture: null as THREE.CanvasTexture | null, aspect: 3 };
+    }
+
+    const dpr = 2;
+    const font = '600 22px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font = font;
+    const textWidth = ctx.measureText(label).width;
+    const padX = 18;
+    const width = Math.ceil(textWidth + padX * 2);
+    const height = 40;
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.scale(dpr, dpr);
+
+    const bg = isSelected
+      ? isDark
+        ? "#EAF0E9"
+        : "#24352C"
+      : hovered
+      ? isDark
+        ? "#27352E"
+        : "#FFFFFF"
+      : isDark
+      ? "rgba(26, 37, 32, 0.92)"
+      : "rgba(255, 255, 255, 0.94)";
+
+    const fg = isSelected
+      ? isDark
+        ? "#121B18"
+        : "#F4F5F0"
+      : isDark
+      ? "#EAF0E9"
+      : "#24352C";
+
+    const border = isSelected
+      ? "transparent"
+      : hovered
+      ? isDark
+        ? "rgba(126, 168, 139, 0.7)"
+        : "#315C4A"
+      : isDark
+      ? "#35453B"
+      : "#D9E0D7";
+
+    const r = 8;
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.lineTo(width - r, 0);
+    ctx.quadraticCurveTo(width, 0, width, r);
+    ctx.lineTo(width, height - r);
+    ctx.quadraticCurveTo(width, height, width - r, height);
+    ctx.lineTo(r, height);
+    ctx.quadraticCurveTo(0, height, 0, height - r);
+    ctx.lineTo(0, r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.closePath();
+
+    ctx.fillStyle = bg;
+    ctx.fill();
+    if (border !== "transparent") {
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.font = font;
+    ctx.fillStyle = fg;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, width / 2, height / 2 + 1);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return { texture: tex, aspect: width / height };
+  }, [label, isSelected, hovered, isDark]);
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose();
+    };
+  }, [texture]);
+
+  if (!texture) return null;
+
+  const spriteHeight = 0.28;
+  return (
+    <sprite position={position} scale={[spriteHeight * aspect, spriteHeight, 1]}>
+      <spriteMaterial map={texture} transparent depthTest={false} />
+    </sprite>
+  );
+}
 
 function SceneThemeSync({ bg }: { bg: string }) {
   const { scene } = useThree();
@@ -115,30 +230,13 @@ function NetworkNode({
       ) : null}
 
       {showLabel ? (
-        <Html
-          position={[0, radius + 0.19, 0]}
-          center
-          distanceFactor={9.5}
-          style={{ pointerEvents: "none" }}
-        >
-          <div
-            className={`whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[10px] font-medium tracking-tight transition-opacity ${
-              isSelected
-                ? isDark
-                  ? "bg-[#EAF0E9] text-[#121B18] shadow-sm"
-                  : "bg-[#24352C] text-[#F4F5F0] shadow-sm"
-                : hovered
-                ? isDark
-                  ? "bg-[#27352E] text-[#EAF0E9] border border-[#7EA88B]/60"
-                  : "bg-[#FFFFFF] text-[#24352C] border border-[#315C4A]"
-                : isDark
-                ? "bg-[#1A2520]/90 text-[#EAF0E9] border border-[#35453B]"
-                : "bg-[#FFFFFF]/92 text-[#24352C] border border-[#D9E0D7] shadow-xs"
-            }`}
-          >
-            {node.label}
-          </div>
-        </Html>
+        <NodeLabelSprite
+          label={node.label}
+          position={[0, radius + 0.24, 0]}
+          isSelected={isSelected}
+          hovered={hovered}
+          isDark={isDark}
+        />
       ) : null}
     </group>
   );

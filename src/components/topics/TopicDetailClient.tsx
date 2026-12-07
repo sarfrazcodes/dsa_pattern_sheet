@@ -2,20 +2,35 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight, BookOpen, Compass } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import {
   calculateTopicPatternProgress,
   calculateTopicProgress,
 } from "@/domain/progress";
 import { ProgressBar } from "@/components/ui/Badges";
+import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 import { QuestionTable } from "@/components/questions/QuestionTable";
+import { PatternRecognitionQuiz } from "@/components/patterns/PatternRecognitionQuiz";
+import { GraphFundamentalsSection } from "@/components/topics/GraphFundamentalsSection";
+import { DpFundamentalsSection } from "@/components/topics/DpFundamentalsSection";
 
 export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; topicSlug: string }) {
-  const { snapshot } = useDsa();
+  const { snapshot, loadState, loadError, retryLoad } = useDsa();
+
+  if (loadState === "loading") {
+    return <DsaLoadingState label={`Loading ${topicSlug} patterns and questions...`} variant="cards" />;
+  }
+
+  if (loadState === "error") {
+    return <DsaErrorState message={loadError} onRetry={retryLoad} />;
+  }
+
+  const resolvedTopicId =
+    snapshot.topics.find((t) => t.slug === topicSlug)?.id ?? topicId;
 
   const topicStats = calculateTopicProgress(
-    topicId,
+    resolvedTopicId,
     snapshot.topicPatterns,
     snapshot.assignments,
     snapshot.questions,
@@ -23,7 +38,7 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
   );
 
   const topicPatterns = snapshot.topicPatterns
-    .filter((tp) => tp.topicId === topicId)
+    .filter((tp) => tp.topicId === resolvedTopicId)
     .sort((a, b) => a.displayOrder - b.displayOrder);
 
   const tpIds = new Set(topicPatterns.map((tp) => tp.id));
@@ -33,6 +48,9 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
       .map((a) => a.questionId)
   );
   const topicQuestions = snapshot.questions.filter((q) => distinctQuestionIds.has(q.id));
+  const hasRecognitionChallenges = snapshot.patternRecognitionQuestions.some(
+    (q) => q.topicSlug === topicSlug
+  );
 
   return (
     <div className="space-y-10">
@@ -59,6 +77,9 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
           <ProgressBar percent={topicStats.completionPercent} label="Topic Mastery" />
         </div>
       </div>
+
+      {topicSlug === "graphs" ? <GraphFundamentalsSection /> : null}
+      {topicSlug === "dynamic-programming" ? <DpFundamentalsSection /> : null}
 
       <section className="space-y-4">
         <div className="flex items-baseline justify-between">
@@ -140,16 +161,21 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
                     </div>
                   </div>
 
-                  <div className="mt-5 space-y-2 border-t border-[var(--border)] pt-4">
+                  <div className="mt-5 space-y-3 border-t border-[var(--border)] pt-4">
                     <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                       <span>
-                        {tpStats.solved}/{tpStats.total} solved
+                        Total: {tpStats.total} · Solved: {tpStats.solved} / {tpStats.total} (
+                        {tpStats.completionPercent}%)
                       </span>
                       <span className="font-mono">
-                        Target: {tp.targetLeetcodeCount} LC · {tp.targetCodeforcesCount} CF
+                        {tp.targetLeetcodeCount} LC · {tp.targetCodeforcesCount} CF
                       </span>
                     </div>
                     <ProgressBar percent={tpStats.completionPercent} />
+                    <div className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-[var(--accent)]">
+                      <span>Learn Pattern</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </div>
                   </div>
                 </Link>
               );
@@ -157,6 +183,34 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
           </div>
         )}
       </section>
+
+      {hasRecognitionChallenges ? (
+        <section id="pattern-recognition" className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-secondary)]">
+                <Compass className="h-3.5 w-3.5" />
+                <span>Skill Check · Medium &amp; Hard</span>
+              </div>
+              <h2 className="text-2xl text-[var(--text)]">
+                Pattern Recognition Drill
+              </h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                Read the blind problem statement and identify which pattern it comes from before
+                opening the problem.
+              </p>
+            </div>
+            <Link
+              href={`/pattern-recognition?topic=${topicSlug}`}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
+            >
+              <span>Open Full Recognition Lab</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <PatternRecognitionQuiz topicSlug={topicSlug} embedded />
+        </section>
+      ) : null}
 
       {topicQuestions.length > 0 ? (
         <section className="space-y-4">

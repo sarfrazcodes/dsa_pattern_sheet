@@ -289,11 +289,10 @@ export function QuestionTable({
                               {patternLabels.map((p) => (
                                 <span
                                   key={p.id}
-                                  className={`rounded-[4px] px-2 py-0.5 text-[11px] ${
-                                    p.isPrimary
-                                      ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                                      : "bg-[var(--surface-2)] text-[var(--text-secondary)]"
-                                  }`}
+                                  className={`rounded-[4px] px-2 py-0.5 text-[11px] ${p.isPrimary
+                                    ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
+                                    : "bg-[var(--surface-2)] text-[var(--text-secondary)]"
+                                    }`}
                                 >
                                   {p.label}
                                 </span>

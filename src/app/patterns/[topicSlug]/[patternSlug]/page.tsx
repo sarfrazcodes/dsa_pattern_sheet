@@ -4,9 +4,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowDown, CheckCircle2, Clock, Code2, Cpu } from "lucide-react";
 import { SEED_PATTERNS, SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
+import { EXTENDED_PATTERN_GUIDES } from "@/lib/curriculum/queuePatternGuides";
+import { LINKED_LIST_PATTERN_GUIDES } from "@/lib/curriculum/linkedListPatternGuides";
+import { STRING_PATTERN_GUIDES } from "@/lib/curriculum/stringPatternGuides";
+import { TREE_PATTERN_GUIDES } from "@/lib/curriculum/treePatternGuides";
+import { GRAPH_PATTERN_GUIDES } from "@/lib/curriculum/graphPatternGuides";
+import { DP_PATTERN_GUIDES } from "@/lib/curriculum/dpPatternGuides";
+import { ALGO_ADVANCED_GUIDES } from "@/lib/curriculum/algoAdvancedGuides";
+import { SHORTEST_PATH_COMPARISON } from "@/lib/curriculum/graphFundamentals";
+import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
 import { TopicPatternClient } from "@/components/patterns/TopicPatternClient";
 import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
+import { LinkedListVisualizer } from "@/components/patterns/LinkedListVisualizer";
+import { StringVisualizer } from "@/components/patterns/StringVisualizer";
+import { TreeVisualizer } from "@/components/patterns/TreeVisualizer";
+import { GraphVisualizer } from "@/components/patterns/GraphVisualizer";
+import { DpVisualizer } from "@/components/patterns/DpVisualizer";
+import { AlgoAdvancedVisualizer } from "@/components/patterns/AlgoAdvancedVisualizer";
 import { JsonLd } from "@/components/seo/JsonLd";
+
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   return SEED_TOPIC_PATTERNS.map((tp) => {
@@ -24,11 +41,12 @@ export async function generateMetadata({
   params: Promise<{ topicSlug: string; patternSlug: string }>;
 }): Promise<Metadata> {
   const { topicSlug, patternSlug } = await params;
-  const topic = SEED_TOPICS.find((t) => t.slug === topicSlug);
+  const { topics, patterns, topicPatterns } = await loadPublicCurriculum();
+  const topic = topics.find((t) => t.slug === topicSlug);
   const tp = topic
-    ? SEED_TOPIC_PATTERNS.find((item) => item.topicId === topic.id && item.slug === patternSlug)
+    ? topicPatterns.find((item) => item.topicId === topic.id && item.slug === patternSlug)
     : undefined;
-  const pattern = tp ? SEED_PATTERNS.find((p) => p.id === tp.patternId) : undefined;
+  const pattern = tp ? patterns.find((p) => p.id === tp.patternId) : undefined;
 
   if (!topic || !tp || !pattern) return { title: "Pattern Not Found" };
 
@@ -45,21 +63,31 @@ export default async function TopicPatternPage({
   params: Promise<{ topicSlug: string; patternSlug: string }>;
 }) {
   const { topicSlug, patternSlug } = await params;
-  const topic = SEED_TOPICS.find((t) => t.slug === topicSlug);
+  const { topics, patterns, topicPatterns } = await loadPublicCurriculum();
+  const topic = topics.find((t) => t.slug === topicSlug);
   const tp = topic
-    ? SEED_TOPIC_PATTERNS.find((item) => item.topicId === topic.id && item.slug === patternSlug)
+    ? topicPatterns.find((item) => item.topicId === topic.id && item.slug === patternSlug)
     : undefined;
-  const pattern = tp ? SEED_PATTERNS.find((p) => p.id === tp.patternId) : undefined;
+  const pattern = tp ? patterns.find((p) => p.id === tp.patternId) : undefined;
 
   if (!topic || !tp || !pattern) notFound();
 
-  const relatedTopicPatterns = SEED_TOPIC_PATTERNS.filter((item) =>
-    tp.relatedPatternIds.includes(item.patternId)
-  ).slice(0, 4);
+  const relatedTopicPatterns = topicPatterns
+    .filter((item) => tp.relatedPatternIds.includes(item.patternId) && item.id !== tp.id)
+    .slice(0, 4);
 
-  const otherTopicsWithSamePattern = SEED_TOPIC_PATTERNS.filter(
+  const otherTopicsWithSamePattern = topicPatterns.filter(
     (item) => item.patternId === tp.patternId && item.topicId !== tp.topicId
   );
+
+  const extendedGuide =
+    EXTENDED_PATTERN_GUIDES[tp.slug] ??
+    LINKED_LIST_PATTERN_GUIDES[tp.slug] ??
+    STRING_PATTERN_GUIDES[tp.slug] ??
+    TREE_PATTERN_GUIDES[tp.slug] ??
+    GRAPH_PATTERN_GUIDES[tp.slug] ??
+    DP_PATTERN_GUIDES[tp.slug] ??
+    ALGO_ADVANCED_GUIDES[tp.slug];
 
   return (
     <article className="space-y-12 pb-16">
@@ -129,7 +157,7 @@ export default async function TopicPatternPage({
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
             <span>Also applied in:</span>
             {otherTopicsWithSamePattern.map((other) => {
-              const otherTopic = SEED_TOPICS.find((t) => t.id === other.topicId);
+              const otherTopic = topics.find((t) => t.id === other.topicId);
               if (!otherTopic) return null;
               return (
                 <Link
@@ -190,7 +218,47 @@ export default async function TopicPatternPage({
         </section>
       </div>
 
-      <PatternVisualizer patternId={tp.patternId} />
+      {topic.slug === "linked-lists" ? (
+        <LinkedListVisualizer patternSlug={tp.slug} />
+      ) : topic.slug === "strings" ? (
+        <StringVisualizer patternSlug={tp.slug} />
+      ) : topic.slug === "trees" ? (
+        <TreeVisualizer patternSlug={tp.slug} />
+      ) : topic.slug === "graphs" ? (
+        <GraphVisualizer patternSlug={tp.slug} />
+      ) : topic.slug === "dynamic-programming" ? (
+        <DpVisualizer patternSlug={tp.slug} />
+      ) : ALGO_ADVANCED_GUIDES[tp.slug] ? (
+        <AlgoAdvancedVisualizer patternSlug={tp.slug} />
+      ) : (
+        <PatternVisualizer patternId={tp.patternId} />
+      )}
+
+      {tp.slug === "graph-weighted-shortest-paths" ? (
+        <section className="surface-panel rounded-[10px] p-7">
+          <h2 className="text-2xl text-[var(--text)]">Shortest-Path Algorithm Selection Table</h2>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[var(--border)] text-xs uppercase text-[var(--text-secondary)]">
+                  <th className="py-2.5 pr-4">Algorithm</th>
+                  <th className="py-2.5 pr-4">Appropriate Use</th>
+                  <th className="py-2.5">Complexity</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {SHORTEST_PATH_COMPARISON.map((row) => (
+                  <tr key={row.algorithm}>
+                    <td className="py-2.5 pr-4 font-semibold text-[var(--text)]">{row.algorithm}</td>
+                    <td className="py-2.5 pr-4 text-[var(--text-secondary)]">{row.useCase}</td>
+                    <td className="py-2.5 font-mono text-xs text-[var(--accent)]">{row.complexity}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       <div className="grid gap-8 lg:grid-cols-12">
         <section className="surface-panel rounded-[10px] p-7 lg:col-span-6">
@@ -253,8 +321,8 @@ export default async function TopicPatternPage({
           <h2 className="text-2xl text-[var(--text)]">Related Patterns</h2>
           <div className="mt-4 flex flex-wrap gap-2.5">
             {relatedTopicPatterns.map((rel) => {
-              const relTopic = SEED_TOPICS.find((t) => t.id === rel.topicId);
-              const relPattern = SEED_PATTERNS.find((p) => p.id === rel.patternId);
+              const relTopic = topics.find((t) => t.id === rel.topicId);
+              const relPattern = patterns.find((p) => p.id === rel.patternId);
               if (!relTopic || !relPattern) return null;
               return (
                 <Link
@@ -270,8 +338,103 @@ export default async function TopicPatternPage({
         </section>
       </div>
 
+      {extendedGuide ? (
+        <div className="space-y-8">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <section className="surface-panel rounded-[10px] p-7 lg:col-span-6">
+              <h2 className="text-2xl text-[var(--text)]">Mental Model &amp; Correctness</h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-[var(--text)]/90">
+                {extendedGuide.mentalModel}
+              </p>
+              <h3 className="mt-5 font-mono text-xs font-semibold text-[var(--accent)]">
+                Why It Is Correct
+              </h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+                {extendedGuide.correctnessReasoning}
+              </p>
+            </section>
+
+            <section className="surface-panel rounded-[10px] p-7 lg:col-span-6">
+              <h2 className="text-2xl text-[var(--text)]">When Not to Use &amp; Edge Cases</h2>
+              <ul className="mt-3 space-y-2 text-[14px] text-[var(--text-secondary)]">
+                {extendedGuide.whenNotToUse.map((item) => (
+                  <li key={item}>• {item}</li>
+                ))}
+              </ul>
+              <h3 className="mt-5 font-mono text-xs font-semibold text-[var(--accent-secondary)]">
+                Critical Edge Cases
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-[14px] text-[var(--text-secondary)]">
+                {extendedGuide.edgeCases.map((ec) => (
+                  <li key={ec}>• {ec}</li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          <div className="grid gap-8 lg:grid-cols-12">
+            <section className="surface-panel rounded-[10px] p-7 lg:col-span-6">
+              <h2 className="text-2xl text-[var(--text)]">Key Variations &amp; Required C++ STL</h2>
+              <div className="mt-4 space-y-3">
+                {extendedGuide.variations.map((v) => (
+                  <div
+                    key={v.name}
+                    className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)]/50 p-3.5"
+                  >
+                    <div className="text-sm font-semibold text-[var(--text)]">{v.name}</div>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {v.summary}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <h3 className="mt-5 font-mono text-xs font-semibold text-[var(--accent)]">
+                Required C++ STL
+              </h3>
+              <ul className="mt-2 space-y-1.5 font-mono text-xs text-[var(--text)]">
+                {extendedGuide.requiredStl.map((stl) => (
+                  <li key={stl}>• {stl}</li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="surface-panel rounded-[10px] p-7 lg:col-span-6">
+              <h2 className="text-2xl text-[var(--text)]">
+                Interview Applications &amp; Practice Roadmap
+              </h2>
+              <ul className="mt-3 space-y-1.5 text-[14px] text-[var(--text-secondary)]">
+                {extendedGuide.interviewApplications.map((app) => (
+                  <li key={app}>• {app}</li>
+                ))}
+              </ul>
+              <h3 className="mt-5 font-mono text-xs font-semibold text-[var(--accent)]">
+                Pattern Combinations &amp; Advanced Variants
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-[14px] text-[var(--text-secondary)]">
+                {extendedGuide.patternCombinations.map((combo) => (
+                  <li key={combo}>• {combo}</li>
+                ))}
+                {extendedGuide.advancedVariations.map((adv) => (
+                  <li key={adv}>• {adv}</li>
+                ))}
+              </ul>
+              <h3 className="mt-5 font-mono text-xs font-semibold text-[var(--accent-secondary)]">
+                Practice Roadmap
+              </h3>
+              <ol className="mt-2 space-y-1.5 text-[14px] text-[var(--text)]/90">
+                {extendedGuide.practiceRoadmap.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </section>
+          </div>
+        </div>
+      ) : null}
+
       <TopicPatternClient
         topicPatternId={tp.id}
+        topicSlug={topic.slug}
+        patternSlug={tp.slug}
         patternName={pattern.name}
         topicName={topic.name}
       />

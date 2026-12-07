@@ -5,9 +5,10 @@ import { Plus } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import { QuestionTable } from "@/components/questions/QuestionTable";
 import { AddQuestionModal } from "@/components/questions/AddQuestionModal";
+import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 
 export default function QuestionBankPage() {
-  const { snapshot } = useDsa();
+  const { snapshot, loadState, loadError, retryLoad } = useDsa();
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
@@ -17,8 +18,9 @@ export default function QuestionBankPage() {
           <p className="font-mono text-xs text-[var(--accent)]">Practice Library</p>
           <h1 className="mt-1 text-4xl text-[var(--text)]">Question Bank</h1>
           <p className="mt-1.5 text-base text-[var(--text-secondary)]">
-            Curated LeetCode and Codeforces problems ({snapshot.questions.length} total). Duplicate
-            entries are prevented by platform + problem ID.
+            Curated LeetCode and Codeforces problems (
+            {loadState === "loading" ? "loading..." : `${snapshot.questions.length} total`}).
+            Duplicate entries are prevented by platform + problem ID.
           </p>
         </div>
 
@@ -32,7 +34,13 @@ export default function QuestionBankPage() {
         </button>
       </header>
 
-      <QuestionTable questions={snapshot.questions} />
+      {loadState === "loading" ? (
+        <DsaLoadingState label="Loading question bank..." variant="rows" count={6} />
+      ) : loadState === "error" ? (
+        <DsaErrorState message={loadError} onRetry={retryLoad} />
+      ) : (
+        <QuestionTable questions={snapshot.questions} />
+      )}
 
       <AddQuestionModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </div>

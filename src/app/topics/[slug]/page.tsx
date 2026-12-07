@@ -3,9 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SEED_TOPICS } from "@/lib/seed/curriculum";
+import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
 import { TopicDetailClient } from "@/components/topics/TopicDetailClient";
 import { TopicIllustration } from "@/components/topics/TopicIllustration";
 import { JsonLd } from "@/components/seo/JsonLd";
+
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   return SEED_TOPICS.map((t) => ({ slug: t.slug }));
@@ -17,7 +20,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const topic = SEED_TOPICS.find((t) => t.slug === slug);
+  const { topics } = await loadPublicCurriculum();
+  const topic = topics.find((t) => t.slug === slug);
   if (!topic) return { title: "Topic Not Found" };
 
   return {
@@ -33,7 +37,8 @@ export default async function TopicDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const topic = SEED_TOPICS.find((t) => t.slug === slug);
+  const { topics } = await loadPublicCurriculum();
+  const topic = topics.find((t) => t.slug === slug);
   if (!topic) notFound();
 
   return (

@@ -5,6 +5,7 @@ import type {
   ExternalPlatformProfile,
   NewQuestionInput,
   Pattern,
+  PatternRecognitionQuestion,
   ProgressStatus,
   Question,
   QuestionPatternAssignment,
@@ -13,6 +14,7 @@ import type {
   TopicPattern,
   UserQuestionProgress,
 } from "@/domain/types";
+import { buildPatternRecognitionQuestions } from "@/lib/seed/patternRecognition";
 import { createInitialSeedSnapshot } from "./localDemoRepository";
 import type { DsaRepository, DsaSnapshot } from "./types";
 
@@ -122,94 +124,176 @@ export class SupabaseRepository implements DsaRepository {
   async hydrate(): Promise<DsaSnapshot> {
     const seed = createInitialSeedSnapshot();
 
-    const [topicsRes, patternsRes, tpRes, questionsRes, assignRes] = await Promise.all([
+    const [topicsRes, patternsRes, tpRes, questionsRes, assignRes, prqRes] = await Promise.all([
       this.supabase.from("topics").select("*").order("display_order", { ascending: true }),
-      this.supabase.from("patterns").select("*"),
-      this.supabase.from("topic_patterns").select("*").order("display_order", { ascending: true }),
-      this.supabase.from("questions").select("*").eq("is_published", true),
+      this.supabase.from("patterns").select("*").order("name", { ascending: true }),
+      this.supabase
+        .from("topic_patterns")
+        .select("*")
+        .order("display_order", { ascending: true }),
+      this.supabase
+        .from("questions")
+        .select("*")
+        .eq("is_published", true)
+        .range(0, 1999),
       this.supabase
         .from("question_pattern_assignments")
         .select("*")
-        .order("progression_order", { ascending: true }),
+        .order("progression_order", { ascending: true })
+        .range(0, 3999),
+      this.supabase
+        .from("pattern_recognition_questions")
+        .select("*")
+        .eq("is_published", true)
+        .order("display_order", { ascending: true }),
     ]);
 
-    const topics: Topic[] =
-      topicsRes.data && topicsRes.data.length > 0
-        ? topicsRes.data.map((r) => ({
-            id: r.id,
-            slug: r.slug,
-            name: r.name,
-            category: r.category,
-            summary: r.summary,
-            displayOrder: r.display_order,
-          }))
-        : seed.topics;
+    const curriculumErrors = [
+      topicsRes.error && `topics: ${topicsRes.error.message}`,
+      patternsRes.error && `patterns: ${patternsRes.error.message}`,
+      tpRes.error && `topic_patterns: ${tpRes.error.message}`,
+      questionsRes.error && `questions: ${questionsRes.error.message}`,
+      assignRes.error && `question_pattern_assignments: ${assignRes.error.message}`,
+    ].filter(Boolean);
 
-    const patterns: Pattern[] =
-      patternsRes.data && patternsRes.data.length > 0
-        ? patternsRes.data.map((r) => ({
-            id: r.id,
-            slug: r.slug,
-            name: r.name,
-            shortDescription: r.short_description,
-          }))
-        : seed.patterns;
+    if (curriculumErrors.length > 0) {
+      throw new Error(`Failed to load curriculum from Supabase (${curriculumErrors.join("; ")})`);
+    }
 
-    const topicPatterns: TopicPattern[] =
-      tpRes.data && tpRes.data.length > 0
-        ? tpRes.data.map((r) => ({
-            id: r.id,
-            topicId: r.topic_id,
-            patternId: r.pattern_id,
-            slug: r.slug,
-            introduction: r.introduction,
-            detailedExplanation: r.detailed_explanation,
-            howItWorks: r.how_it_works,
-            whenToUse: r.when_to_use,
-            recognitionClues: r.recognition_clues ?? [],
-            problemKeywords: r.problem_keywords ?? [],
-            visualDryRun: r.visual_dry_run,
-            stepByStepAlgorithm: r.step_by_step_algorithm ?? [],
-            cppTemplate: r.cpp_template,
-            timeComplexity: r.time_complexity,
-            spaceComplexity: r.space_complexity,
-            commonMistakes: r.common_mistakes ?? [],
-            relatedPatternIds: r.related_pattern_ids ?? [],
-            targetLeetcodeCount: r.target_leetcode_count,
-            targetCodeforcesCount: r.target_codeforces_count,
-            displayOrder: r.display_order,
-          }))
-        : seed.topicPatterns;
+    const dbHasCurriculum =
+      (topicsRes.data?.length ?? 0) > 0 ||
+      (patternsRes.data?.length ?? 0) > 0 ||
+      (tpRes.data?.length ?? 0) > 0;
 
-    const questions: Question[] =
-      questionsRes.data && questionsRes.data.length > 0
-        ? questionsRes.data.map((r) => ({
-            id: r.id,
-            title: r.title,
-            platform: r.platform,
-            platformProblemId: r.platform_problem_id,
-            canonicalUrl: r.canonical_url,
-            difficulty: r.difficulty,
-            codeforcesRating: r.codeforces_rating,
-            learningObjective: r.learning_objective,
-            estimatedMinutes: r.estimated_minutes,
-            submissionFormat: r.submission_format,
-            companies: [],
-            isPublished: r.is_published,
-          }))
-        : seed.questions;
+    const topics: Topic[] = dbHasCurriculum
+      ? (topicsRes.data ?? []).map((r) => ({
+          id: r.id,
+          slug: r.slug,
+          name: r.name,
+          category: r.category,
+          summary: r.summary,
+          displayOrder: r.display_order,
+        }))
+      : seed.topics;
 
-    const assignments: QuestionPatternAssignment[] =
-      assignRes.data && assignRes.data.length > 0
-        ? assignRes.data.map((r) => ({
-            questionId: r.question_id,
-            topicPatternId: r.topic_pattern_id,
-            isPrimary: r.is_primary,
-            progressionOrder: r.progression_order,
-          }))
-        : seed.assignments;
+    const patterns: Pattern[] = dbHasCurriculum
+      ? (patternsRes.data ?? []).map((r) => ({
+          id: r.id,
+          slug: r.slug,
+          name: r.name,
+          shortDescription: r.short_description,
+        }))
+      : seed.patterns;
+
+    const topicPatterns: TopicPattern[] = dbHasCurriculum
+      ? (tpRes.data ?? []).map((r) => ({
+          id: r.id,
+          topicId: r.topic_id,
+          patternId: r.pattern_id,
+          slug: r.slug,
+          introduction: r.introduction,
+          detailedExplanation: r.detailed_explanation,
+          howItWorks: r.how_it_works,
+          whenToUse: r.when_to_use,
+          recognitionClues: r.recognition_clues ?? [],
+          problemKeywords: r.problem_keywords ?? [],
+          visualDryRun: r.visual_dry_run,
+          stepByStepAlgorithm: r.step_by_step_algorithm ?? [],
+          cppTemplate: r.cpp_template,
+          timeComplexity: r.time_complexity,
+          spaceComplexity: r.space_complexity,
+          commonMistakes: r.common_mistakes ?? [],
+          relatedPatternIds: r.related_pattern_ids ?? [],
+          targetLeetcodeCount: r.target_leetcode_count,
+          targetCodeforcesCount: r.target_codeforces_count,
+          displayOrder: r.display_order,
+        }))
+      : seed.topicPatterns;
+
+    const questions: Question[] = dbHasCurriculum
+      ? (questionsRes.data ?? []).map((r) => ({
+          id: r.id,
+          title: r.title,
+          platform: r.platform,
+          platformProblemId: r.platform_problem_id,
+          canonicalUrl: r.canonical_url,
+          difficulty: r.difficulty,
+          codeforcesRating: r.codeforces_rating,
+          learningObjective: r.learning_objective,
+          estimatedMinutes: r.estimated_minutes,
+          submissionFormat: r.submission_format,
+          companies: [],
+          isPublished: r.is_published,
+        }))
+      : seed.questions;
+
+    const assignments: QuestionPatternAssignment[] = dbHasCurriculum
+      ? (assignRes.data ?? []).map((r) => ({
+          questionId: r.question_id,
+          topicPatternId: r.topic_pattern_id,
+          isPrimary: r.is_primary,
+          progressionOrder: r.progression_order,
+        }))
+      : seed.assignments;
+
+    const topicById = new Map(topics.map((t) => [t.id, t]));
+    const tpById = new Map(topicPatterns.map((tp) => [tp.id, tp]));
+    const patternById = new Map(patterns.map((p) => [p.id, p]));
+    const questionByUrl = new Map(questions.map((q) => [q.canonicalUrl, q]));
+
+    let patternRecognitionQuestions: PatternRecognitionQuestion[] = [];
+    if (!prqRes.error && (prqRes.data?.length ?? 0) > 0) {
+      patternRecognitionQuestions = prqRes.data.map((r) => {
+        const topic = topicById.get(r.topic_id);
+        const tp = tpById.get(r.topic_pattern_id);
+        const correctPattern = tp ? patternById.get(tp.patternId) : undefined;
+        const optionIds: string[] = Array.isArray(r.option_pattern_ids) ? r.option_pattern_ids : [];
+        const options = optionIds
+          .map((pid) => patternById.get(pid))
+          .filter((p): p is Pattern => Boolean(p))
+          .map((p) => ({
+            patternId: p.id,
+            patternSlug: p.slug,
+            patternName: p.name,
+          }));
+        return {
+          id: r.id,
+          topicId: r.topic_id,
+          topicSlug: topic?.slug ?? "",
+          topicName: topic?.name ?? "",
+          topicPatternId: r.topic_pattern_id,
+          topicPatternSlug: tp?.slug ?? "",
+          correctPatternId: correctPattern?.id ?? "",
+          correctPatternName: correctPattern?.name ?? tp?.slug ?? "",
+          questionId: r.question_id ?? questionByUrl.get(r.canonical_url)?.id ?? null,
+          title: r.title,
+          platform: r.platform,
+          canonicalUrl: r.canonical_url,
+          difficulty: r.difficulty === "hard" ? "hard" : "medium",
+          codeforcesRating: r.codeforces_rating,
+          promptScenario: r.prompt_scenario,
+          keySignals: r.key_signals ?? [],
+          options,
+          completeApproach: r.complete_approach,
+          timeComplexity: r.time_complexity,
+          spaceComplexity: r.space_complexity,
+          commonTrap: r.common_trap,
+          displayOrder: r.display_order ?? 0,
+        };
+      });
+    } else {
+      patternRecognitionQuestions = buildPatternRecognitionQuestions({
+        topics,
+        patterns,
+        topicPatterns,
+      }).map((item) => ({
+        ...item,
+        questionId: item.questionId ?? questionByUrl.get(item.canonicalUrl)?.id ?? null,
+      }));
+    }
 
     const progressByQuestionId: Record<string, UserQuestionProgress> = {};
+    const patternMasteryByTopicPatternId: Record<string, import("@/domain/types").UserPatternMastery> = {};
     let recognitionAttempts: RecognitionAttempt[] = [];
     let externalProfiles: ExternalPlatformProfile[] = [];
     let curationTargets: CurationTargets = {
@@ -316,6 +400,21 @@ export class SupabaseRepository implements DsaRepository {
           updatedAt: cq.updated_at,
         };
       }
+
+      const masteryRes = await this.supabase
+        .from("user_pattern_mastery")
+        .select("*")
+        .eq("user_id", this.userId);
+      if (!masteryRes.error) {
+        for (const row of masteryRes.data ?? []) {
+          patternMasteryByTopicPatternId[row.topic_pattern_id] = {
+            topicPatternId: row.topic_pattern_id,
+            confirmationStatus: row.confirmation_status,
+            masteredAt: row.mastered_at,
+            updatedAt: row.updated_at,
+          };
+        }
+      }
     }
 
     this.snapshot = {
@@ -324,7 +423,9 @@ export class SupabaseRepository implements DsaRepository {
       topicPatterns,
       questions,
       assignments,
+      patternRecognitionQuestions,
       progressByQuestionId,
+      patternMasteryByTopicPatternId,
       recognitionAttempts,
       externalProfiles,
       curationTargets,
@@ -603,21 +704,34 @@ export class SupabaseRepository implements DsaRepository {
     };
 
     if (this.userId) {
-      void this.supabase
-        .from("recognition_attempts")
-        .insert({
-          id: attempt.id,
-          user_id: this.userId,
-          question_id: attempt.questionId,
-          expected_topic_pattern_id: attempt.expectedTopicPatternId,
-          guessed_topic_id: attempt.guessedTopicId,
-          guessed_pattern_id: attempt.guessedPatternId,
-          is_correct: attempt.isCorrect,
-          attempted_at: attempt.attemptedAt,
-        })
-        .then(({ error }) => {
-          if (error) this.onAsyncError?.(error.message);
-        });
+      const isExistingQuestion = this.snapshot.questions.some((q) => q.id === attempt.questionId);
+      const challenge = this.snapshot.patternRecognitionQuestions.find(
+        (c) => c.id === attempt.questionId
+      );
+      const resolvedQuestionId = isExistingQuestion
+        ? attempt.questionId
+        : challenge?.questionId ?? null;
+      const isUuid = (val: string | null | undefined) =>
+        Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+
+      if (resolvedQuestionId || (challenge && isUuid(challenge.id))) {
+        void this.supabase
+          .from("recognition_attempts")
+          .insert({
+            id: attempt.id,
+            user_id: this.userId,
+            question_id: resolvedQuestionId,
+            ...(challenge && isUuid(challenge.id) ? { challenge_id: challenge.id } : {}),
+            expected_topic_pattern_id: attempt.expectedTopicPatternId,
+            guessed_topic_id: attempt.guessedTopicId,
+            guessed_pattern_id: attempt.guessedPatternId,
+            is_correct: attempt.isCorrect,
+            attempted_at: attempt.attemptedAt,
+          })
+          .then(({ error }) => {
+            if (error) this.onAsyncError?.(error.message);
+          });
+      }
     }
 
     return { snapshot: this.snapshot, attempt };
@@ -704,6 +818,63 @@ export class SupabaseRepository implements DsaRepository {
     }
 
     return this.hydrate();
+  }
+
+  confirmPatternMastery(topicPatternId: string): DsaSnapshot {
+    const now = new Date().toISOString();
+    this.snapshot = {
+      ...this.snapshot,
+      patternMasteryByTopicPatternId: {
+        ...(this.snapshot.patternMasteryByTopicPatternId ?? {}),
+        [topicPatternId]: {
+          topicPatternId,
+          confirmationStatus: "confirmed",
+          masteredAt: now,
+          updatedAt: now,
+        },
+      },
+    };
+
+    if (this.userId) {
+      void this.supabase
+        .from("user_pattern_mastery")
+        .upsert(
+          {
+            user_id: this.userId,
+            topic_pattern_id: topicPatternId,
+            confirmation_status: "confirmed",
+            mastered_at: now,
+          },
+          { onConflict: "user_id,topic_pattern_id" }
+        )
+        .then(({ error }) => {
+          if (error) this.onAsyncError?.(error.message);
+        });
+    }
+
+    return this.snapshot;
+  }
+
+  revokePatternMastery(topicPatternId: string): DsaSnapshot {
+    const next = { ...(this.snapshot.patternMasteryByTopicPatternId ?? {}) };
+    delete next[topicPatternId];
+    this.snapshot = {
+      ...this.snapshot,
+      patternMasteryByTopicPatternId: next,
+    };
+
+    if (this.userId) {
+      void this.supabase
+        .from("user_pattern_mastery")
+        .delete()
+        .eq("user_id", this.userId)
+        .eq("topic_pattern_id", topicPatternId)
+        .then(({ error }) => {
+          if (error) this.onAsyncError?.(error.message);
+        });
+    }
+
+    return this.snapshot;
   }
 
   resetDemoState(): DsaSnapshot {

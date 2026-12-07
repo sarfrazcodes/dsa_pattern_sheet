@@ -9,6 +9,7 @@ import type {
   UserQuestionProgress,
 } from "@/domain/types";
 import { SEED_PATTERNS, SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
+import { buildPatternRecognitionQuestions } from "@/lib/seed/patternRecognition";
 import {
   SEED_ASSIGNMENTS,
   SEED_DEMO_PROGRESS,
@@ -27,7 +28,13 @@ export function createInitialSeedSnapshot(): DsaSnapshot {
     topicPatterns: structuredClone(SEED_TOPIC_PATTERNS),
     questions: structuredClone(SEED_QUESTIONS),
     assignments: structuredClone(SEED_ASSIGNMENTS),
+    patternRecognitionQuestions: buildPatternRecognitionQuestions({
+      topics: SEED_TOPICS,
+      patterns: SEED_PATTERNS,
+      topicPatterns: SEED_TOPIC_PATTERNS,
+    }),
     progressByQuestionId: structuredClone(SEED_DEMO_PROGRESS),
+    patternMasteryByTopicPatternId: {},
     recognitionAttempts: structuredClone(SEED_RECOGNITION_ATTEMPTS),
     externalProfiles: [],
     curationTargets: {
@@ -58,6 +65,13 @@ export class LocalDemoRepository implements DsaRepository {
         if (raw) {
           const parsed = JSON.parse(raw) as DsaSnapshot;
           if (parsed && Array.isArray(parsed.topics) && Array.isArray(parsed.questions)) {
+            if (!Array.isArray(parsed.patternRecognitionQuestions)) {
+              parsed.patternRecognitionQuestions = buildPatternRecognitionQuestions({
+                topics: parsed.topics,
+                patterns: parsed.patterns ?? SEED_PATTERNS,
+                topicPatterns: parsed.topicPatterns ?? SEED_TOPIC_PATTERNS,
+              });
+            }
             return parsed;
           }
         }
@@ -290,6 +304,35 @@ export class LocalDemoRepository implements DsaRepository {
         leetcodePerPattern: Math.max(1, Math.min(50, targets.leetcodePerPattern)),
         codeforcesPerPattern: Math.max(1, Math.min(50, targets.codeforcesPerPattern)),
       },
+    };
+    this.save();
+    return this.snapshot;
+  }
+
+  confirmPatternMastery(topicPatternId: string): DsaSnapshot {
+    const now = new Date().toISOString();
+    this.snapshot = {
+      ...this.snapshot,
+      patternMasteryByTopicPatternId: {
+        ...(this.snapshot.patternMasteryByTopicPatternId ?? {}),
+        [topicPatternId]: {
+          topicPatternId,
+          confirmationStatus: "confirmed",
+          masteredAt: now,
+          updatedAt: now,
+        },
+      },
+    };
+    this.save();
+    return this.snapshot;
+  }
+
+  revokePatternMastery(topicPatternId: string): DsaSnapshot {
+    const next = { ...(this.snapshot.patternMasteryByTopicPatternId ?? {}) };
+    delete next[topicPatternId];
+    this.snapshot = {
+      ...this.snapshot,
+      patternMasteryByTopicPatternId: next,
     };
     this.save();
     return this.snapshot;

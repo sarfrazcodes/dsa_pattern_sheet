@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { CommandSearchModal } from "./CommandSearchModal";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { LinkPendingDot, NavigationProgressBar } from "@/components/ui/NavigationProgressBar";
 import { useAuth } from "@/context/AuthContext";
 
 const NAV_SECTIONS = [
@@ -43,6 +44,7 @@ const NAV_SECTIONS = [
   {
     title: "Account",
     items: [
+      { href: "/profile", label: "Profile", icon: User },
       { href: "/connected-accounts", label: "Connected Accounts", icon: Link2 },
       { href: "/settings", label: "Settings", icon: Settings },
     ],
@@ -85,7 +87,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isLanding) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors">
+      <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] transition-colors">
+        <NavigationProgressBar />
         <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/92 backdrop-blur-sm">
           <div className="mx-auto flex max-w-[1520px] items-center justify-between px-4 py-3.5 sm:px-8 lg:px-12">
             <Link href="/" className="flex items-center gap-3">
@@ -165,7 +168,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors">
+    <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] transition-colors">
+      <NavigationProgressBar />
       {/* Mobile Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/92 px-4 py-3 backdrop-blur-sm lg:hidden">
         <Link href="/" className="flex items-center gap-2.5 font-serif text-lg text-[var(--text)]">
@@ -249,8 +253,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex max-w-[1860px]">
         {/* Collapsible Desktop Sidebar */}
         <aside
-          className={`hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg)] transition-all duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between ${
-            collapsed ? "w-[72px] p-3" : "w-[260px] p-5"
+          className={`hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg)] transition-all duration-200 lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:flex-col lg:justify-between ${
+            collapsed ? "w-[72px] p-3" : "w-[248px] p-4"
           }`}
         >
           <div>
@@ -331,6 +335,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           >
                             <Icon className="h-4 w-4 shrink-0" />
                             {!collapsed ? <span>{item.label}</span> : null}
+                            {!collapsed ? <LinkPendingDot /> : null}
                           </Link>
                         </li>
                       );
@@ -402,9 +407,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Content */}
         <main
           key={pathname}
-          className="animate-editorial-in min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-12 lg:py-9"
+          className="animate-editorial-in w-full min-w-0 flex-1 px-[clamp(1rem,3vw,2.75rem)] py-6 lg:py-8"
         >
-          <div className="mx-auto max-w-[1480px]">{children}</div>
+          <div className="mx-auto w-full max-w-[1550px]">{children}</div>
         </main>
       </div>
 

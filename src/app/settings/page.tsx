@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { RotateCcw, Save } from "lucide-react";
+import { Cloud, HardDrive, RotateCcw, Save } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
+import { useAuth } from "@/context/AuthContext";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 
 export default function SettingsPage() {
-  const { snapshot, updateCurationTargets, resetDemoState } = useDsa();
+  const { snapshot, storageMode, updateCurationTargets, resetDemoState } = useDsa();
+  const { user, profile } = useAuth();
   const [lcTarget, setLcTarget] = useState(snapshot.curationTargets.leetcodePerPattern);
   const [cfTarget, setCfTarget] = useState(snapshot.curationTargets.codeforcesPerPattern);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -26,7 +28,7 @@ export default function SettingsPage() {
         <p className="font-mono text-xs text-[var(--accent)]">Configuration</p>
         <h1 className="mt-1 text-4xl text-[var(--text)]">Settings</h1>
         <p className="mt-1.5 text-base text-[var(--text-secondary)]">
-          Configure appearance, pattern curation targets, and local demo data.
+          Configure appearance, pattern curation targets, and account storage preferences.
         </p>
       </header>
 
@@ -49,23 +51,51 @@ export default function SettingsPage() {
         </section>
 
         <section className="surface-panel rounded-[10px] p-6">
-          <h2 className="text-xl text-[var(--text)]">Local Demo State</h2>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
-            Authentication, Supabase PostgreSQL persistence, and Row Level Security are scheduled for
-            Milestone 2. Currently your changes are stored locally in browser{" "}
-            <code>localStorage</code>.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              resetDemoState();
-              setSavedNotice("Demo state reset to initial curated seed data.");
-            }}
-            className="btn-3d mt-5 border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-4 py-2 text-xs text-[var(--status-revision-fg)]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Local Demo Data</span>
-          </button>
+          {storageMode === "supabase_cloud" ? (
+            <>
+              <div className="inline-flex items-center gap-2 text-xs font-mono text-[var(--accent)]">
+                <Cloud className="h-3.5 w-3.5" />
+                <span>Supabase PostgreSQL · RLS Enabled</span>
+              </div>
+              <h2 className="mt-1 text-xl text-[var(--text)]">Cloud Sync Active</h2>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Signed in as{" "}
+                <strong className="text-[var(--text)]">
+                  {profile?.displayName ?? user?.email ?? "Authenticated User"}
+                </strong>
+                . Your question progress, pattern recognition attempts, pattern mastery, and
+                curation targets are persisted in Supabase PostgreSQL with Row Level Security.
+              </p>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-[8px] border border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] px-3 py-1.5 text-xs font-medium text-[var(--status-solved-fg)]">
+                <span className="h-2 w-2 rounded-full bg-current" />
+                <span>All changes sync automatically to your account</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="inline-flex items-center gap-2 text-xs font-mono text-[var(--accent-secondary)]">
+                <HardDrive className="h-3.5 w-3.5" />
+                <span>Browser Storage</span>
+              </div>
+              <h2 className="mt-1 text-xl text-[var(--text)]">Local Demo Mode</h2>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+                You are currently browsing in Local Demo Mode. Your changes are stored locally in
+                browser <code>localStorage</code>. Sign in to sync progress to Supabase PostgreSQL
+                across devices.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  resetDemoState();
+                  setSavedNotice("Demo state reset to initial curated seed data.");
+                }}
+                className="btn-3d mt-5 border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-4 py-2 text-xs text-[var(--status-revision-fg)]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset Local Demo Data</span>
+              </button>
+            </>
+          )}
         </section>
 
         <section className="surface-panel rounded-[10px] p-6 md:col-span-2">

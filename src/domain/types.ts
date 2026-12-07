@@ -10,6 +10,28 @@ export type ProgressStatus = "not_started" | "attempted" | "solved" | "needs_rev
 
 export type VerificationStatus = "verified" | "community_reported" | "unverified";
 
+export type MasteryConfirmationStatus = "pending" | "confirmed";
+
+export interface UserPatternMastery {
+  topicPatternId: string;
+  confirmationStatus: MasteryConfirmationStatus;
+  masteredAt: string | null;
+  updatedAt: string;
+}
+
+export type DataLoadState = "idle" | "loading" | "success" | "empty" | "error";
+
+export interface CurriculumGroup {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  displayOrder: number;
+  isCoreTopic: boolean;
+  primaryTopicSlug: string | null;
+  topicSlugs: string[];
+}
+
 export interface Topic {
   id: string;
   slug: string;
@@ -165,4 +187,35 @@ export interface NewQuestionInput {
     verificationStatus: VerificationStatus;
   } | null;
   isCustom?: boolean;
+}
+
+export interface PatternRecognitionOption {
+  patternId: string;
+  patternSlug: string;
+  patternName: string;
+}
+
+export interface PatternRecognitionQuestion {
+  id: string;
+  topicId: string;
+  topicSlug: string;
+  topicName: string;
+  topicPatternId: string;
+  topicPatternSlug: string;
+  correctPatternId: string;
+  correctPatternName: string;
+  questionId?: string | null;
+  title: string;
+  platform: Platform;
+  canonicalUrl: string;
+  difficulty: "medium" | "hard";
+  codeforcesRating?: number | null;
+  promptScenario: string;
+  keySignals: string[];
+  options: PatternRecognitionOption[];
+  completeApproach: string;
+  timeComplexity: string;
+  spaceComplexity: string;
+  commonTrap: string;
+  displayOrder: number;
 }
