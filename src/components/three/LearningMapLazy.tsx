@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Component, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -141,12 +142,12 @@ export function LearningMapLazy({
     />
   );
 
-  return (
+  const mapCard = (
     <div
       ref={containerRef}
       className={
         isFullscreen
-          ? "fixed inset-0 z-50 flex flex-col bg-[var(--surface)] transition-colors"
+          ? "fixed inset-0 z-[100] flex h-[100dvh] w-screen flex-col bg-[var(--surface)] transition-colors"
           : "overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-subtle)] transition-colors"
       }
     >
@@ -222,6 +223,7 @@ export function LearningMapLazy({
               reducedMotion={reducedMotion}
               theme={resolvedTheme}
               compact={compact}
+              isFullscreen={isFullscreen}
               resetTick={resetTick}
               onContextLost={() => setContextFailed(true)}
             />
@@ -264,4 +266,10 @@ export function LearningMapLazy({
       </div>
     </div>
   );
+
+  if (isFullscreen && typeof document !== "undefined") {
+    return createPortal(mapCard, document.body);
+  }
+
+  return mapCard;
 }

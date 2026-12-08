@@ -131,7 +131,7 @@ function SceneThemeSync({ bg }: { bg: string }) {
   const { scene } = useThree();
   useEffect(() => {
     scene.background = new THREE.Color(bg);
-    scene.fog = new THREE.Fog(bg, 12, 22);
+    scene.fog = new THREE.Fog(bg, 18, 36);
   }, [scene, bg]);
   return null;
 }
@@ -244,31 +244,37 @@ function NetworkNode({
 }
 
 function CameraRig({
-  selectedNode,
+  isFullscreen,
   reducedMotion,
   resetTick,
 }: {
-  selectedNode: LearningMapNode | null;
+  isFullscreen: boolean;
   reducedMotion: boolean;
   resetTick: number;
 }) {
   const { camera } = useThree();
+  const animatingRef = useRef(false);
   const targetVec = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame(() => {
-    if (reducedMotion) return;
-    if (resetTick > 0 && !selectedNode) {
-      targetVec.set(0, 0.45, 13.6);
-      camera.position.lerp(targetVec, 0.06);
-      return;
+  useEffect(() => {
+    const zDist = isFullscreen ? 17.5 : 15.2;
+    const yPos = isFullscreen ? 1.2 : 0.75;
+    targetVec.set(0, yPos, zDist);
+    if (reducedMotion) {
+      camera.position.copy(targetVec);
+      animatingRef.current = false;
+    } else {
+      animatingRef.current = true;
     }
-    if (!selectedNode) return;
-    targetVec.set(
-      selectedNode.position[0] * 0.42,
-      selectedNode.position[1] * 0.35 + 0.25,
-      12.4
-    );
-    camera.position.lerp(targetVec, 0.045);
+  }, [isFullscreen, resetTick, reducedMotion, camera, targetVec]);
+
+  useFrame(() => {
+    if (!animatingRef.current || reducedMotion) return;
+    camera.position.lerp(targetVec, 0.12);
+    if (camera.position.distanceTo(targetVec) < 0.05) {
+      camera.position.copy(targetVec);
+      animatingRef.current = false;
+    }
   });
 
   return null;
@@ -283,6 +289,7 @@ export default function LearningMapCanvas({
   reducedMotion,
   theme = "dark",
   compact = false,
+  isFullscreen = false,
   resetTick = 0,
   onContextLost,
 }: {
@@ -294,6 +301,7 @@ export default function LearningMapCanvas({
   reducedMotion: boolean;
   theme?: ResolvedTheme;
   compact?: boolean;
+  isFullscreen?: boolean;
   resetTick?: number;
   onContextLost?: () => void;
 }) {
@@ -321,7 +329,6 @@ export default function LearningMapCanvas({
     return set;
   }, [activeFocusId, sourceEdges]);
 
-  const selectedNode = selectedId ? nodeById.get(selectedId) ?? null : null;
   const bg = isDark ? "#141C18" : "#ECEFE8";
   const gridPrimary = isDark ? "#2D3E35" : "#CED7CC";
   const gridSecondary = isDark ? "#1E2A24" : "#DFE5DD";
@@ -330,7 +337,7 @@ export default function LearningMapCanvas({
     <Canvas
       dpr={compact ? [1, 1.25] : [1, 1.75]}
       frameloop={isVisible ? "always" : "demand"}
-      camera={{ position: [0, 0.55, compact ? 13.8 : 13.4], fov: 44 }}
+      camera={{ position: [0, isFullscreen ? 1.2 : 0.75, isFullscreen ? 17.5 : 15.2], fov: 44 }}
       gl={{ antialias: true, powerPreference: "default" }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => {
@@ -355,7 +362,7 @@ export default function LearningMapCanvas({
       />
 
       <CameraRig
-        selectedNode={selectedNode}
+        isFullscreen={isFullscreen}
         reducedMotion={reducedMotion}
         resetTick={resetTick}
       />
@@ -407,10 +414,10 @@ export default function LearningMapCanvas({
       })}
 
       <OrbitControls
-        enablePan={false}
+        enablePan={isFullscreen}
         enableZoom={!compact}
-        minDistance={6}
-        maxDistance={20}
+        minDistance={5}
+        maxDistance={28}
         minPolarAngle={Math.PI / 3.2}
         maxPolarAngle={Math.PI / 1.8}
         autoRotate={!reducedMotion && !selectedId && isVisible}
