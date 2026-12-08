@@ -14,6 +14,14 @@ import { QuestionTable } from "@/components/questions/QuestionTable";
 import { PatternRecognitionQuiz } from "@/components/patterns/PatternRecognitionQuiz";
 import { GraphFundamentalsSection } from "@/components/topics/GraphFundamentalsSection";
 import { DpFundamentalsSection } from "@/components/topics/DpFundamentalsSection";
+import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
+import { LinkedListVisualizer } from "@/components/patterns/LinkedListVisualizer";
+import { StringVisualizer } from "@/components/patterns/StringVisualizer";
+import { TreeVisualizer } from "@/components/patterns/TreeVisualizer";
+import { GraphVisualizer } from "@/components/patterns/GraphVisualizer";
+import { DpVisualizer } from "@/components/patterns/DpVisualizer";
+import { AlgoAdvancedVisualizer } from "@/components/patterns/AlgoAdvancedVisualizer";
+import { ALGO_ADVANCED_GUIDES } from "@/lib/curriculum/algoAdvancedGuides";
 
 export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; topicSlug: string }) {
   const { snapshot, loadState, loadError, retryLoad } = useDsa();
@@ -80,6 +88,32 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
 
       {topicSlug === "graphs" ? <GraphFundamentalsSection /> : null}
       {topicSlug === "dynamic-programming" ? <DpFundamentalsSection /> : null}
+
+      {(() => {
+        const firstTp = topicPatterns[0];
+        if (topicSlug === "linked-lists") {
+          return <LinkedListVisualizer patternSlug={firstTp?.slug ?? "fast-slow-pointers-cycle-detection-linked-list"} />;
+        }
+        if (topicSlug === "strings") {
+          return <StringVisualizer patternSlug={firstTp?.slug ?? "string-two-pointers-palindromes-subsequences"} />;
+        }
+        if (topicSlug === "trees") {
+          return <TreeVisualizer patternSlug={firstTp?.slug ?? "tree-dfs-traversals-subtree-processing"} />;
+        }
+        if (topicSlug === "graphs") {
+          return <GraphVisualizer patternSlug={firstTp?.slug ?? "graph-dfs-connected-components"} />;
+        }
+        if (topicSlug === "dynamic-programming") {
+          return <DpVisualizer patternSlug={firstTp?.slug ?? "dp-1d-linear-state-transitions"} />;
+        }
+        if (firstTp && ALGO_ADVANCED_GUIDES[firstTp.slug]) {
+          return <AlgoAdvancedVisualizer patternSlug={firstTp.slug} />;
+        }
+        if (firstTp) {
+          return <PatternVisualizer patternId={firstTp.patternId} patternSlug={firstTp.slug} />;
+        }
+        return null;
+      })()}
 
       <section className="space-y-4">
         <div className="flex items-baseline justify-between">

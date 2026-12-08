@@ -146,7 +146,7 @@ export function PatternRecognitionQuiz({
   return (
     <div className="space-y-5">
       {showFilters ? (
-        <div className="surface-panel flex flex-wrap items-center justify-between gap-4 rounded-[12px] p-4">
+        <div className="surface-panel flex flex-col gap-3 rounded-[12px] p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -157,30 +157,64 @@ export function PatternRecognitionQuiz({
                   : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
               }`}
             >
-              All Major Topics ({snapshot.patternRecognitionQuestions.length})
+              All Topics ({snapshot.patternRecognitionQuestions.length})
             </button>
-            {availableTopics.map((t) => {
-              const count = snapshot.patternRecognitionQuestions.filter(
-                (q) => q.topicSlug === t.slug
-              ).length;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleTopicChange(t.slug)}
-                  className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${
-                    selectedTopicSlug === t.slug
-                      ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                      : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
-                  }`}
-                >
-                  {t.name} ({count})
-                </button>
-              );
-            })}
+            {availableTopics
+              .filter((t) =>
+                [
+                  "arrays",
+                  "stacks",
+                  "queues",
+                  "linked-lists",
+                  "strings",
+                  "trees",
+                  "graphs",
+                  "dynamic-programming",
+                ].includes(t.slug)
+              )
+              .map((t) => {
+                const count = snapshot.patternRecognitionQuestions.filter(
+                  (q) => q.topicSlug === t.slug
+                ).length;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => handleTopicChange(t.slug)}
+                    className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                      selectedTopicSlug === t.slug
+                        ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                        : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {t.name} ({count})
+                  </button>
+                );
+              })}
+
+            <select
+              aria-label="Filter by any curriculum topic"
+              value={selectedTopicSlug}
+              onChange={(e) => handleTopicChange(e.target.value)}
+              className="w-full max-w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text)] sm:w-auto"
+            >
+              <option value="all">
+                All 25 Curriculum Topics ({snapshot.patternRecognitionQuestions.length})
+              </option>
+              {availableTopics.map((t) => {
+                const count = snapshot.patternRecognitionQuestions.filter(
+                  (q) => q.topicSlug === t.slug
+                ).length;
+                return (
+                  <option key={t.id} value={t.slug}>
+                    {t.name} ({count})
+                  </option>
+                );
+              })}
+            </select>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-1 text-xs">
+          <div className="flex shrink-0 items-center gap-1.5 self-start rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-1 text-xs lg:self-auto">
             {(["all", "medium", "hard"] as const).map((d) => (
               <button
                 key={d}

@@ -18,9 +18,29 @@ describe("Pattern Recognition Challenges", () => {
       "strings",
       "trees",
       "graphs",
+      "dynamic-programming",
+    ];
+    const advancedTopics = [
+      "hash-tables-and-hashing",
+      "binary-search-trees",
+      "heaps-and-priority-queues",
+      "tries",
+      "disjoint-set-union",
+      "segment-trees-and-fenwick-trees",
+      "searching-and-binary-search",
+      "sorting-algorithms",
+      "recursion",
+      "backtracking",
+      "greedy-algorithms",
+      "bit-manipulation",
+      "mathematical-algorithms",
+      "number-theory",
+      "string-matching-algorithms",
+      "computational-geometry",
+      "advanced-range-query-algorithms",
     ];
     expect(RAW_PATTERN_RECOGNITION_CHALLENGES.length).toBeGreaterThanOrEqual(
-      majorTopics.length * 25
+      majorTopics.length * 25 + advancedTopics.length * 2
     );
 
     const countByTopic: Record<string, number> = {};
@@ -29,6 +49,9 @@ describe("Pattern Recognition Challenges", () => {
     }
     for (const expectedTopic of majorTopics) {
       expect(countByTopic[expectedTopic]).toBeGreaterThanOrEqual(25);
+    }
+    for (const advTopic of advancedTopics) {
+      expect(countByTopic[advTopic]).toBeGreaterThanOrEqual(2);
     }
 
     for (const challenge of RAW_PATTERN_RECOGNITION_CHALLENGES) {

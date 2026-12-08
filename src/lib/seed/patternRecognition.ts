@@ -13,6 +13,8 @@ import { LINKED_LISTS_RECOGNITION_CHALLENGES } from "./patternRecognition/linked
 import { STRINGS_RECOGNITION_CHALLENGES } from "./patternRecognition/strings";
 import { TREES_RECOGNITION_CHALLENGES } from "./patternRecognition/trees";
 import { GRAPHS_RECOGNITION_CHALLENGES } from "./patternRecognition/graphs";
+import { DP_RECOGNITION_CHALLENGES } from "./patternRecognition/dynamicProgramming";
+import { ALGO_ADVANCED_RECOGNITION_CHALLENGES } from "./patternRecognition/algorithmsAdvanced";
 
 export interface RawPatternRecognitionChallenge {
   id: string;
@@ -43,6 +45,8 @@ export const RAW_PATTERN_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[
   ...STRINGS_RECOGNITION_CHALLENGES,
   ...TREES_RECOGNITION_CHALLENGES,
   ...GRAPHS_RECOGNITION_CHALLENGES,
+  ...DP_RECOGNITION_CHALLENGES,
+  ...ALGO_ADVANCED_RECOGNITION_CHALLENGES,
 ];
 
 export function buildPatternRecognitionQuestions(params: {

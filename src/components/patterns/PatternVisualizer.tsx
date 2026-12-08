@@ -684,9 +684,14 @@ export function PatternVisualizer({
       case "p-fast-slow":
         return buildFastSlowFrames();
       case "depth-first-search":
+      case "tree-dfs-traversals-subtree-processing":
+      case "graph-dfs-connected-components":
       case "p-dfs":
         return buildTraversalFrames("dfs");
       case "breadth-first-search":
+      case "bfs-level-order-traversal":
+      case "tree-bfs-level-order-traversal":
+      case "graph-bfs-multisource-shortest-path":
       case "p-bfs":
         return buildTraversalFrames("bfs");
       case "binary-search-on-arrays":

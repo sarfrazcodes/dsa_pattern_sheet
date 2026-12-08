@@ -9,9 +9,78 @@ interface AlgoFrame {
   rows: Array<{ label: string; value: string }>;
 }
 
-const VISUALS: Record<string, { title: string; frames: AlgoFrame[] }> = {
+interface AlgoSpec {
+  title: string;
+  frames: AlgoFrame[];
+  variants?: Array<{ id: string; label: string; title: string; frames: AlgoFrame[] }>;
+}
+
+const VISUALS: Record<string, AlgoSpec> = {
   "heaps-priority-queues-k-way": {
     title: "Two-Heap Running Median",
+    variants: [
+      {
+        id: "median",
+        label: "Two-Heap Median",
+        title: "Two-Heap Running Median",
+        frames: [
+          {
+            caption: "Insert 5: push to low (max-heap), balance top to high (min-heap) -> low=[5], high=[].",
+            cells: [{ label: "low (max)", val: "[5]", active: true }, { label: "high (min)", val: "[]" }],
+            rows: [{ label: "Median", value: "5.0" }],
+          },
+          {
+            caption: "Insert 1, then 3: low=[3, 1], high=[5]. Sizes differ by 1 -> median = low.top() = 3.",
+            cells: [{ label: "low (max)", val: "[3, 1]", active: true }, { label: "high (min)", val: "[5]" }],
+            rows: [{ label: "Median", value: "3.0" }],
+          },
+          {
+            caption: "Insert 8: low=[3, 1], high=[5, 8]. Equal sizes -> median = (3 + 5) / 2 = 4.0.",
+            cells: [{ label: "low (max)", val: "[3, 1]", active: true }, { label: "high (min)", val: "[5, 8]", active: true }],
+            rows: [{ label: "Median", value: "4.0" }],
+          },
+        ],
+      },
+      {
+        id: "heapsort",
+        label: "Heap Sort (O(1) space)",
+        title: "In-Place Heap Sort (Build Max-Heap + Extract)",
+        frames: [
+          {
+            caption: "Phase 1 (Heapify bottom-up from n/2 - 1): turn [4, 10, 3, 5, 1] into max-heap [10, 5, 3, 4, 1].",
+            cells: [{ label: "[0] root", val: "10", active: true }, { label: "[1]", val: "5" }, { label: "[2]", val: "3" }, { label: "[3]", val: "4" }, { label: "[4]", val: "1" }],
+            rows: [{ label: "Heapify Time", value: "O(N)" }],
+          },
+          {
+            caption: "Swap root (10) with last (1), shrink heap size=4, siftDown(0) -> [5, 4, 3, 1 | 10].",
+            cells: [{ label: "[0] root", val: "5", active: true }, { label: "[1]", val: "4" }, { label: "[2]", val: "3" }, { label: "[3]", val: "1" }, { label: "sorted", val: "10", active: true }],
+            rows: [{ label: "Extract", value: "10 locked at end" }],
+          },
+          {
+            caption: "Repeat extract & siftDown until heap size=1 -> fully sorted [1, 3, 4, 5, 10] in O(1) extra space!",
+            cells: [{ label: "[0]", val: "1", active: true }, { label: "[1]", val: "3", active: true }, { label: "[2]", val: "4", active: true }, { label: "[3]", val: "5", active: true }, { label: "[4]", val: "10", active: true }],
+            rows: [{ label: "Complexity", value: "O(N log N) worst-case · O(1) space" }],
+          },
+        ],
+      },
+      {
+        id: "kway",
+        label: "K-Way Merge",
+        title: "K-Way Merge with Min-Heap",
+        frames: [
+          {
+            caption: "Push head of K=3 sorted lists: [1 (L0), 2 (L1), 4 (L2)] into min-heap.",
+            cells: [{ label: "heap.top()", val: "1 (L0)", active: true }, { label: "node", val: "2 (L1)" }, { label: "node", val: "4 (L2)" }],
+            rows: [{ label: "Output", value: "[]" }],
+          },
+          {
+            caption: "Pop 1 from L0 -> advance L0 and push next element 5 (L0). Min-heap picks 2 (L1) next.",
+            cells: [{ label: "heap.top()", val: "2 (L1)", active: true }, { label: "node", val: "4 (L2)" }, { label: "pushed", val: "5 (L0)" }],
+            rows: [{ label: "Output", value: "[1, 2, ...]" }],
+          },
+        ],
+      },
+    ],
     frames: [
       {
         caption: "Insert 5: push to low (max-heap), balance top to high (min-heap) -> low=[5], high=[].",
@@ -187,6 +256,86 @@ const VISUALS: Record<string, { title: string; frames: AlgoFrame[] }> = {
   },
   "sorting-custom-comparators-inversions": {
     title: "Merge Sort & Inversion Counting",
+    variants: [
+      {
+        id: "mergesort",
+        label: "Merge Sort",
+        title: "Merge Sort & Inversion Counting",
+        frames: [
+          {
+            caption: "Split [5, 2, 6, 1] into sorted halves: Left=[2, 5] and Right=[1, 6].",
+            cells: [{ label: "L[0]", val: "2" }, { label: "L[1]", val: "5" }, { label: "R[0]", val: "1", active: true }, { label: "R[1]", val: "6" }],
+            rows: [{ label: "Split Inv", value: "2 (from [5,2] and [6,1])" }],
+          },
+          {
+            caption: "Merge: R[0]=1 < L[0]=2 -> all 2 remaining elements in L ([2, 5]) form inversions with 1! (+2 inv).",
+            cells: [{ label: "Merged", val: "[1]", active: true }, { label: "Remaining L", val: "[2, 5]", active: true }, { label: "Cross Inv", val: "+2" }],
+            rows: [{ label: "Total Inversions", value: "4" }],
+          },
+          {
+            caption: "Finish merge -> [1, 2, 5, 6]. Total inversions = 4 in O(N log N).",
+            cells: [{ label: "[0]", val: "1", active: true }, { label: "[1]", val: "2", active: true }, { label: "[2]", val: "5", active: true }, { label: "[3]", val: "6", active: true }],
+            rows: [{ label: "Sorted", value: "[1, 2, 5, 6] · Inv = 4" }],
+          },
+        ],
+      },
+      {
+        id: "heapsort",
+        label: "Heap Sort",
+        title: "Heap Sort (Max-Heapify + Sift-Down)",
+        frames: [
+          {
+            caption: "Build max-heap bottom-up from [3, 9, 2, 1, 4]: root gets largest value 9 -> [9, 4, 2, 1, 3].",
+            cells: [{ label: "[0] max", val: "9", active: true }, { label: "[1]", val: "4" }, { label: "[2]", val: "2" }, { label: "[3]", val: "1" }, { label: "[4]", val: "3" }],
+            rows: [{ label: "Build Heap", value: "O(N)" }],
+          },
+          {
+            caption: "Swap max (9) to end, reduce heap size, siftDown(0) -> [4, 3, 2, 1 | 9].",
+            cells: [{ label: "[0] max", val: "4", active: true }, { label: "[1]", val: "3" }, { label: "[2]", val: "2" }, { label: "[3]", val: "1" }, { label: "done", val: "9", active: true }],
+            rows: [{ label: "Step", value: "9 fixed at index 4" }],
+          },
+          {
+            caption: "After extracting 4, 3, 2 -> [1, 2, 3, 4, 9] in O(N log N) worst-case time & O(1) space!",
+            cells: [{ label: "[0]", val: "1", active: true }, { label: "[1]", val: "2", active: true }, { label: "[2]", val: "3", active: true }, { label: "[3]", val: "4", active: true }, { label: "[4]", val: "9", active: true }],
+            rows: [{ label: "Space", value: "O(1) in-place" }],
+          },
+        ],
+      },
+      {
+        id: "quicksort",
+        label: "Quick Sort / Select",
+        title: "Quick Sort & Quickselect Partitioning",
+        frames: [
+          {
+            caption: "Pick pivot p = 4 on [7, 2, 1, 6, 4]. Scan j: place elements <= 4 before partition boundary i.",
+            cells: [{ label: "pivot", val: "4", active: true }, { label: "j=0 (7)", val: ">4" }, { label: "j=1 (2)", val: "<=4", active: true }, { label: "j=2 (1)", val: "<=4", active: true }],
+            rows: [{ label: "Boundary i", value: "2" }],
+          },
+          {
+            caption: "Place pivot at final index i=2 -> [2, 1, 4, 6, 7]. Pivot 4 is at its exact sorted rank!",
+            cells: [{ label: "<4", val: "[2, 1]" }, { label: "pivot", val: "4 @ idx 2", active: true }, { label: ">4", val: "[6, 7]" }],
+            rows: [{ label: "Quickselect", value: "O(N) average rank selection" }],
+          },
+        ],
+      },
+      {
+        id: "counting",
+        label: "Counting / Radix",
+        title: "Non-Comparison Counting Sort (O(N + K))",
+        frames: [
+          {
+            caption: "Input [3, 1, 2, 1, 3] with small key range [0..3]: build freq[] = [0, 2, 1, 2].",
+            cells: [{ label: "freq[0]", val: "0" }, { label: "freq[1]", val: "2", active: true }, { label: "freq[2]", val: "1" }, { label: "freq[3]", val: "2", active: true }],
+            rows: [{ label: "Comparisons", value: "0 (bypasses N log N bound!)" }],
+          },
+          {
+            caption: "Write counts sequentially (or prefix-place for stable Radix Sort) -> [1, 1, 2, 3, 3] in O(N + K).",
+            cells: [{ label: "[0]", val: "1", active: true }, { label: "[1]", val: "1", active: true }, { label: "[2]", val: "2", active: true }, { label: "[3]", val: "3", active: true }, { label: "[4]", val: "3", active: true }],
+            rows: [{ label: "Time", value: "O(N + K) linear" }],
+          },
+        ],
+      },
+    ],
     frames: [
       {
         caption: "Split [5, 2, 6, 1] into sorted halves: Left=[2, 5] and Right=[1, 6].",
@@ -205,8 +354,44 @@ const VISUALS: Record<string, { title: string; frames: AlgoFrame[] }> = {
       },
     ],
   },
-  "recursion-divide-conquer": {
+  "recursion-divide-and-conquer": {
     title: "Divide & Conquer Recursion Call Tree (pow(2, 5))",
+    variants: [
+      {
+        id: "binpow",
+        label: "Binary Exp pow(x,n)",
+        title: "Divide & Conquer Recursion Call Tree (pow(2, 5))",
+        frames: [
+          {
+            caption: "pow(2, 5): odd exponent -> split into 2 * pow(2, 2) * pow(2, 2) (halving n).",
+            cells: [{ label: "frame 1", val: "pow(2, 5)", active: true }, { label: "frame 2", val: "pow(2, 2)" }, { label: "frame 3", val: "pow(2, 1)" }],
+            rows: [{ label: "Depth", value: "O(log N)" }],
+          },
+          {
+            caption: "Base case pow(2, 0)=1 returns up: pow(2,1)=2 -> pow(2,2)=4 -> pow(2,5)=2*4*4 = 32.",
+            cells: [{ label: "pow(2,1)", val: "2" }, { label: "pow(2,2)", val: "4", active: true }, { label: "pow(2,5)", val: "32", active: true }],
+            rows: [{ label: "Result", value: "32 in 3 multiplications" }],
+          },
+        ],
+      },
+      {
+        id: "dc_tree",
+        label: "D&C Subarray Split",
+        title: "Divide & Conquer Recursive Split Tree (T(n) = 2T(n/2) + n)",
+        frames: [
+          {
+            caption: "Root splits problem [0..3] at mid -> solves Left [0..1] and Right [2..3] recursively.",
+            cells: [{ label: "root", val: "[0..3]", active: true }, { label: "left", val: "[0..1]" }, { label: "right", val: "[2..3]" }],
+            rows: [{ label: "Master Theorem", value: "O(N log N)" }],
+          },
+          {
+            caption: "Leaves reach base size 1, return upward, and combine across mid boundary in O(N) per level.",
+            cells: [{ label: "L=[0..1]", val: "done", active: true }, { label: "R=[2..3]", val: "done", active: true }, { label: "Combine", val: "[0..3]", active: true }],
+            rows: [{ label: "Recursion Levels", value: "log₂(N) levels" }],
+          },
+        ],
+      },
+    ],
     frames: [
       {
         caption: "pow(2, 5): odd exponent -> split into 2 * pow(2, 2) * pow(2, 2) (halving n).",
@@ -299,10 +484,12 @@ const VISUALS: Record<string, { title: string; frames: AlgoFrame[] }> = {
 
 export function AlgoAdvancedVisualizer({ patternSlug }: { patternSlug: string }) {
   const [step, setStep] = useState(0);
+  const [variantIndex, setVariantIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
     setStep(0);
+    setVariantIndex(0);
   }, [patternSlug]);
 
   useEffect(() => {
@@ -310,7 +497,28 @@ export function AlgoAdvancedVisualizer({ patternSlug }: { patternSlug: string })
     setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
-  const spec = VISUALS[patternSlug] ?? {
+  const ALIAS_MAP: Record<string, string> = {
+    "recursion-divide-conquer": "recursion-divide-and-conquer",
+    "heaps-and-priority-queues": "heaps-priority-queues-k-way",
+    tries: "tries-prefix-bitwise",
+    "segment-trees-and-fenwick-trees": "segtree-fenwick-lazy-queries",
+    "graph-dsu-union-find-mst": "dsu-connectivity-mst",
+    backtracking: "backtracking-constraint-pruning",
+    "greedy-algorithms": "greedy-exchange-scheduling",
+    "bit-manipulation": "bit-manipulation-xor-basis",
+    "mathematical-algorithms": "math-combinatorics-matrix-exp",
+    "number-theory": "number-theory-sieves-gcd-crt",
+    "string-matching-kmp-z-rolling-hash": "string-matching-kmp-z-aho-suffix",
+    "computational-geometry": "geometry-convex-hull-sweep",
+    "advanced-range-query-algorithms": "advanced-range-mo-sparse-persistent",
+    "hashing-frequency-counting": "hashing-collision-composite-keys",
+    "binary-search-tree-operations-validation": "bst-ordered-operations-validation",
+    "binary-search-on-arrays": "binary-search-parametric-rotated",
+    "sorting-and-partitioning": "sorting-custom-comparators-inversions",
+  };
+
+  const resolvedKey = VISUALS[patternSlug] ? patternSlug : ALIAS_MAP[patternSlug] ?? patternSlug;
+  const spec: AlgoSpec = VISUALS[resolvedKey] ?? {
     title: "Algorithm State Progression",
     frames: [
       {
@@ -326,8 +534,15 @@ export function AlgoAdvancedVisualizer({ patternSlug }: { patternSlug: string })
     ],
   };
 
-  const safeStep = Math.min(step, spec.frames.length - 1);
-  const frame = spec.frames[safeStep];
+  const activeVariant =
+    spec.variants && spec.variants.length > 0
+      ? spec.variants[Math.min(variantIndex, spec.variants.length - 1)]
+      : null;
+  const activeTitle = activeVariant?.title ?? spec.title;
+  const activeFrames = activeVariant?.frames ?? spec.frames;
+
+  const safeStep = Math.min(step, activeFrames.length - 1);
+  const frame = activeFrames[safeStep];
 
   return (
     <div className="surface-panel rounded-[12px] p-6">
@@ -336,38 +551,61 @@ export function AlgoAdvancedVisualizer({ patternSlug }: { patternSlug: string })
           <span className="font-mono text-xs text-[var(--accent)]">
             Interactive Algorithm Visualiser
           </span>
-          <h3 className="text-xl text-[var(--text)]">{spec.title}</h3>
+          <h3 className="text-xl text-[var(--text)]">{activeTitle}</h3>
         </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
-            disabled={safeStep === 0}
-            className="btn-3d btn-3d-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
-            aria-label="Previous step"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-          </button>
-          <span className="font-mono text-xs text-[var(--text-secondary)]">
-            {safeStep + 1} / {spec.frames.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => setStep((s) => Math.min(spec.frames.length - 1, s + 1))}
-            disabled={safeStep === spec.frames.length - 1}
-            className="btn-3d btn-3d-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
-            aria-label="Next step"
-          >
-            <ChevronRight className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep(0)}
-            className="btn-3d btn-3d-secondary px-2.5 py-1.5 text-xs"
-            aria-label="Reset visualisation"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {spec.variants && spec.variants.length > 1 ? (
+            <div className="flex flex-wrap rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs">
+              {spec.variants.map((v, i) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => {
+                    setVariantIndex(i);
+                    setStep(0);
+                  }}
+                  className={`rounded-[6px] px-2.5 py-1 font-medium ${
+                    variantIndex === i
+                      ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text)]"
+                  }`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.max(0, s - 1))}
+              disabled={safeStep === 0}
+              className="btn-3d btn-3d-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+              aria-label="Previous step"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
+              {safeStep + 1} / {activeFrames.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.min(activeFrames.length - 1, s + 1))}
+              disabled={safeStep === activeFrames.length - 1}
+              className="btn-3d btn-3d-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+              aria-label="Next step"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep(0)}
+              className="btn-3d btn-3d-secondary px-2.5 py-1.5 text-xs"
+              aria-label="Reset visualisation"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 
