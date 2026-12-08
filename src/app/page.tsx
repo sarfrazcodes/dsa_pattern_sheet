@@ -2,13 +2,15 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Compass, Layers, Target } from "lucide-react";
-import { SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
 import { SEED_QUESTIONS } from "@/lib/seed/questions";
+import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
 import { ALL_CURRICULUM_PATTERNS } from "@/components/three/learningMapData";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LearningMapLazy } from "@/components/three/LearningMapLazy";
 import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
 import { TopicIllustration } from "@/components/topics/TopicIllustration";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "GrabDSA — Understand the pattern. Master the problem.",
@@ -17,8 +19,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function LandingPage() {
-  const featuredTopics = SEED_TOPICS.filter((t) =>
+export default async function LandingPage() {
+  const { topics, patterns, topicPatterns } = await loadPublicCurriculum();
+  const hasLivePatterns = patterns.length > 8;
+  const displayPatternTotal = hasLivePatterns ? patterns.length : ALL_CURRICULUM_PATTERNS.length;
+
+  const featuredTopics = topics.filter((t) =>
     [
       "arrays",
       "strings",
@@ -81,13 +87,13 @@ export default function LandingPage() {
             <div>
               <dt className="text-xs font-medium text-[var(--text-secondary)]">Topics</dt>
               <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
-                {SEED_TOPICS.length}
+                {topics.length}
               </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-[var(--text-secondary)]">Shared Patterns</dt>
               <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
-                {ALL_CURRICULUM_PATTERNS.length}
+                {displayPatternTotal}
               </dd>
             </div>
             <div>
@@ -208,13 +214,17 @@ export default function LandingPage() {
             </h2>
           </div>
           <Link href="/topics" className="text-sm font-semibold text-[var(--accent)] hover:underline">
-            View all {SEED_TOPICS.length} topics →
+            View all {topics.length} topics →
           </Link>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {featuredTopics.map((topic) => {
-            const patCount = SEED_TOPIC_PATTERNS.filter((tp) => tp.topicId === topic.id).length;
+            const liveCount = topicPatterns.filter((tp) => tp.topicId === topic.id).length;
+            const fallbackCount = ALL_CURRICULUM_PATTERNS.filter((p) =>
+              p.topics.includes(topic.slug)
+            ).length;
+            const patCount = hasLivePatterns ? liveCount : Math.max(liveCount, fallbackCount);
             return (
               <Link
                 key={topic.id}
@@ -225,7 +235,7 @@ export default function LandingPage() {
                   <div className="flex items-center justify-between gap-2">
                     <TopicIllustration slug={topic.slug} category={topic.category} />
                     <span className="font-mono text-xs text-[var(--text-secondary)]">
-                      {patCount} patterns
+                      {patCount} {patCount === 1 ? "pattern" : "patterns"}
                     </span>
                   </div>
                   <h3 className="mt-3 text-xl text-[var(--text)] group-hover:text-[var(--accent)]">
