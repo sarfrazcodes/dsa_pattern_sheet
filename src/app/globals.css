@@ -113,6 +113,15 @@
   cursor: not-allowed;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Interactive Card Depth */
 .card-interactive {
   background-color: var(--surface);

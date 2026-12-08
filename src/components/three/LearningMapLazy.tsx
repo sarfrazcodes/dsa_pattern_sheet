@@ -155,53 +155,57 @@ export function LearningMapLazy({
       }
     >
       {/* Top Legend & Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--text)]">
+      <div className="flex flex-col gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--text)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4">
         <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--accent)]">
-          <Layers className="h-3.5 w-3.5" />
-          <span>
+          <Layers className="h-3.5 w-3.5 shrink-0" />
+          <span className="leading-snug">
             3D DSA Pattern Network ({topicCount} Topics · {patternCount} Patterns)
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-secondary)] sm:gap-4">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
-            Topics
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[var(--accent-secondary)]" />
-            Patterns
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedNode(graph.nodes[0] ?? LEARNING_MAP_NODES[0]);
-              setResetTick((t) => t + 1);
-            }}
-            title="Reset camera focus"
-            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text)]"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>Reset</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsFullscreen((prev) => !prev)}
-            title={isFullscreen ? "Exit full screen (Esc)" : "Open full screen"}
-            aria-label={isFullscreen ? "Exit full screen" : "Open full screen"}
-            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text)]"
-          >
-            {isFullscreen ? (
-              <>
-                <Minimize2 className="h-3 w-3" />
-                <span>Exit Full Screen</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="h-3 w-3" />
-                <span>Full Screen</span>
-              </>
-            )}
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] sm:justify-end sm:gap-4">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
+              Topics
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent-secondary)]" />
+              Patterns
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedNode(graph.nodes[0] ?? LEARNING_MAP_NODES[0]);
+                setResetTick((t) => t + 1);
+              }}
+              title="Reset camera focus"
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-[5px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text)] sm:min-h-0 sm:px-2 sm:py-0.5"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen((prev) => !prev)}
+              title={isFullscreen ? "Exit full screen (Esc)" : "Open full screen"}
+              aria-label={isFullscreen ? "Exit full screen" : "Open full screen"}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-[5px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text)] sm:min-h-0 sm:px-2 sm:py-0.5"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="h-3 w-3" />
+                  <span>Exit Full Screen</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3 w-3" />
+                  <span>Full Screen</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -279,15 +283,15 @@ export function LearningMapLazy({
       </div>
 
       {/* Selected / Active Node Inspector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface-2)] px-5 py-3.5 text-[var(--text)]">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent)]">
+      <div className="flex flex-col gap-3 border-t border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-3 text-[var(--text)] sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
+        <div className="min-w-0 sm:flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="shrink-0 rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent)]">
               {activeNode.kind === "topic" ? "Topic" : "Pattern"}
             </span>
-            <span className="font-serif text-lg">{activeNode.label}</span>
+            <span className="font-serif text-base leading-snug sm:text-lg">{activeNode.label}</span>
           </div>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+          <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-0.5">
             {activeNode.description || activeNode.subtitle}
           </p>
         </div>
@@ -297,13 +301,16 @@ export function LearningMapLazy({
             href={selectedNode.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-3d btn-3d-primary px-4 py-2 text-xs"
+            className="btn-3d btn-3d-primary min-h-[42px] w-full shrink-0 justify-center px-4 py-2 text-xs sm:min-h-0 sm:w-auto"
           >
             <span>Open Problem</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         ) : (
-          <Link href={selectedNode.href} className="btn-3d btn-3d-primary px-4 py-2 text-xs">
+          <Link
+            href={selectedNode.href}
+            className="btn-3d btn-3d-primary min-h-[42px] w-full shrink-0 justify-center px-4 py-2 text-xs sm:min-h-0 sm:w-auto"
+          >
             <span>Open {kindLabel}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>

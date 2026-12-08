@@ -104,7 +104,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-5 pb-8 sm:space-y-8 sm:pb-12">
-      <header className="grid gap-4 border-b border-[var(--border)] pb-4 sm:gap-6 sm:pb-6 lg:grid-cols-12 lg:items-end">
+      <header className="grid grid-cols-1 gap-4 border-b border-[var(--border)] pb-4 sm:gap-6 sm:pb-6 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
           <div className="flex items-center justify-between gap-2">
             <p className="font-mono text-[11px] text-[var(--accent)] sm:text-xs">Study Workspace</p>
@@ -151,7 +151,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <section className="grid gap-4 sm:gap-6 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
         <div className="surface-panel grid grid-cols-2 gap-3 rounded-[12px] p-3.5 sm:gap-4 sm:p-6 lg:col-span-8 xl:grid-cols-4">
           <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
             <div className="shrink-0 sm:hidden">
@@ -350,7 +350,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
         <div className="space-y-5 sm:space-y-6 lg:col-span-7">
           {nextSuggested ? (
             <div className="surface-panel rounded-[12px] p-4 sm:p-6">
@@ -389,7 +389,7 @@ export default function DashboardPage() {
             </div>
           ) : null}
 
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div className="surface-panel rounded-[12px] p-5">
               <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
                 <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />

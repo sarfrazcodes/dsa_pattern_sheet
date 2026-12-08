@@ -347,8 +347,8 @@ export default function ProfilePage() {
       </section>
 
       {/* Platform Breakdown & Activity */}
-      <div className="grid gap-8 lg:grid-cols-12">
-        <section className="surface-panel rounded-[10px] p-6 lg:col-span-5 space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-12">
+        <section className="surface-panel min-w-0 space-y-4 rounded-[10px] p-4 sm:p-6 lg:col-span-5">
           <h2 className="flex items-center gap-2 text-xl text-[var(--text)]">
             <Target className="h-5 w-5 text-[var(--accent)]" />
             <span>Platform Breakdown</span>
@@ -368,9 +368,9 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        <section className="surface-panel rounded-[10px] p-6 lg:col-span-7 space-y-4">
+        <section className="surface-panel min-w-0 space-y-4 rounded-[10px] p-4 sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-xl text-[var(--text)]">
+            <h2 className="flex items-center gap-2 text-lg text-[var(--text)] sm:text-xl">
               <Flame className="h-5 w-5 text-[var(--accent-secondary)]" />
               <span>Activity &amp; Consistency (28 Days)</span>
             </h2>
@@ -380,7 +380,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-14 gap-1.5 sm:grid-cols-14">
+          <div className="grid grid-cols-14 gap-1 sm:gap-1.5">
             {activity.heatmapDays.map((day) => {
               const intensity =
                 day.solvedCount === 0
@@ -398,7 +398,7 @@ export default function ProfilePage() {
             })}
           </div>
 
-          <div className="grid gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
             <div>
               <div className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
                 Recent Solved
@@ -462,7 +462,7 @@ export default function ProfilePage() {
           <Award className="h-5 w-5 text-[var(--accent)]" />
           <span>Achievements</span>
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {achievements.map((ach) => (
             <div
               key={ach.id}

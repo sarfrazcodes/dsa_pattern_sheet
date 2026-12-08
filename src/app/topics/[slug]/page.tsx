@@ -94,7 +94,7 @@ export default async function TopicDetailPage({
       />
 
       <header className="flex flex-col gap-3.5 border-b border-[var(--border)] pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6 sm:pb-6">
-        <div className="min-w-0 max-w-3xl flex-1">
+        <div className="w-full min-w-0 max-w-3xl sm:flex-1">
           <nav aria-label="Breadcrumb" className="mb-2 text-xs text-[var(--text-secondary)] sm:mb-3">
             <Link href="/" className="hover:text-[var(--text)]">
               Home

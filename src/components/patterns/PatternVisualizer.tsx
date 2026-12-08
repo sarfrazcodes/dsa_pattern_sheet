@@ -120,7 +120,7 @@ function buildMonotonicStackFrames(): StepFrame[] {
   return steps.map((s) => ({
     caption: s.note,
     render: (
-      <div className="grid gap-4 py-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 py-3 sm:grid-cols-2">
         <div>
           <div className="mb-2 font-mono text-xs text-[var(--text-secondary)]">
             Input &amp; Resolved Wait Days

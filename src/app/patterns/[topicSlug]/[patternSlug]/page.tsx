@@ -216,7 +216,7 @@ export default async function TopicPatternPage({
       {/* Mobile Section Jump Bar */}
       <nav
         aria-label="Pattern sections"
-        className="sticky top-[56px] z-20 -mx-4 flex items-center gap-2 overflow-x-auto border-b border-[var(--border)] bg-[var(--bg)]/95 px-4 py-2 backdrop-blur-md lg:hidden"
+        className="no-scrollbar sticky top-[56px] z-20 -mx-4 flex items-center gap-2 overflow-x-auto border-b border-[var(--border)] bg-[var(--bg)]/95 px-4 py-2 backdrop-blur-md lg:hidden"
       >
         {[
           { href: "#intuition", label: "Intuition" },

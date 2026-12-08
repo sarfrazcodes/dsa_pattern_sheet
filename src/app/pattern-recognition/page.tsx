@@ -55,7 +55,7 @@ function PatternRecognitionContent() {
         </div>
       </header>
 
-      <div className="grid gap-5 sm:gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
           <PatternRecognitionQuiz showFilters initialTopicSlug={initialTopicSlug} />
         </div>

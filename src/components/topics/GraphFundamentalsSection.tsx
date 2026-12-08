@@ -143,7 +143,7 @@ export function GraphFundamentalsSection() {
           </div>
         </div>
 
-        <div className="space-y-4 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-5 lg:col-span-7">
+        <div className="min-w-0 space-y-4 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-3.5 sm:p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--text)]">
               <Code2 className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -167,11 +167,11 @@ export function GraphFundamentalsSection() {
             </div>
           </div>
 
-          <pre className="overflow-x-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-4 font-mono text-xs leading-relaxed text-[var(--text)]">
+          <pre className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text)] sm:p-4">
             {activeRep.cpp}
           </pre>
 
-          <div className="grid gap-3 sm:grid-cols-3 text-xs">
+          <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-3 sm:gap-3">
             <div className="rounded-[8px] bg-[var(--surface)] p-3">
               <div className="text-[var(--text-secondary)]">Memory</div>
               <div className="mt-0.5 font-mono font-semibold text-[var(--text)]">{activeRep.memory}</div>
@@ -194,7 +194,7 @@ export function GraphFundamentalsSection() {
 
       {/* 25 Essential Graph Concepts */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg text-[var(--text)]">
             25 Essential Graph Concepts
           </h3>
@@ -217,7 +217,7 @@ export function GraphFundamentalsSection() {
           </button>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {visibleConcepts.map((c) => (
             <div
               key={c.num}

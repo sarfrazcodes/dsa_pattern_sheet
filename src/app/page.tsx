@@ -71,7 +71,7 @@ export default async function LandingPage() {
       />
 
       {/* Hero + Integrated 3D Learning Map */}
-      <section className="grid items-center gap-6 border-b border-[var(--border)] pb-8 pt-1 sm:gap-10 sm:pb-14 sm:pt-2 lg:grid-cols-12 lg:gap-12 lg:pb-16">
+      <section className="grid grid-cols-1 items-center gap-6 border-b border-[var(--border)] pb-8 pt-1 sm:gap-10 sm:pb-14 sm:pt-2 lg:grid-cols-12 lg:gap-12 lg:pb-16">
         <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--accent)] shadow-[var(--shadow-subtle)] sm:px-3.5">
             <span className="h-2 w-2 rounded-full bg-[var(--accent-secondary)]" />
@@ -132,14 +132,14 @@ export default async function LandingPage() {
       </section>
 
       {/* Methodology */}
-      <section className="grid gap-6 sm:gap-10 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <p className="font-mono text-xs font-medium text-[var(--accent)]">01 · Methodology</p>
           <h2 className="mt-1.5 text-2xl text-[var(--text)] sm:mt-2 sm:text-3xl">
             Why separating Topics from Patterns changes how you solve
           </h2>
         </div>
-        <div className="grid gap-3.5 sm:grid-cols-3 sm:gap-6 lg:col-span-8">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-6 lg:col-span-8">
           <div className="surface-panel rounded-[10px] p-4 sm:p-6">
             <div className="font-mono text-xs text-[var(--accent-secondary)]">Step 1</div>
             <h3 className="mt-1.5 text-lg text-[var(--text)] sm:mt-2 sm:text-xl">Anchor in the Topic</h3>
@@ -178,7 +178,7 @@ export default async function LandingPage() {
           </h2>
         </div>
 
-        <div className="grid gap-6 sm:gap-10 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:gap-10 md:grid-cols-2">
           <div className="flex flex-col justify-between border-l-2 border-[var(--accent-secondary)] pl-4 sm:pl-6">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent-secondary)] sm:text-sm">
@@ -284,7 +284,7 @@ export default async function LandingPage() {
       </section>
 
       {/* Interactive Visualisation Preview */}
-      <section className="grid items-center gap-6 sm:gap-10 lg:grid-cols-12">
+      <section className="grid grid-cols-1 items-center gap-6 sm:gap-10 lg:grid-cols-12">
         <div className="space-y-3 sm:space-y-4 lg:col-span-5">
           <p className="font-mono text-xs font-medium text-[var(--accent-secondary)]">
             04 · Interactive Visualisations
@@ -312,7 +312,7 @@ export default async function LandingPage() {
 
       {/* Final CTA */}
       <section className="rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] p-5 shadow-[var(--shadow-subtle)] sm:p-8 lg:p-12">
-        <div className="grid items-center gap-5 sm:gap-8 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-center gap-5 sm:gap-8 lg:grid-cols-12">
           <div className="space-y-2.5 sm:space-y-3 lg:col-span-8">
             <div className="inline-flex items-center gap-2 font-mono text-xs text-[var(--accent)]">
               <Layers className="h-4 w-4" />
