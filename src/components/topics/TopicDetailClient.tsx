@@ -10,6 +10,7 @@ import {
 } from "@/domain/progress";
 import { ProgressBar } from "@/components/ui/Badges";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 import { QuestionTable } from "@/components/questions/QuestionTable";
 import { PatternRecognitionQuiz } from "@/components/patterns/PatternRecognitionQuiz";
 import { GraphFundamentalsSection } from "@/components/topics/GraphFundamentalsSection";
@@ -79,7 +80,7 @@ export function TopicDetailClient({
   );
 
   return (
-    <div className="space-y-10">
+    <div className="min-w-0 space-y-6 sm:space-y-10">
       <div className="surface-panel grid grid-cols-2 gap-3 rounded-[10px] p-3.5 sm:grid-cols-4 sm:gap-4 sm:p-6">
         <div>
           <div className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">
@@ -165,7 +166,7 @@ export function TopicDetailClient({
             .
           </div>
         ) : (
-          <div className="grid gap-3.5 sm:gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:gap-5 md:grid-cols-2">
             {topicPatterns.map((tp, idx) => {
               const pattern = activePatterns.find((p) => p.id === tp.patternId);
               const tpStats = calculateTopicPatternProgress(
@@ -176,32 +177,41 @@ export function TopicDetailClient({
               );
 
               return (
-                <Link
+                <div
                   key={tp.id}
-                  href={`/patterns/${topicSlug}/${tp.slug}`}
-                  className="card-interactive group flex flex-col justify-between rounded-[10px] p-4 sm:p-6"
+                  className="card-interactive group relative flex min-w-0 flex-col justify-between rounded-[10px] p-4 sm:p-6"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[var(--accent)]">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[var(--accent)]">
                         <BookOpen className="h-3.5 w-3.5" />
                         Module {idx + 1}
                       </span>
-                      <span className="truncate font-mono">{tp.timeComplexity}</span>
+                      <span className="min-w-0 break-words font-mono text-[11px] sm:text-xs">
+                        {tp.timeComplexity}
+                      </span>
                     </div>
 
                     <div className="mt-1.5 flex items-start justify-between gap-2 sm:mt-2">
-                      <h3 className="text-lg text-[var(--text)] group-hover:text-[var(--accent)] sm:text-2xl">
-                        {pattern?.name ?? tp.slug}
+                      <h3 className="min-w-0 text-lg text-[var(--text)] group-hover:text-[var(--accent)] sm:text-2xl">
+                        <Link
+                          href={`/patterns/${topicSlug}/${tp.slug}`}
+                          className="after:absolute after:inset-0 focus:outline-none"
+                        >
+                          {pattern?.name ?? tp.slug}
+                        </Link>
                       </h3>
                       <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)] sm:mt-1.5" />
                     </div>
 
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:line-clamp-none sm:text-sm">
-                      {tp.introduction}
-                    </p>
+                    <ExpandableText
+                      text={tp.introduction}
+                      threshold={110}
+                      clampClass="line-clamp-2 sm:line-clamp-none"
+                      className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-sm"
+                    />
 
-                    <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
+                    <div className="relative z-10 mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
                       {tp.problemKeywords.slice(0, 4).map((kw) => (
                         <span
                           key={kw}
@@ -228,7 +238,7 @@ export function TopicDetailClient({
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
                   </div>
-                </Link>
+                </div>
               );
             })}
           </div>

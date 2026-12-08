@@ -18,6 +18,7 @@ import {
 import { useDsa } from "@/context/DsaContext";
 import type { PatternRecognitionQuestion } from "@/domain/types";
 import { DifficultyBadge, PlatformBadge } from "@/components/ui/Badges";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 
 interface PatternRecognitionQuizProps {
   /** Lock the quiz to a specific topic/data structure slug (e.g. "arrays"). */
@@ -151,11 +152,10 @@ export function PatternRecognitionQuiz({
             <button
               type="button"
               onClick={() => handleTopicChange("all")}
-              className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${
-                selectedTopicSlug === "all"
+              className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${selectedTopicSlug === "all"
                   ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                   : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
-              }`}
+                }`}
             >
               All Topics ({snapshot.patternRecognitionQuestions.length})
             </button>
@@ -181,11 +181,10 @@ export function PatternRecognitionQuiz({
                     key={t.id}
                     type="button"
                     onClick={() => handleTopicChange(t.slug)}
-                    className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${
-                      selectedTopicSlug === t.slug
+                    className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${selectedTopicSlug === t.slug
                         ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                         : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
-                    }`}
+                      }`}
                   >
                     {t.name} ({count})
                   </button>
@@ -220,11 +219,10 @@ export function PatternRecognitionQuiz({
                 key={d}
                 type="button"
                 onClick={() => handleDifficultyChange(d)}
-                className={`rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors ${
-                  difficultyFilter === d
+                className={`rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors ${difficultyFilter === d
                     ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
                     : "text-[var(--text-secondary)] hover:text-[var(--text)]"
-                }`}
+                  }`}
               >
                 {d === "all" ? "Medium & Hard" : d}
               </button>
@@ -275,9 +273,12 @@ export function PatternRecognitionQuiz({
               <div className="font-mono text-[11px] text-[var(--text-secondary)] sm:text-xs">
                 Blind Problem Statement &amp; Constraints
               </div>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--text)] sm:mt-1.5 sm:text-base">
-                {current.promptScenario}
-              </p>
+              <ExpandableText
+                text={current.promptScenario}
+                threshold={200}
+                clampClass="line-clamp-4 sm:line-clamp-none"
+                className="mt-1 text-sm leading-relaxed text-[var(--text)] sm:mt-1.5 sm:text-base"
+              />
             </div>
 
             {phase === "unanswered" ? (
@@ -286,7 +287,7 @@ export function PatternRecognitionQuiz({
                   Which pattern is this problem coming from?
                 </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                   {current.options.map((opt, idx) => {
                     const isSelected = selectedPatternId === opt.patternId;
                     const letter = String.fromCharCode(65 + idx);
@@ -295,18 +296,16 @@ export function PatternRecognitionQuiz({
                         key={opt.patternId}
                         type="button"
                         onClick={() => setSelectedPatternId(opt.patternId)}
-                        className={`flex min-h-[52px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:items-start sm:p-4 ${
-                          isSelected
+                        className={`flex min-h-[52px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:items-start sm:p-4 ${isSelected
                             ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
                             : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--text-secondary)]"
-                        }`}
+                          }`}
                       >
                         <span
-                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold sm:mt-0.5 sm:h-6 sm:w-6 ${
-                            isSelected
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold sm:mt-0.5 sm:h-6 sm:w-6 ${isSelected
                               ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                               : "bg-[var(--surface)] text-[var(--text-secondary)]"
-                          }`}
+                            }`}
                         >
                           {letter}
                         </span>
@@ -381,11 +380,10 @@ export function PatternRecognitionQuiz({
             {phase === "revealed" ? (
               <div className="animate-editorial-in mt-6 space-y-5 border-t border-[var(--border)] pt-6">
                 <div
-                  className={`flex items-start gap-3 rounded-[10px] border p-4 ${
-                    isCorrect
+                  className={`flex items-start gap-3 rounded-[10px] border p-4 ${isCorrect
                       ? "border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] text-[var(--status-solved-fg)]"
                       : "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--text)]"
-                  }`}
+                    }`}
                 >
                   {isCorrect ? (
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
@@ -422,12 +420,15 @@ export function PatternRecognitionQuiz({
                       </span>
                     </div>
                   </div>
-                  <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text)]">
-                    {current.completeApproach}
-                  </p>
+                  <ExpandableText
+                    text={current.completeApproach}
+                    threshold={220}
+                    clampClass="line-clamp-5 sm:line-clamp-none"
+                    className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text)]"
+                  />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
                   <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
                     <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                       Key Recognition Signals

@@ -530,7 +530,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           key={pathname}
           className="animate-editorial-in w-full min-w-0 flex-1 overflow-x-clip px-4 pb-24 pt-4 sm:px-6 lg:px-[clamp(1rem,3vw,2.75rem)] lg:py-8"
         >
-          <div className="mx-auto w-full max-w-[1550px]">
+          <div className="mx-auto w-full min-w-0 max-w-[1550px]">
             {isConfigured && !user ? (
               <div className="mb-4 flex flex-col gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
                 <div className="flex items-start gap-2 sm:items-center">

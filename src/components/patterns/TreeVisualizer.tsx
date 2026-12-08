@@ -166,7 +166,7 @@ export function TreeVisualizer({ patternSlug }: { patternSlug: string }) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-12 md:items-center">
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-12 md:items-center">
         <div className="md:col-span-6">
           <svg
             viewBox="0 0 320 190"

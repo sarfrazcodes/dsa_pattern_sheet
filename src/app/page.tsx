@@ -10,6 +10,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { LearningMapLazy } from "@/components/three/LearningMapLazy";
 import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
 import { TopicIllustration } from "@/components/topics/TopicIllustration";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 
 export const revalidate = 300;
 
@@ -238,7 +239,7 @@ export default async function LandingPage() {
           </Link>
         </div>
 
-        <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {featuredTopics.map((topic) => {
             const liveCount = topicPatterns.filter((tp) => tp.topicId === topic.id).length;
             const fallbackCount = ALL_CURRICULUM_PATTERNS.filter((p) =>
@@ -246,12 +247,11 @@ export default async function LandingPage() {
             ).length;
             const patCount = hasLivePatterns ? liveCount : Math.max(liveCount, fallbackCount);
             return (
-              <Link
+              <div
                 key={topic.id}
-                href={`/topics/${topic.slug}`}
-                className="card-interactive group flex flex-col justify-between rounded-[10px] p-4 sm:p-5"
+                className="card-interactive group relative flex min-w-0 flex-col justify-between rounded-[10px] p-4 sm:p-5"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <TopicIllustration slug={topic.slug} category={topic.category} />
                     <span className="font-mono text-xs text-[var(--text-secondary)]">
@@ -259,17 +259,25 @@ export default async function LandingPage() {
                     </span>
                   </div>
                   <h3 className="mt-2.5 text-lg text-[var(--text)] group-hover:text-[var(--accent)] sm:mt-3 sm:text-xl">
-                    {topic.name}
+                    <Link
+                      href={`/topics/${topic.slug}`}
+                      className="after:absolute after:inset-0 focus:outline-none"
+                    >
+                      {topic.name}
+                    </Link>
                   </h3>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:line-clamp-none sm:text-sm">
-                    {topic.summary}
-                  </p>
+                  <ExpandableText
+                    text={topic.summary}
+                    threshold={95}
+                    clampClass="line-clamp-2 sm:line-clamp-none"
+                    className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-sm"
+                  />
                 </div>
                 <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] sm:mt-4">
                   <span>Open module</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </Link>
+              </div>
             );
           })}
         </div>

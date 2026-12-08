@@ -24,6 +24,7 @@ import { DpVisualizer } from "@/components/patterns/DpVisualizer";
 import { AlgoAdvancedVisualizer } from "@/components/patterns/AlgoAdvancedVisualizer";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { CopyCodeButton } from "@/components/ui/CopyCodeButton";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 
 export const revalidate = 3600;
 
@@ -235,25 +236,34 @@ export default async function TopicPatternPage({
         ))}
       </nav>
 
-      <div id="intuition" className="grid scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
-        <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+      <div id="intuition" className="grid grid-cols-1 scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
+        <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
           <h2 className="text-xl text-[var(--text)] sm:text-2xl">Why This Pattern Matters</h2>
-          <p className="mt-2.5 max-w-[65ch] text-sm leading-relaxed text-[var(--text)]/90 sm:mt-3 sm:text-[15px]">
-            {tp.detailedExplanation}
-          </p>
+          <ExpandableText
+            text={tp.detailedExplanation}
+            threshold={220}
+            clampClass="line-clamp-4 sm:line-clamp-none"
+            className="mt-2.5 max-w-[65ch] text-sm leading-relaxed text-[var(--text)]/90 sm:mt-3 sm:text-[15px]"
+          />
           <h3 className="mt-4 font-mono text-xs font-semibold text-[var(--accent)] sm:mt-6">
             How It Works
           </h3>
-          <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
-            {tp.howItWorks}
-          </p>
+          <ExpandableText
+            text={tp.howItWorks}
+            threshold={220}
+            clampClass="line-clamp-4 sm:line-clamp-none"
+            className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]"
+          />
         </section>
 
-        <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+        <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
           <h2 className="text-xl text-[var(--text)] sm:text-2xl">Recognition Clues</h2>
-          <p className="mt-2.5 max-w-[65ch] text-sm leading-relaxed text-[var(--text)]/90 sm:mt-3 sm:text-[15px]">
-            {tp.whenToUse}
-          </p>
+          <ExpandableText
+            text={tp.whenToUse}
+            threshold={220}
+            clampClass="line-clamp-4 sm:line-clamp-none"
+            className="mt-2.5 max-w-[65ch] text-sm leading-relaxed text-[var(--text)]/90 sm:mt-3 sm:text-[15px]"
+          />
           <ul className="mt-4 space-y-2.5 text-[15px] text-[var(--text-secondary)]">
             {tp.recognitionClues.map((clue) => (
               <li key={clue} className="flex items-start gap-2.5">
@@ -326,15 +336,15 @@ export default async function TopicPatternPage({
         </section>
       ) : null}
 
-      <div id="dry-run" className="grid scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
-        <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+      <div id="dry-run" className="grid grid-cols-1 scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
+        <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
           <h2 className="text-xl text-[var(--text)] sm:text-2xl">Step-by-Step Dry Run</h2>
           <pre className="mt-3 max-w-full overflow-x-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3 font-mono text-xs leading-relaxed text-[var(--text)] sm:mt-4 sm:p-4">
             {tp.visualDryRun}
           </pre>
         </section>
 
-        <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+        <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
           <h2 className="text-xl text-[var(--text)] sm:text-2xl">Algorithm Steps</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[var(--text)]/90 sm:mt-4 sm:space-y-2.5 sm:text-[15px]">
             {tp.stepByStepAlgorithm.map((step) => (
@@ -369,8 +379,8 @@ export default async function TopicPatternPage({
         </pre>
       </section>
 
-      <div id="mistakes" className="grid scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
-        <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+      <div id="mistakes" className="grid grid-cols-1 scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
+        <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
           <h2 className="flex items-center gap-2 text-xl text-[var(--text)] sm:text-2xl">
             <AlertTriangle className="h-5 w-5 text-[var(--accent-secondary)]" />
             <span>Common Mistakes</span>
@@ -384,7 +394,7 @@ export default async function TopicPatternPage({
           </ul>
         </section>
 
-        <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+        <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
           <h2 className="text-xl text-[var(--text)] sm:text-2xl">Related Patterns</h2>
           <div className="mt-3 flex flex-wrap gap-2 sm:mt-4 sm:gap-2.5">
             {relatedTopicPatterns.map((rel) => {
@@ -407,21 +417,27 @@ export default async function TopicPatternPage({
 
       {extendedGuide ? (
         <div className="space-y-4 sm:space-y-8">
-          <div className="grid gap-4 sm:gap-8 lg:grid-cols-12">
-            <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+          <div className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-12">
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
               <h2 className="text-xl text-[var(--text)] sm:text-2xl">Mental Model &amp; Correctness</h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-[var(--text)]/90 sm:mt-3 sm:text-[15px]">
-                {extendedGuide.mentalModel}
-              </p>
+              <ExpandableText
+                text={extendedGuide.mentalModel}
+                threshold={220}
+                clampClass="line-clamp-4 sm:line-clamp-none"
+                className="mt-2.5 text-sm leading-relaxed text-[var(--text)]/90 sm:mt-3 sm:text-[15px]"
+              />
               <h3 className="mt-4 font-mono text-xs font-semibold text-[var(--accent)] sm:mt-5">
                 Why It Is Correct
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
-                {extendedGuide.correctnessReasoning}
-              </p>
+              <ExpandableText
+                text={extendedGuide.correctnessReasoning}
+                threshold={220}
+                clampClass="line-clamp-4 sm:line-clamp-none"
+                className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]"
+              />
             </section>
 
-            <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
               <h2 className="text-xl text-[var(--text)] sm:text-2xl">When Not to Use &amp; Edge Cases</h2>
               <ul className="mt-2.5 space-y-2 text-sm text-[var(--text-secondary)] sm:mt-3">
                 {extendedGuide.whenNotToUse.map((item) => (
@@ -439,8 +455,8 @@ export default async function TopicPatternPage({
             </section>
           </div>
 
-          <div className="grid gap-4 sm:gap-8 lg:grid-cols-12">
-            <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+          <div className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-12">
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
               <h2 className="text-xl text-[var(--text)] sm:text-2xl">Key Variations &amp; Required C++ STL</h2>
               <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3">
                 {extendedGuide.variations.map((v) => (
@@ -465,7 +481,7 @@ export default async function TopicPatternPage({
               </ul>
             </section>
 
-            <section className="surface-panel rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
               <h2 className="text-xl text-[var(--text)] sm:text-2xl">
                 Interview Applications &amp; Practice Roadmap
               </h2>

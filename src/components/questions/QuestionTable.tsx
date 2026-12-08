@@ -155,11 +155,10 @@ export function QuestionTable({
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-semibold transition-colors ${
-                  activeFilterCount > 0
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-semibold transition-colors ${activeFilterCount > 0
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
-                }`}
+                  }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
@@ -484,9 +483,8 @@ export function QuestionTable({
                   {q.learningObjective ? (
                     <div className="mt-1">
                       <p
-                        className={`text-xs leading-relaxed text-[var(--text-secondary)] ${
-                          descExpanded ? "" : "line-clamp-2"
-                        }`}
+                        className={`text-xs leading-relaxed text-[var(--text-secondary)] ${descExpanded ? "" : "line-clamp-2"
+                          }`}
                       >
                         {q.learningObjective}
                       </p>
@@ -499,9 +497,9 @@ export function QuestionTable({
                               [q.id]: !prev[q.id],
                             }))
                           }
-                          className="mt-0.5 text-[11px] font-medium text-[var(--accent)]"
+                          className="mt-0.5 inline-flex min-h-[30px] items-center text-xs font-semibold text-[var(--accent)]"
                         >
-                          {descExpanded ? "Less" : "More"}
+                          {descExpanded ? "Show less" : "Read more"}
                         </button>
                       ) : null}
                     </div>
@@ -540,11 +538,10 @@ export function QuestionTable({
                           ? openAuthPrompt("save personal notes and mistake logs")
                           : setExpandedId(isExpanded ? null : q.id)
                       }
-                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium ${
-                        hasNotes
+                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium ${hasNotes
                           ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                           : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
-                      }`}
+                        }`}
                     >
                       <FileText className="h-3.5 w-3.5" />
                       <span>Notes</span>

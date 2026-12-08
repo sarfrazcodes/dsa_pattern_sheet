@@ -682,7 +682,7 @@ export function GraphVisualizer({ patternSlug }: { patternSlug: string }) {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-12">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-6 lg:grid-cols-12">
         <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-3 lg:col-span-7">
           <svg viewBox="0 0 465 220" className="h-auto w-full" role="img" aria-label={title}>
             <defs>

@@ -609,7 +609,7 @@ export function AlgoAdvancedVisualizer({ patternSlug }: { patternSlug: string })
         </div>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-12">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-6 lg:grid-cols-12">
         <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4 lg:col-span-7">
           {frame.cells.map((c, i) => (
             <div

@@ -174,8 +174,8 @@ export function LinkedListVisualizer({ patternSlug }: { patternSlug: string }) {
             node.highlight === "accent"
               ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text)]"
               : node.highlight === "secondary"
-              ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--text)]"
-              : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]";
+                ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--text)]"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]";
 
           return (
             <React.Fragment key={`${idx}-${node.val}`}>

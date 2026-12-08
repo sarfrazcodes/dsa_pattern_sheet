@@ -431,22 +431,20 @@ export function DpVisualizer({ patternSlug }: { patternSlug: string }) {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-12">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-6 lg:grid-cols-12">
         <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4 lg:col-span-7">
           {frame.arrayCells ? (
             <div className="flex flex-wrap gap-2.5">
               {frame.arrayCells.map((cell, i) => (
                 <div
                   key={i}
-                  className={`min-w-[68px] rounded-[8px] border p-2.5 text-center ${
-                    reducedMotion ? "" : "transition-colors duration-200"
-                  } ${
-                    cell.active
+                  className={`min-w-[68px] rounded-[8px] border p-2.5 text-center ${reducedMotion ? "" : "transition-colors duration-200"
+                    } ${cell.active
                       ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
                       : cell.dep
-                      ? "border-[var(--accent-secondary)] bg-[var(--surface)] text-[var(--text)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
-                  }`}
+                        ? "border-[var(--accent-secondary)] bg-[var(--surface)] text-[var(--text)]"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                    }`}
                 >
                   <div className="font-mono text-[10px] opacity-80">{cell.label}</div>
                   <div className="mt-0.5 font-mono text-sm font-bold">{cell.val}</div>
@@ -477,15 +475,14 @@ export function DpVisualizer({ patternSlug }: { patternSlug: string }) {
                       {row.map((cell, ci) => (
                         <td key={ci} className="p-1">
                           <div
-                            className={`flex h-10 w-10 items-center justify-center rounded-[6px] border font-bold ${
-                              cell.blocked
+                            className={`flex h-10 w-10 items-center justify-center rounded-[6px] border font-bold ${cell.blocked
                                 ? "border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] text-[var(--status-revision-fg)]"
                                 : cell.active
-                                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
-                                : cell.dep
-                                ? "border-[var(--accent-secondary)] bg-[var(--surface)] text-[var(--text)]"
-                                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
-                            }`}
+                                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                                  : cell.dep
+                                    ? "border-[var(--accent-secondary)] bg-[var(--surface)] text-[var(--text)]"
+                                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                              }`}
                           >
                             {cell.val}
                           </div>
@@ -499,7 +496,7 @@ export function DpVisualizer({ patternSlug }: { patternSlug: string }) {
           ) : null}
         </div>
 
-        <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+        <div className="min-w-0 flex flex-col justify-between gap-4 lg:col-span-5">
           <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <div className="font-mono text-xs font-semibold text-[var(--accent)]">
               Step {safeStep + 1} Explanation

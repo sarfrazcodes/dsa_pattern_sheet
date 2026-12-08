@@ -20,17 +20,17 @@ export function GraphFundamentalsSection() {
   const activeRep = GRAPH_REPRESENTATIONS[selectedRep];
 
   return (
-    <section className="space-y-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
+    <section className="min-w-0 space-y-5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:space-y-6 sm:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] pb-4 sm:gap-4 sm:pb-5">
         <div>
           <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
             <Network className="h-3.5 w-3.5" />
             <span>Part 1 · Graph Fundamentals &amp; C++ Representations</span>
           </div>
-          <h2 className="text-2xl text-[var(--text)] sm:text-3xl">
+          <h2 className="text-xl text-[var(--text)] sm:text-3xl">
             Core Graph Theory &amp; Representation Primer
           </h2>
-          <p className="mt-1 max-w-3xl text-sm text-[var(--text-secondary)]">
+          <p className="mt-1 max-w-3xl text-xs text-[var(--text-secondary)] sm:text-sm">
             Master the 25 essential graph terms, compare Adjacency Matrix vs Adjacency List memory
             and traversal costs, and understand 0-based (LeetCode) vs 1-based (Codeforces)
             indexing before diving into the 6 patterns.
@@ -39,8 +39,8 @@ export function GraphFundamentalsSection() {
       </div>
 
       {/* Interactive Representation & Graph Type Explorer */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-4 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-5 lg:col-span-5">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+        <div className="min-w-0 space-y-4 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4 sm:p-5 lg:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-semibold text-[var(--text)]">
               Interactive Graph Modes

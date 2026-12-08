@@ -19,27 +19,27 @@ export function DpFundamentalsSection() {
   const activeImpl = FIBONACCI_IMPLEMENTATIONS[selectedImpl];
 
   return (
-    <section className="space-y-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
-      <div className="border-b border-[var(--border)] pb-5">
+    <section className="min-w-0 space-y-5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:space-y-6 sm:p-8">
+      <div className="border-b border-[var(--border)] pb-4 sm:pb-5">
         <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
           <Layers className="h-3.5 w-3.5" />
           <span>Part 1 · Dynamic Programming Foundations</span>
         </div>
-        <h2 className="text-2xl text-[var(--text)] sm:text-3xl">
+        <h2 className="text-xl text-[var(--text)] sm:text-3xl">
           How to Think in Dynamic Programming
         </h2>
-        <p className="mt-1 max-w-3xl text-sm text-[var(--text-secondary)]">
+        <p className="mt-1 max-w-3xl text-xs text-[var(--text-secondary)] sm:text-sm">
           Master overlapping subproblems, optimal substructure, the 5-step DP thinking method, and
           how to transform exponential recursion into memoization, tabulation, and O(1) space.
         </p>
       </div>
 
       {/* 5-Step DP Thinking Method */}
-      <div className="grid gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-5 sm:gap-3">
         {FIVE_STEP_DP_METHOD.map((s) => (
           <div
             key={s.step}
-            className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4"
+            className="min-w-0 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-3.5 sm:p-4"
           >
             <div className="font-mono text-xs font-semibold text-[var(--accent)]">
               Step 0{s.step}
@@ -51,7 +51,7 @@ export function DpFundamentalsSection() {
       </div>
 
       {/* Fibonacci Evolution: Recursion -> Memoization -> Tabulation -> O(1) */}
-      <div className="space-y-4 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-5">
+      <div className="min-w-0 space-y-3.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-3.5 sm:space-y-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--text)]">
             <Code2 className="h-3.5 w-3.5 text-[var(--accent)]" />

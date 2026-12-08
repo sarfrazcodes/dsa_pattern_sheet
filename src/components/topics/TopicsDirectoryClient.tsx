@@ -10,6 +10,7 @@ import type { TopicCategory } from "@/domain/types";
 import type { PublicCurriculumData } from "@/lib/supabase/serverCurriculum";
 import { ProgressBar } from "@/components/ui/Badges";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 import { TopicIllustration } from "./TopicIllustration";
 
 type SortMode = "order" | "patterns" | "questions" | "name";
@@ -164,15 +165,15 @@ export function TopicsDirectoryClient({
             </span>
           </div>
 
-          <div className="grid gap-3.5 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
             {nineGroups
               .filter((g) => g.def.isCoreTopic)
               .map((group) => (
                 <div
                   key={group.def.slug}
-                  className="card-interactive flex flex-col justify-between rounded-[10px] p-4 sm:p-6"
+                  className="card-interactive relative flex min-w-0 flex-col justify-between rounded-[10px] p-4 sm:p-6"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-start justify-between gap-3">
                       <TopicIllustration
                         slug={group.def.primaryTopicSlug ?? group.def.slug}
@@ -184,22 +185,27 @@ export function TopicsDirectoryClient({
                       </span>
                     </div>
 
-                    <Link
-                      href={`/topics/${group.def.primaryTopicSlug}`}
-                      className="group mt-3 flex items-center justify-between gap-2 sm:mt-4"
-                    >
+                    <div className="group mt-3 flex items-center justify-between gap-2 sm:mt-4">
                       <h3 className="text-lg text-[var(--text)] group-hover:text-[var(--accent)] sm:text-xl">
-                        {group.def.numberLabel}. {group.def.name}
+                        <Link
+                          href={`/topics/${group.def.primaryTopicSlug}`}
+                          className="after:absolute after:inset-0 focus:outline-none"
+                        >
+                          {group.def.numberLabel}. {group.def.name}
+                        </Link>
                       </h3>
                       <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
-                    </Link>
+                    </div>
 
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:line-clamp-none sm:text-sm">
-                      {group.def.description}
-                    </p>
+                    <ExpandableText
+                      text={group.def.description}
+                      threshold={110}
+                      clampClass="line-clamp-2 sm:line-clamp-none"
+                      className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-sm"
+                    />
 
                     {group.orderedPatterns.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
+                      <div className="relative z-10 mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
                         {group.orderedPatterns.map(({ topicSlug, topicPattern, pattern }) => (
                           <Link
                             key={topicPattern.id}
@@ -307,14 +313,13 @@ export function TopicsDirectoryClient({
                 </span>
               </div>
 
-              <div className="grid gap-3.5 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3.5 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {dsList.map(({ topic, stats, patternCount, topicPatternNames }) => (
-                  <Link
+                  <div
                     key={topic.id}
-                    href={`/topics/${topic.slug}`}
-                    className="card-interactive group flex flex-col justify-between rounded-[10px] p-4 sm:p-6"
+                    className="card-interactive group relative flex min-w-0 flex-col justify-between rounded-[10px] p-4 sm:p-6"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-start justify-between gap-3">
                         <TopicIllustration slug={topic.slug} category={topic.category} />
                         <span className="font-mono text-xs text-[var(--text-secondary)]">
@@ -324,17 +329,25 @@ export function TopicsDirectoryClient({
 
                       <div className="mt-3 flex items-center justify-between gap-2 sm:mt-4">
                         <h3 className="text-lg text-[var(--text)] group-hover:text-[var(--accent)] sm:text-xl">
-                          {topic.name}
+                          <Link
+                            href={`/topics/${topic.slug}`}
+                            className="after:absolute after:inset-0 focus:outline-none"
+                          >
+                            {topic.name}
+                          </Link>
                         </h3>
                         <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
                       </div>
 
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:line-clamp-none sm:text-sm">
-                        {topic.summary}
-                      </p>
+                      <ExpandableText
+                        text={topic.summary}
+                        threshold={110}
+                        clampClass="line-clamp-2 sm:line-clamp-none"
+                        className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-sm"
+                      />
 
                       {topicPatternNames.length > 0 ? (
-                        <div className="mt-3 flex flex-wrap gap-1.5">
+                        <div className="relative z-10 mt-3 flex flex-wrap gap-1.5">
                           {topicPatternNames.map((name) => (
                             <span
                               key={name}
@@ -356,7 +369,7 @@ export function TopicsDirectoryClient({
                       </div>
                       <ProgressBar percent={stats.completionPercent} />
                     </div>
-                  </Link>
+                  </div>
                 ))}
               </div>
             </section>
