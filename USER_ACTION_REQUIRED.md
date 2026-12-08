@@ -8,12 +8,15 @@ This guide explains what is already complete in code and every step **you person
 
 - Configured centralized production URL & preview-noindex handling (`src/lib/seo/config.ts`, `.env.example`, `src/middleware.ts`).
 - Configured `src/app/robots.ts` allowing `Googlebot`, `Bingbot`, `OAI-SearchBot`, and `ChatGPT-User` on public curriculum routes while disallowing private workspace routes (`/dashboard`, `/revision`, `/connected-accounts`, `/settings`, `/api/`, `/auth/`) and defaulting `GPTBot` to `Disallow: /`.
-- Upgraded `src/app/sitemap.ts` (`/sitemap.xml`) to dynamically fetch all live public curriculum topics and pattern guides from Supabase (`revalidate = 3600`), excluding all private/noindex/duplicate URLs.
+- Upgraded `src/app/sitemap.ts` (`/sitemap.xml`) to dynamically fetch all live public curriculum topics and pattern guides from Supabase (`revalidate = 3600`), excluding all private, `noindex`, interactive-quiz (`/pattern-recognition`), and duplicate routes.
+- Configured ESLint cleanly (`eslint` + `eslint-config-next@15.5.29` + `.eslintrc.json`) so `npm run lint` passes non-interactively.
+- Added `GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` support in `src/app/layout.tsx` (`metadata.verification.google`) and `.env.example`.
+- Audited `/pattern-recognition` and set it to `robots: { index: false, follow: true }` (`X-Robots-Tag: noindex, follow`) because it renders as a client-side `<Suspense>` quiz tool rather than static educational text.
 - Created a separate crawlable HTML sitemap page at `/sitemap` (`src/app/sitemap/page.tsx`) and optional AI discovery index at `/llms.txt` (`src/app/llms.txt/route.ts`).
 - Added unique dynamic metadata, canonical URLs, Open Graph tags, Twitter cards, branded `icon.tsx` and `opengraph-image.tsx`, and Schema.org JSON-LD (`Organization`, `WebSite`, `BreadcrumbList`, `Article`, `LearningResource`).
 - Added server-side initial curriculum rendering (`initialCurriculum`) on `/topics` and `/topics/[slug]` so Googlebot and `OAI-SearchBot` receive full HTML links and pattern guides without waiting for client-side JavaScript.
-- Locked down noindex layouts and `X-Robots-Tag: noindex, nofollow` headers on all private/auth/profile/alias routes (`/dashboard`, `/revision`, `/connected-accounts`, `/settings`, `/profile`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/recognition`).
-- Added automated tests in `tests/seo.test.ts` and verified `npm run typecheck`, `npm test` (16 files, 58 tests), and `npm run build` (61/61 pages).
+- Locked down `noindex, nofollow` layouts and `X-Robots-Tag` headers on private/auth/profile routes (`/dashboard`, `/revision`, `/connected-accounts`, `/settings`, `/profile`, `/login`, `/register`, `/forgot-password`, `/reset-password`), and `noindex, follow` on `/pattern-recognition` and `/recognition`.
+- Added automated tests in `tests/seo.test.ts` and verified `npm run lint`, `npm run typecheck`, `npm test` (16 files, 58 tests), and `npm run build` (61/61 pages).
 
 ---
 
@@ -48,10 +51,10 @@ This guide explains what is already complete in code and every step **you person
 - **Where:** Google Search Console (`https://search.google.com/search-console`).
 - **Action:**
   1. Sign in and click **Add Property**.
-  2. If using a custom domain, select **Domain** (recommended) and enter `yourdomain.com`; copy the **TXT verification record** Google provides, add it as a `TXT` record (`@` or root host) at your domain registrar's DNS settings, wait a few minutes, and click **Verify**.
-     *(If deploying only on `*.vercel.app`, select **URL prefix**, enter `https://<your-app>.vercel.app`, and verify via the HTML file or meta tag method if Google permits it — you can add a verification code to `metadata.verification.google` in `src/app/layout.tsx` if needed.)*
+  2. **Option A — Custom Domain (Recommended):** Select **Domain**, enter `yourdomain.com`, copy the **TXT verification record** Google provides, add it as a `TXT` record (`@` or root host) at your domain registrar's DNS settings, wait a few minutes, and click **Verify**.
+     **Option B — `.vercel.app` or HTML Meta Tag:** Select **URL prefix**, enter `https://<your-app>.vercel.app`, choose **HTML tag** verification, copy ONLY the `content="..."` token, set `GOOGLE_SITE_VERIFICATION=<token>` in **Vercel → Settings → Environment Variables**, redeploy, and click **Verify**.
   3. Open **Sitemaps** in the left sidebar, enter `sitemap.xml`, and click **Submit**.
-  4. Use the top **URL Inspection** bar on key pages (`/`, `/topics`, `/topics/arrays`, `/patterns/arrays/two-pointers`, `/topics/dynamic-programming`, `/pattern-recognition`) and click **Request Indexing**.
+  4. Use the top **URL Inspection** bar on key indexable pages (`/`, `/topics`, `/topics/arrays`, `/patterns/arrays/two-pointers`, `/topics/dynamic-programming`, `/questions`) and click **Request Indexing**.
 - **Expected Result:** Sitemap status shows **Success** with discovered URLs listed; over days/weeks, **Pages** and **Performance** tabs populate with impressions and clicks.
 
 ### 5. Verify & Submit Sitemap in Bing Webmaster Tools

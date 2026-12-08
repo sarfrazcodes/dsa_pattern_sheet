@@ -16,7 +16,6 @@ Every route in `src/app/` is classified below into:
 | `/topics` | ISR (`revalidate = 3600`) | Unique title, description, OG, canonical `/topics` | `BreadcrumbList` | **Complete:** SSR HTML outputs all 9 tracks and all 25 topic links via `initialCurriculum`. |
 | `/topics/[slug]` (25 routes) | SSG + ISR (`revalidate = 3600`) | Dynamic title (`{Topic} DSA Guide: Patterns, C++ & Practice`), summary + counts, OG/Twitter, canonical `/topics/{slug}` | `BreadcrumbList`, `LearningResource` | **Complete:** SSR outputs H1, summary, interactive visualizer, pattern module cards (`<a href="/patterns/...">`), and fundamentals guides. |
 | `/patterns/[topicSlug]/[patternSlug]` (58 routes) | SSG + ISR (`revalidate = 3600`) | Dynamic title (`{Pattern} in {Topic}: Pattern Guide & C++`), `tp.introduction`, OG/Twitter, canonical `/patterns/{topic}/{pattern}` | `Article` + `LearningResource`, `BreadcrumbList` | **Rich Original Content:** Intuition, When to Use, Recognition Clues, Step-by-Step Dry Run, Algorithm Steps, C++17 Template, Complexities, Mistakes, Interactive Visualizer, Related Patterns, Curated Practice. |
-| `/pattern-recognition` | SSR shell + Client quiz | Unique title, description, OG, canonical `/pattern-recognition` | — | **Complete:** 236 Medium/Hard diagnostic challenges across all 25 topics, publicly inspectable (submissions gated for guests). |
 | `/questions` | SSR layout + Client filterable bank | Unique title, description, OG, canonical `/questions` | — | **Complete:** 754 curated LeetCode & Codeforces problems with pattern & difficulty tags. *(Note: individual problem pages are NOT generated to avoid thin/duplicate pages.)* |
 | `/sitemap` | ISR (`revalidate = 3600`) | Unique title, description, canonical `/sitemap` | `BreadcrumbList` | **Complete:** Public HTML directory of all core pages, 9 tracks, 25 topics, and 58 pattern guides. |
 
@@ -26,7 +25,8 @@ Every route in `src/app/` is classified below into:
 
 | Route | Directive | Reason |
 | :--- | :--- | :--- |
-| `/recognition` | `robots: { index: false, follow: true }`, canonical -> `/pattern-recognition`, `X-Robots-Tag: noindex, nofollow` | Alias route for `/pattern-recognition`; prevents duplicate content. |
+| `/pattern-recognition` | `robots: { index: false, follow: true }`, canonical -> `/pattern-recognition`, `X-Robots-Tag: noindex, follow` | Interactive client-side `<Suspense>` quiz tool with personal accuracy stats rather than static SSR educational text; excluded from `/sitemap.xml` while keeping `follow: true`. |
+| `/recognition` | `robots: { index: false, follow: true }`, canonical -> `/pattern-recognition`, `X-Robots-Tag: noindex, follow` | Alias route for `/pattern-recognition`; prevents duplicate content. |
 | `/profile` | `robots: { index: false, follow: false }`, `X-Robots-Tag: noindex, nofollow` | Personal learning metrics view (empty for guests). |
 | `/login` | `robots: { index: false, follow: false }`, `X-Robots-Tag: noindex, nofollow` | Authentication form; no search value. |
 | `/register` | `robots: { index: false, follow: false }`, `X-Robots-Tag: noindex, nofollow` | Registration form; no search value. |

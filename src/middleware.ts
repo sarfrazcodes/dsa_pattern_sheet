@@ -5,6 +5,7 @@ import {
   getSiteUrl,
   isPreviewDeployment,
   isProductionDomainConfigured,
+  NOINDEX_FOLLOW_PREFIXES,
   NOINDEX_ROUTE_PREFIXES,
 } from "@/lib/seo/config";
 
@@ -25,8 +26,13 @@ function applySeoHeaders(response: NextResponse, pathname: string): NextResponse
   const isNoindexRoute = NOINDEX_ROUTE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
+  const isNoindexFollowRoute = NOINDEX_FOLLOW_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
   if (isPreviewDeployment() || isNoindexRoute) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  } else if (isNoindexFollowRoute) {
+    response.headers.set("X-Robots-Tag", "noindex, follow");
   }
   return response;
 }

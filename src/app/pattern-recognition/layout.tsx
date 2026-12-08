@@ -4,6 +4,7 @@ export const metadata: Metadata = {
   title: "Pattern Recognition Practice — Medium & Hard DSA Challenges",
   description:
     "Train how to identify DSA patterns from problem constraints and signals across Arrays, Trees, Graphs, Dynamic Programming, and Advanced Algorithms.",
+  robots: { index: false, follow: true },
   alternates: { canonical: "/pattern-recognition" },
   openGraph: {
     title: "Pattern Recognition Practice — Medium & Hard DSA Challenges | GrabDSA",

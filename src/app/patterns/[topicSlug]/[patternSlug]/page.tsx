@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowDown, CheckCircle2, Clock, Code2, Cpu } from "lucide-react";
-import { SEED_PATTERNS, SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
+import { SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
 import { EXTENDED_PATTERN_GUIDES } from "@/lib/curriculum/queuePatternGuides";
 import { LINKED_LIST_PATTERN_GUIDES } from "@/lib/curriculum/linkedListPatternGuides";
 import { STRING_PATTERN_GUIDES } from "@/lib/curriculum/stringPatternGuides";

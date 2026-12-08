@@ -20,7 +20,7 @@
 | **Public page rendering** | Implemented and tested | `initialCurriculum` SSR prop in [topics/page.tsx](src/app/topics/page.tsx), [TopicsDirectoryClient.tsx](src/components/topics/TopicsDirectoryClient.tsx), [topics/[slug]/page.tsx](src/app/topics/[slug]/page.tsx), [TopicDetailClient.tsx](src/components/topics/TopicDetailClient.tsx); `next build` (61/61 pages) | Antigravity (Done) |
 | **Canonical URLs** | Implemented and tested | [config.ts](src/lib/seo/config.ts), `alternates.canonical` across indexable pages + `/recognition` canonicalized to `/pattern-recognition`; [middleware.ts](src/middleware.ts) host/HTTPS 308 redirect | Antigravity (Done); Owner sets `NEXT_PUBLIC_SITE_URL` |
 | **robots.txt** | Implemented and tested | [robots.ts](src/app/robots.ts), `tests/seo.test.ts` (allows public routes + assets, disallows `/dashboard`, `/revision`, `/connected-accounts`, `/settings`, `/api/`, `/auth/`, preview all-disallow) | Antigravity (Done); Verify live URL after deploy |
-| **XML sitemap** | Implemented and tested | [sitemap.ts](src/app/sitemap.ts) dynamically calls `loadPublicCurriculum()`, `revalidate = 3600`, outputs `/`, `/topics`, `/questions`, `/pattern-recognition`, `/sitemap`, all topics & pattern guides | Antigravity (Done); Owner submits in GSC/Bing |
+| **XML sitemap** | Implemented and tested | [sitemap.ts](src/app/sitemap.ts) dynamically calls `loadPublicCurriculum()`, `revalidate = 3600`, outputs `/`, `/topics`, `/questions`, `/sitemap`, and all 25 topics + 58 pattern guides (excludes `/pattern-recognition` & private/noindex routes) | Antigravity (Done); Owner submits in GSC/Bing |
 | **Structured data** | Implemented and tested | `Organization` + `WebSite` on [page.tsx](src/app/page.tsx); `BreadcrumbList` + `LearningResource` on [topics/[slug]/page.tsx](src/app/topics/[slug]/page.tsx); `Article` + `LearningResource` + `BreadcrumbList` on [patterns/[topicSlug]/[patternSlug]/page.tsx](src/app/patterns/[topicSlug]/[patternSlug]/page.tsx) | Antigravity (Done) |
 | **Googlebot access** | Implemented, not verified in production | [robots.ts](src/app/robots.ts) + [middleware.ts](src/middleware.ts) allow public SSR pages without auth | Owner (verify in GSC URL Inspection after deploy) |
 | **OAI-SearchBot access** | Implemented, not verified in production | [robots.ts](src/app/robots.ts) allows `OAI-SearchBot` (and `ChatGPT-User`); `/llms.txt` at [llms.txt/route.ts](src/app/llms.txt/route.ts) | Owner (verify with curl / Vercel firewall check after deploy) |
@@ -28,7 +28,7 @@
 | **Internal links** | Implemented and tested | Breadcrumbs + footer links in [page.tsx](src/app/page.tsx) + HTML sitemap at [sitemap/page.tsx](src/app/sitemap/page.tsx) + topic → pattern → related pattern HTML `<Link>`s | Antigravity (Done) |
 | **Content SEO audit** | Implemented and documented | [SEO_PAGE_AUDIT.md](SEO_PAGE_AUDIT.md) + keyword-to-page map below | Antigravity (Done) |
 | **Performance optimisation** | Implemented; Core Web Vitals not measured live | ISR `revalidate = 3600` on `/topics`, `/topics/[slug]`, `/patterns/[topicSlug]/[patternSlug]`, `/sitemap`, `/sitemap.xml`, `/llms.txt`; `display: swap` fonts; lazy WebGL `LearningMapLazy` | Antigravity (Done); Owner measures PageSpeed/CrUX post-deploy |
-| **Google Search Console** | Requires production domain & owner account | Instructions in [USER_ACTION_REQUIRED.md](USER_ACTION_REQUIRED.md) | **Owner must act** |
+| **Google Search Console** | Configurable via `GOOGLE_SITE_VERIFICATION` env var; Domain verification requires DNS & owner account | [layout.tsx](src/app/layout.tsx) `verification.google` + [USER_ACTION_REQUIRED.md](USER_ACTION_REQUIRED.md) | **Owner must act** |
 | **Bing Webmaster Tools** | Requires production domain & owner account | Instructions in [USER_ACTION_REQUIRED.md](USER_ACTION_REQUIRED.md) | **Owner must act** |
 | **Production domain** | Configured by owner in Vercel / pending custom domain choice | `getSiteUrl()` supports `NEXT_PUBLIC_SITE_URL` and `VERCEL_PROJECT_PRODUCTION_URL`; [.env.example](.env.example) updated | **Owner must act** if buying custom domain |
 | **DNS verification** | Requires manual DNS changes & owner registrar | DNS TXT steps documented in [USER_ACTION_REQUIRED.md](USER_ACTION_REQUIRED.md) | **Owner must act** |
@@ -54,7 +54,8 @@
 ---
 
 ## 4. Verification Results (Observed After Final Code Edits)
+- `npm run lint` (`next lint` with `.eslintrc.json` + `eslint-config-next@15.5.29`): **passed** (exit code 0, non-interactive).
 - `npm run typecheck` (`tsc --noEmit`): **passed** (0 errors).
-- `npm test` (`vitest run`): **16 test files, 58 tests passed** (includes 5 new SEO audit tests in `tests/seo.test.ts`).
+- `npm test` (`vitest run`): **16 test files, 58 tests passed** (includes updated `tests/seo.test.ts`).
 - `npm run build` (`next build`): **compiled cleanly, generated 61 static/ISR pages**, confirmed `1h` ISR caching on `/topics`, `/topics/[slug]`, `/patterns/[topicSlug]/[patternSlug]`, `/sitemap`, `/sitemap.xml`, and `/llms.txt`.
 - **Important note on live metrics:** Core Web Vitals (LCP/INP/CLS), Google Search Console indexing, and ChatGPT Search citations **cannot** be verified locally on `localhost` and must be checked against your deployed HTTPS production domain.

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import {
+  getGoogleSiteVerification,
   getSiteUrl,
   isGptBotAllowed,
   isPreviewDeployment,
@@ -58,8 +59,18 @@ describe("SEO Config, Robots & Sitemap", () => {
     expect(gptRule?.allow).toContain("/topics");
   });
 
-  it("blocks crawling and returns empty sitemap on preview deployments", async () => {
+  it("supports Google verification token via environment variables", () => {
+    delete process.env.GOOGLE_SITE_VERIFICATION;
+    delete process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+    expect(getGoogleSiteVerification()).toBeUndefined();
+
+    process.env.GOOGLE_SITE_VERIFICATION = "verify-token-123";
+    expect(getGoogleSiteVerification()).toBe("verify-token-123");
+  });
+
+  it("blocks crawling and returns empty sitemap on preview deployments even if VERCEL_URL is set", async () => {
     process.env.VERCEL_ENV = "preview";
+    process.env.VERCEL_URL = "grabdsa-git-feature-preview.vercel.app";
     expect(isPreviewDeployment()).toBe(true);
 
     const previewRobots = robots();
@@ -92,14 +103,14 @@ describe("SEO Config, Robots & Sitemap", () => {
 
     expect(urls).toContain("https://grabdsa.example.com/");
     expect(urls).toContain("https://grabdsa.example.com/topics");
-    expect(urls).toContain("https://grabdsa.example.com/pattern-recognition");
+    expect(urls).not.toContain("https://grabdsa.example.com/pattern-recognition");
     expect(urls).toContain("https://grabdsa.example.com/questions");
     expect(urls).toContain("https://grabdsa.example.com/sitemap");
     expect(urls).toContain("https://grabdsa.example.com/topics/arrays");
     expect(urls).toContain("https://grabdsa.example.com/patterns/arrays/two-pointers");
   });
 
-  it("keeps noindex on private/auth/alias routes and avoids exposing service-role credentials", () => {
+  it("keeps noindex on private/auth/interactive-tool routes and avoids exposing service-role credentials", () => {
     const noindexLayouts = [
       "src/app/dashboard/layout.tsx",
       "src/app/revision/layout.tsx",
@@ -111,16 +122,14 @@ describe("SEO Config, Robots & Sitemap", () => {
       "src/app/forgot-password/layout.tsx",
       "src/app/reset-password/layout.tsx",
       "src/app/recognition/layout.tsx",
+      "src/app/pattern-recognition/layout.tsx",
     ];
     for (const rel of noindexLayouts) {
       const content = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
       expect(content).toContain("index: false");
     }
 
-    const indexableLayouts = [
-      "src/app/questions/layout.tsx",
-      "src/app/pattern-recognition/layout.tsx",
-    ];
+    const indexableLayouts = ["src/app/questions/layout.tsx"];
     for (const rel of indexableLayouts) {
       const content = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
       expect(content).toContain("canonical:");

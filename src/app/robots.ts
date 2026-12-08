@@ -33,7 +33,6 @@ export default function robots(): MetadataRoute.Robots {
     "/topics",
     "/patterns",
     "/questions",
-    "/pattern-recognition",
     "/sitemap",
     "/llms.txt",
     "/_next/static/",

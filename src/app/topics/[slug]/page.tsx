@@ -21,7 +21,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { topics, topicPatterns, patterns } = await loadPublicCurriculum();
+  const { topics, topicPatterns } = await loadPublicCurriculum();
   const topic = topics.find((t) => t.slug === slug);
   if (!topic) return { title: "Topic Not Found" };
 

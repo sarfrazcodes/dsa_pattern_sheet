@@ -5,7 +5,11 @@ import { DsaProvider } from "@/context/DsaContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AppShell } from "@/components/layout/AppShell";
-import { getSiteUrl, isPreviewDeployment } from "@/lib/seo/config";
+import {
+  getGoogleSiteVerification,
+  getSiteUrl,
+  isPreviewDeployment,
+} from "@/lib/seo/config";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -28,9 +32,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 const siteUrl = getSiteUrl();
 const previewMode = isPreviewDeployment();
+const googleVerification = getGoogleSiteVerification();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  verification: googleVerification ? { google: googleVerification } : undefined,
   title: {
     default: "GrabDSA | Learn Data Structures and Algorithms",
     template: "%s | GrabDSA",

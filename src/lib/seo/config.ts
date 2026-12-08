@@ -42,6 +42,13 @@ export function isGptBotAllowed(): boolean {
   return process.env.ALLOW_GPTBOT === "true";
 }
 
+export function getGoogleSiteVerification(): string | undefined {
+  const token =
+    process.env.GOOGLE_SITE_VERIFICATION?.trim() ||
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+  return token || undefined;
+}
+
 export function toAbsoluteUrl(path: string): string {
   const base = getSiteUrl();
   if (!path || path === "/") return base;
@@ -54,7 +61,6 @@ export const PUBLIC_INDEXABLE_PREFIXES = [
   "/topics",
   "/patterns",
   "/questions",
-  "/pattern-recognition",
   "/sitemap",
   "/llms.txt",
 ] as const;
@@ -68,6 +74,11 @@ export const PRIVATE_DISALLOW_PATHS = [
   "/settings",
 ] as const;
 
+export const NOINDEX_FOLLOW_PREFIXES = [
+  "/pattern-recognition",
+  "/recognition",
+] as const;
+
 export const NOINDEX_ROUTE_PREFIXES = [
   "/dashboard",
   "/revision",
@@ -78,5 +89,4 @@ export const NOINDEX_ROUTE_PREFIXES = [
   "/register",
   "/forgot-password",
   "/reset-password",
-  "/recognition",
 ] as const;
