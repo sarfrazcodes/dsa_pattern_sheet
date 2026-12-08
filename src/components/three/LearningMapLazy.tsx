@@ -3,7 +3,14 @@
 import React, { Component, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, ExternalLink, Layers, RotateCcw } from "lucide-react";
+import {
+  ArrowRight,
+  ExternalLink,
+  Layers,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+} from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { useDsa } from "@/context/DsaContext";
 import {
@@ -81,11 +88,21 @@ export function LearningMapLazy({
   const [isVisible, setIsVisible] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [resetTick, setResetTick] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<LearningMapNode>(
     graph.nodes.find((n) => n.id === "pat-two-pointers") ??
       LEARNING_MAP_NODES.find((n) => n.id === "pat-two-pointers") ??
       graph.nodes[0]
   );
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isFullscreen]);
 
   useEffect(() => {
     setWebglSupported(detectWebGL());
@@ -127,7 +144,11 @@ export function LearningMapLazy({
   return (
     <div
       ref={containerRef}
-      className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-subtle)] transition-colors"
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-50 flex flex-col bg-[var(--surface)] transition-colors"
+          : "overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-subtle)] transition-colors"
+      }
     >
       {/* Top Legend & Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--text)]">
@@ -137,7 +158,7 @@ export function LearningMapLazy({
             3-Tier DSA Network ({topicCount} Topics · {patternCount} Patterns)
           </span>
         </div>
-        <div className="flex items-center gap-4 text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-secondary)] sm:gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
             Topics
@@ -155,7 +176,7 @@ export function LearningMapLazy({
           <button
             type="button"
             onClick={() => {
-              setSelectedNode(LEARNING_MAP_NODES[0]);
+              setSelectedNode(graph.nodes[0] ?? LEARNING_MAP_NODES[0]);
               setResetTick((t) => t + 1);
             }}
             title="Reset camera focus"
@@ -164,11 +185,30 @@ export function LearningMapLazy({
             <RotateCcw className="h-3 w-3" />
             <span>Reset</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setIsFullscreen((prev) => !prev)}
+            title={isFullscreen ? "Exit full screen (Esc)" : "Open full screen"}
+            aria-label={isFullscreen ? "Exit full screen" : "Open full screen"}
+            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text)]"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3 w-3" />
+                <span>Exit Full Screen</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3 w-3" />
+                <span>Full Screen</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
       {/* 3D Canvas with ErrorBoundary + SVG Fallback */}
-      <div className={`relative w-full ${heightClass}`}>
+      <div className={`relative w-full ${isFullscreen ? "min-h-0 flex-1" : heightClass}`}>
         {webglSupported === false || contextFailed ? (
           svgFallback
         ) : webglSupported === true ? (
