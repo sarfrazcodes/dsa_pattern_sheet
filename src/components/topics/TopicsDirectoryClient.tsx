@@ -7,34 +7,48 @@ import { useDsa } from "@/context/DsaContext";
 import { buildNineMainCurriculumGroups } from "@/domain/curriculumHierarchy";
 import { calculateTopicProgress } from "@/domain/progress";
 import type { TopicCategory } from "@/domain/types";
+import type { PublicCurriculumData } from "@/lib/supabase/serverCurriculum";
 import { ProgressBar } from "@/components/ui/Badges";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 import { TopicIllustration } from "./TopicIllustration";
 
 type SortMode = "order" | "patterns" | "questions" | "name";
 
-export function TopicsDirectoryClient() {
+export function TopicsDirectoryClient({
+  initialCurriculum,
+}: {
+  initialCurriculum?: PublicCurriculumData;
+} = {}) {
   const { snapshot, loadState, loadError, retryLoad } = useDsa();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<"all" | TopicCategory>("all");
   const [sortBy, setSortBy] = useState<SortMode>("order");
 
+  const activeTopics =
+    loadState === "loading" && initialCurriculum ? initialCurriculum.topics : snapshot.topics;
+  const activePatterns =
+    loadState === "loading" && initialCurriculum ? initialCurriculum.patterns : snapshot.patterns;
+  const activeTopicPatterns =
+    loadState === "loading" && initialCurriculum
+      ? initialCurriculum.topicPatterns
+      : snapshot.topicPatterns;
+
   const nineGroups = useMemo(
     () =>
       buildNineMainCurriculumGroups({
-        topics: snapshot.topics,
-        patterns: snapshot.patterns,
-        topicPatterns: snapshot.topicPatterns,
+        topics: activeTopics,
+        patterns: activePatterns,
+        topicPatterns: activeTopicPatterns,
         assignments: snapshot.assignments,
         questions: snapshot.questions,
         progressByQuestionId: snapshot.progressByQuestionId,
       }),
-    [snapshot]
+    [activeTopics, activePatterns, activeTopicPatterns, snapshot.assignments, snapshot.questions, snapshot.progressByQuestionId]
   );
 
   const enrichedTopics = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return snapshot.topics
+    return activeTopics
       .filter((t) => {
         if (categoryFilter !== "all" && t.category !== categoryFilter) return false;
         if (q && !t.name.toLowerCase().includes(q) && !t.summary.toLowerCase().includes(q)) {
@@ -45,15 +59,15 @@ export function TopicsDirectoryClient() {
       .map((topic) => {
         const stats = calculateTopicProgress(
           topic.id,
-          snapshot.topicPatterns,
+          activeTopicPatterns,
           snapshot.assignments,
           snapshot.questions,
           snapshot.progressByQuestionId
         );
-        const topicPatternNames = snapshot.topicPatterns
+        const topicPatternNames = activeTopicPatterns
           .filter((tp) => tp.topicId === topic.id)
           .sort((a, b) => a.displayOrder - b.displayOrder)
-          .map((tp) => snapshot.patterns.find((p) => p.id === tp.patternId)?.name)
+          .map((tp) => activePatterns.find((p) => p.id === tp.patternId)?.name)
           .filter((n): n is string => Boolean(n));
         return {
           topic,
@@ -68,9 +82,9 @@ export function TopicsDirectoryClient() {
         if (sortBy === "name") return a.topic.name.localeCompare(b.topic.name);
         return a.topic.displayOrder - b.topic.displayOrder;
       });
-  }, [snapshot, search, categoryFilter, sortBy]);
+  }, [activeTopics, activePatterns, activeTopicPatterns, snapshot.assignments, snapshot.questions, snapshot.progressByQuestionId, search, categoryFilter, sortBy]);
 
-  if (loadState === "loading") {
+  if (loadState === "loading" && !initialCurriculum) {
     return <DsaLoadingState label="Preparing pattern library..." variant="cards" count={9} />;
   }
 

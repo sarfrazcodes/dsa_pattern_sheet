@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SEED_TOPICS } from "@/lib/seed/curriculum";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
+import { toAbsoluteUrl } from "@/lib/seo/config";
 import { TopicDetailClient } from "@/components/topics/TopicDetailClient";
 import { TopicIllustration } from "@/components/topics/TopicIllustration";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -20,14 +21,29 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { topics } = await loadPublicCurriculum();
+  const { topics, topicPatterns, patterns } = await loadPublicCurriculum();
   const topic = topics.find((t) => t.slug === slug);
   if (!topic) return { title: "Topic Not Found" };
 
+  const count = topicPatterns.filter((tp) => tp.topicId === topic.id).length;
+  const title = `${topic.name} DSA Guide: Patterns, C++ & Practice`;
+  const description = `${topic.summary} Explore ${count > 0 ? `${count} structured pattern guides, ` : ""}C++17 templates, visualizers, and curated LeetCode & Codeforces practice for ${topic.name}.`;
+
   return {
-    title: `${topic.name} — Patterns & Curated Practice`,
-    description: `${topic.summary} Explore ${topic.name} problem-solving patterns, templates, and curated LeetCode & Codeforces questions.`,
+    title,
+    description,
     alternates: { canonical: `/topics/${topic.slug}` },
+    openGraph: {
+      title: `${title} | GrabDSA`,
+      description,
+      url: `/topics/${topic.slug}`,
+      type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | GrabDSA`,
+      description,
+    },
   };
 }
 
@@ -37,7 +53,8 @@ export default async function TopicDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { topics } = await loadPublicCurriculum();
+  const curriculum = await loadPublicCurriculum();
+  const { topics } = curriculum;
   const topic = topics.find((t) => t.slug === slug);
   if (!topic) notFound();
 
@@ -48,10 +65,31 @@ export default async function TopicDetailPage({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-            { "@type": "ListItem", position: 2, name: "Topics", item: "/topics" },
-            { "@type": "ListItem", position: 3, name: topic.name, item: `/topics/${topic.slug}` },
+            { "@type": "ListItem", position: 1, name: "Home", item: toAbsoluteUrl("/") },
+            { "@type": "ListItem", position: 2, name: "Topics", item: toAbsoluteUrl("/topics") },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: topic.name,
+              item: toAbsoluteUrl(`/topics/${topic.slug}`),
+            },
           ],
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "LearningResource",
+          name: `${topic.name} — Patterns, Visualizations & Practice`,
+          description: topic.summary,
+          url: toAbsoluteUrl(`/topics/${topic.slug}`),
+          inLanguage: "en",
+          learningResourceType: "Curriculum Module",
+          provider: {
+            "@type": "Organization",
+            name: "GrabDSA",
+            url: toAbsoluteUrl("/"),
+          },
         }}
       />
 
@@ -81,7 +119,11 @@ export default async function TopicDetailPage({
         </div>
       </header>
 
-      <TopicDetailClient topicId={topic.id} topicSlug={topic.slug} />
+      <TopicDetailClient
+        topicId={topic.id}
+        topicSlug={topic.slug}
+        initialCurriculum={curriculum}
+      />
     </div>
   );
 }

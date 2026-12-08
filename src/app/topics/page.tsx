@@ -1,17 +1,29 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
+import { toAbsoluteUrl } from "@/lib/seo/config";
 import { TopicsDirectoryClient } from "@/components/topics/TopicsDirectoryClient";
 import { JsonLd } from "@/components/seo/JsonLd";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
-  title: "Explore Topics — Data Structures & Algorithms",
+  title: "Explore DSA Topics & Patterns Roadmap",
   description:
-    "Browse 25 core Data Structures and Algorithmic Paradigms organized by reusable problem-solving patterns.",
+    "Browse all 9 main tracks and 25 core Data Structures and Algorithms topics organized by reusable problem-solving patterns and C++ practice.",
   alternates: { canonical: "/topics" },
+  openGraph: {
+    title: "Explore DSA Topics & Patterns Roadmap | GrabDSA",
+    description:
+      "Browse all 9 main tracks and 25 core Data Structures and Algorithms topics organized by reusable problem-solving patterns.",
+    url: "/topics",
+  },
 };
 
-export default function TopicsPage() {
+export default async function TopicsPage() {
+  const initialCurriculum = await loadPublicCurriculum();
+
   return (
     <div className="space-y-8 pb-12">
       <JsonLd
@@ -19,8 +31,8 @@ export default function TopicsPage() {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-            { "@type": "ListItem", position: 2, name: "Topics", item: "/topics" },
+            { "@type": "ListItem", position: 1, name: "Home", item: toAbsoluteUrl("/") },
+            { "@type": "ListItem", position: 2, name: "Topics", item: toAbsoluteUrl("/topics") },
           ],
         }}
       />
@@ -39,7 +51,7 @@ export default function TopicsPage() {
         </p>
       </header>
 
-      <TopicsDirectoryClient />
+      <TopicsDirectoryClient initialCurriculum={initialCurriculum} />
     </div>
   );
 }

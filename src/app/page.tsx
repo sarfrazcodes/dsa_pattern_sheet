@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Compass, Layers, Target } from "lucide-react";
 import { SEED_QUESTIONS } from "@/lib/seed/questions";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
+import { toAbsoluteUrl } from "@/lib/seo/config";
 import { ALL_CURRICULUM_PATTERNS } from "@/components/three/learningMapData";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LearningMapLazy } from "@/components/three/LearningMapLazy";
@@ -13,10 +14,18 @@ import { TopicIllustration } from "@/components/topics/TopicIllustration";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "GrabDSA — Understand the pattern. Master the problem.",
+  title: {
+    absolute: "GrabDSA | Learn Data Structures and Algorithms",
+  },
   description:
-    "Learn Data Structures and Algorithms through structured lessons, intelligent practice and real coding challenges.",
+    "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++ explanations, visual learning and curated coding practice.",
   alternates: { canonical: "/" },
+  openGraph: {
+    title: "GrabDSA | Learn Data Structures and Algorithms",
+    description:
+      "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++ explanations, visual learning and curated coding practice.",
+    url: "/",
+  },
 };
 
 export default async function LandingPage() {
@@ -42,10 +51,21 @@ export default async function LandingPage() {
       <JsonLd
         data={{
           "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "GrabDSA",
+          url: toAbsoluteUrl("/"),
+          logo: toAbsoluteUrl("/icon"),
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
           "@type": "WebSite",
           name: "GrabDSA",
+          url: toAbsoluteUrl("/"),
           description:
-            "Learn Data Structures and Algorithms through structured lessons, intelligent practice and real coding challenges.",
+            "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++ explanations, visual learning and curated coding practice.",
+          inLanguage: "en",
         }}
       />
 
@@ -308,6 +328,27 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
+
+      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-secondary)]">
+        <div>
+          <strong className="font-semibold text-[var(--text)]">GrabDSA</strong> — Structured Data
+          Structures &amp; Algorithms Pattern Laboratory.
+        </div>
+        <nav aria-label="Footer Links" className="flex flex-wrap items-center gap-5">
+          <Link href="/topics" className="hover:text-[var(--accent)] hover:underline">
+            Explore Topics
+          </Link>
+          <Link href="/pattern-recognition" className="hover:text-[var(--accent)] hover:underline">
+            Pattern Recognition
+          </Link>
+          <Link href="/questions" className="hover:text-[var(--accent)] hover:underline">
+            Question Bank
+          </Link>
+          <Link href="/sitemap" className="hover:text-[var(--accent)] hover:underline">
+            Curriculum Sitemap
+          </Link>
+        </nav>
+      </footer>
     </div>
   );
 }

@@ -1,37 +1,59 @@
 import type { MetadataRoute } from "next";
+import {
+  getSiteUrl,
+  isGptBotAllowed,
+  isPreviewDeployment,
+  PRIVATE_DISALLOW_PATHS,
+} from "@/lib/seo/config";
 
 /**
- * Crawler access policy:
- * - Public educational routes (/, /topics, /topics/*, /patterns/*) are crawlable by Googlebot and OAI-SearchBot.
- * - Private account/progress routes (/dashboard, /revision, /connected-accounts, /settings) are disallowed.
- * - GPTBot is kept as a separate documented policy decision (disallowed for model training while OAI-SearchBot is allowed for search discovery).
+ * Search engine & AI discovery crawler policy:
+ * - Public educational routes (/, /topics, /patterns, /questions, /pattern-recognition, /sitemap)
+ *   are crawlable by Googlebot, Bingbot, OAI-SearchBot, and ChatGPT-User.
+ * - /_next/static/, /opengraph-image, and /icon remain crawlable for rendering and rich previews.
+ * - Private workspace routes (/dashboard, /revision, /connected-accounts, /settings, /api/, /auth/)
+ *   are disallowed.
+ * - Auth & personal/duplicate alias routes (/login, /register, /profile, /recognition) are NOT
+ *   blocked here so crawlers can read their `noindex` directives cleanly.
+ * - GPTBot is independently configurable (defaults to Disallow: / for model-training opt-out
+ *   while allowing OAI-SearchBot for ChatGPT Search discovery).
+ * - Preview deployments disallow all crawling to avoid duplicate indexing.
  */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const privateDisallow = ["/dashboard", "/revision", "/connected-accounts", "/settings"];
+  const baseUrl = getSiteUrl();
+
+  if (isPreviewDeployment()) {
+    return {
+      rules: [{ userAgent: "*", disallow: ["/"] }],
+    };
+  }
+
+  const publicAllow = [
+    "/",
+    "/topics",
+    "/patterns",
+    "/questions",
+    "/pattern-recognition",
+    "/sitemap",
+    "/llms.txt",
+    "/_next/static/",
+    "/opengraph-image",
+    "/icon",
+  ];
+  const disallow = [...PRIVATE_DISALLOW_PATHS];
 
   return {
     rules: [
-      {
-        userAgent: "Googlebot",
-        allow: ["/", "/topics", "/patterns"],
-        disallow: privateDisallow,
-      },
-      {
-        userAgent: "OAI-SearchBot",
-        allow: ["/", "/topics", "/patterns"],
-        disallow: privateDisallow,
-      },
-      {
-        userAgent: "GPTBot",
-        disallow: ["/"],
-      },
-      {
-        userAgent: "*",
-        allow: ["/", "/topics", "/patterns"],
-        disallow: privateDisallow,
-      },
+      { userAgent: "Googlebot", allow: publicAllow, disallow },
+      { userAgent: "Bingbot", allow: publicAllow, disallow },
+      { userAgent: "OAI-SearchBot", allow: publicAllow, disallow },
+      { userAgent: "ChatGPT-User", allow: publicAllow, disallow },
+      isGptBotAllowed()
+        ? { userAgent: "GPTBot", allow: publicAllow, disallow }
+        : { userAgent: "GPTBot", disallow: ["/"] },
+      { userAgent: "*", allow: publicAllow, disallow },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
+    host: baseUrl,
   };
 }

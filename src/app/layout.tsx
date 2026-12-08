@@ -5,6 +5,7 @@ import { DsaProvider } from "@/context/DsaContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AppShell } from "@/components/layout/AppShell";
+import { getSiteUrl, isPreviewDeployment } from "@/lib/seo/config";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -25,22 +26,58 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const siteUrl = getSiteUrl();
+const previewMode = isPreviewDeployment();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "GrabDSA — Understand the pattern. Master the problem.",
+    default: "GrabDSA | Learn Data Structures and Algorithms",
     template: "%s | GrabDSA",
   },
   description:
-    "An interactive digital laboratory for mastering Data Structures and Algorithms through structured lessons, pattern recognition practice, and curated LeetCode & Codeforces challenges.",
+    "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++17 templates, visual learning, and curated LeetCode & Codeforces practice.",
+  alternates: {
+    languages: {
+      en: "/",
+    },
+  },
+  robots: previewMode
+    ? { index: false, follow: false }
+    : {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+          "max-video-preview": -1,
+        },
+      },
   openGraph: {
     type: "website",
+    locale: "en_US",
     siteName: "GrabDSA",
-    title: "GrabDSA — Understand the pattern. Master the problem.",
+    url: siteUrl,
+    title: "GrabDSA | Learn Data Structures and Algorithms",
     description:
-      "Structured DSA curriculum connecting Topics, reusable Patterns, and curated LeetCode & Codeforces practice.",
+      "Structured DSA curriculum connecting Topics, reusable Patterns, C++17 implementations, and curated LeetCode & Codeforces practice.",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "GrabDSA — Understand the pattern. Master the problem.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "GrabDSA | Learn Data Structures and Algorithms",
+    description:
+      "Structured DSA curriculum connecting Topics, reusable Patterns, C++17 implementations, and curated LeetCode & Codeforces practice.",
+    images: ["/opengraph-image"],
   },
 };
 

@@ -22,11 +22,20 @@ import { GraphVisualizer } from "@/components/patterns/GraphVisualizer";
 import { DpVisualizer } from "@/components/patterns/DpVisualizer";
 import { AlgoAdvancedVisualizer } from "@/components/patterns/AlgoAdvancedVisualizer";
 import { ALGO_ADVANCED_GUIDES } from "@/lib/curriculum/algoAdvancedGuides";
+import type { PublicCurriculumData } from "@/lib/supabase/serverCurriculum";
 
-export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; topicSlug: string }) {
+export function TopicDetailClient({
+  topicId,
+  topicSlug,
+  initialCurriculum,
+}: {
+  topicId: string;
+  topicSlug: string;
+  initialCurriculum?: PublicCurriculumData;
+}) {
   const { snapshot, loadState, loadError, retryLoad } = useDsa();
 
-  if (loadState === "loading") {
+  if (loadState === "loading" && !initialCurriculum) {
     return <DsaLoadingState label={`Loading ${topicSlug} patterns and questions...`} variant="cards" />;
   }
 
@@ -34,18 +43,27 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
     return <DsaErrorState message={loadError} onRetry={retryLoad} />;
   }
 
+  const activeTopics =
+    loadState === "loading" && initialCurriculum ? initialCurriculum.topics : snapshot.topics;
+  const activePatterns =
+    loadState === "loading" && initialCurriculum ? initialCurriculum.patterns : snapshot.patterns;
+  const activeTopicPatterns =
+    loadState === "loading" && initialCurriculum
+      ? initialCurriculum.topicPatterns
+      : snapshot.topicPatterns;
+
   const resolvedTopicId =
-    snapshot.topics.find((t) => t.slug === topicSlug)?.id ?? topicId;
+    activeTopics.find((t) => t.slug === topicSlug)?.id ?? topicId;
 
   const topicStats = calculateTopicProgress(
     resolvedTopicId,
-    snapshot.topicPatterns,
+    activeTopicPatterns,
     snapshot.assignments,
     snapshot.questions,
     snapshot.progressByQuestionId
   );
 
-  const topicPatterns = snapshot.topicPatterns
+  const topicPatterns = activeTopicPatterns
     .filter((tp) => tp.topicId === resolvedTopicId)
     .sort((a, b) => a.displayOrder - b.displayOrder);
 
@@ -149,7 +167,7 @@ export function TopicDetailClient({ topicId, topicSlug }: { topicId: string; top
         ) : (
           <div className="grid gap-5 md:grid-cols-2">
             {topicPatterns.map((tp, idx) => {
-              const pattern = snapshot.patterns.find((p) => p.id === tp.patternId);
+              const pattern = activePatterns.find((p) => p.id === tp.patternId);
               const tpStats = calculateTopicPatternProgress(
                 tp.id,
                 snapshot.assignments,

@@ -1,37 +1,60 @@
 import type { MetadataRoute } from "next";
-import { SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
+import { getSiteUrl, isPreviewDeployment } from "@/lib/seo/config";
+import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (isPreviewDeployment()) {
+    return [];
+  }
+
+  const baseUrl = getSiteUrl();
   const now = new Date();
+  const { topics, topicPatterns } = await loadPublicCurriculum();
+  const topicById = new Map(topics.map((t) => [t.id, t]));
 
-  const staticRoutes: MetadataRoute.Sitemap = [
+  const entries: MetadataRoute.Sitemap = [
     { url: `${baseUrl}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
     { url: `${baseUrl}/topics`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     {
       url: `${baseUrl}/pattern-recognition`,
       lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
+      changeFrequency: "weekly",
+      priority: 0.85,
     },
+    { url: `${baseUrl}/questions`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${baseUrl}/sitemap`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
   ];
 
-  const topicRoutes: MetadataRoute.Sitemap = SEED_TOPICS.map((t) => ({
-    url: `${baseUrl}/topics/${t.slug}`,
-    lastModified: now,
-    changeFrequency: "weekly",
-    priority: 0.8,
-  }));
+  const seenUrls = new Set(entries.map((e) => e.url));
 
-  const patternRoutes: MetadataRoute.Sitemap = SEED_TOPIC_PATTERNS.map((tp) => {
-    const topic = SEED_TOPICS.find((t) => t.id === tp.topicId);
-    return {
-      url: `${baseUrl}/patterns/${topic?.slug ?? ""}/${tp.slug}`,
+  for (const t of topics) {
+    if (!t.slug) continue;
+    const url = `${baseUrl}/topics/${t.slug}`;
+    if (seenUrls.has(url)) continue;
+    seenUrls.add(url);
+    entries.push({
+      url,
       lastModified: now,
-      changeFrequency: "weekly" as const,
+      changeFrequency: "weekly",
       priority: 0.85,
-    };
-  }).filter((entry) => !entry.url.includes("//patterns"));
+    });
+  }
 
-  return [...staticRoutes, ...topicRoutes, ...patternRoutes];
+  for (const tp of topicPatterns) {
+    const topic = topicById.get(tp.topicId);
+    if (!topic?.slug || !tp.slug) continue;
+    const url = `${baseUrl}/patterns/${topic.slug}/${tp.slug}`;
+    if (seenUrls.has(url)) continue;
+    seenUrls.add(url);
+    entries.push({
+      url,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    });
+  }
+
+  return entries;
 }

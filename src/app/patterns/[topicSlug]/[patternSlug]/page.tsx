@@ -13,6 +13,7 @@ import { DP_PATTERN_GUIDES } from "@/lib/curriculum/dpPatternGuides";
 import { ALGO_ADVANCED_GUIDES } from "@/lib/curriculum/algoAdvancedGuides";
 import { SHORTEST_PATH_COMPARISON } from "@/lib/curriculum/graphFundamentals";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
+import { toAbsoluteUrl } from "@/lib/seo/config";
 import { TopicPatternClient } from "@/components/patterns/TopicPatternClient";
 import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
 import { LinkedListVisualizer } from "@/components/patterns/LinkedListVisualizer";
@@ -50,10 +51,24 @@ export async function generateMetadata({
 
   if (!topic || !tp || !pattern) return { title: "Pattern Not Found" };
 
+  const title = `${pattern.name} in ${topic.name}: Pattern Guide & C++`;
+  const canonicalPath = `/patterns/${topic.slug}/${tp.slug}`;
+
   return {
-    title: `${pattern.name} in ${topic.name} — Guide, C++ Template & Practice`,
+    title,
     description: tp.introduction,
-    alternates: { canonical: `/patterns/${topic.slug}/${tp.slug}` },
+    alternates: { canonical: canonicalPath },
+    openGraph: {
+      title: `${title} | GrabDSA`,
+      description: tp.introduction,
+      url: canonicalPath,
+      type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | GrabDSA`,
+      description: tp.introduction,
+    },
   };
 }
 
@@ -94,10 +109,25 @@ export default async function TopicPatternPage({
       <JsonLd
         data={{
           "@context": "https://schema.org",
-          "@type": "TechArticle",
+          "@type": ["Article", "LearningResource"],
           headline: `${pattern.name} in ${topic.name}`,
+          name: `${pattern.name} in ${topic.name}`,
           description: tp.introduction,
           articleSection: topic.name,
+          learningResourceType: "Algorithm Tutorial",
+          inLanguage: "en",
+          url: toAbsoluteUrl(`/patterns/${topic.slug}/${tp.slug}`),
+          mainEntityOfPage: toAbsoluteUrl(`/patterns/${topic.slug}/${tp.slug}`),
+          publisher: {
+            "@type": "Organization",
+            name: "GrabDSA",
+            url: toAbsoluteUrl("/"),
+            logo: {
+              "@type": "ImageObject",
+              url: toAbsoluteUrl("/icon"),
+            },
+          },
+          image: toAbsoluteUrl("/opengraph-image"),
         }}
       />
       <JsonLd
@@ -105,14 +135,19 @@ export default async function TopicPatternPage({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-            { "@type": "ListItem", position: 2, name: "Topics", item: "/topics" },
-            { "@type": "ListItem", position: 3, name: topic.name, item: `/topics/${topic.slug}` },
+            { "@type": "ListItem", position: 1, name: "Home", item: toAbsoluteUrl("/") },
+            { "@type": "ListItem", position: 2, name: "Topics", item: toAbsoluteUrl("/topics") },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: topic.name,
+              item: toAbsoluteUrl(`/topics/${topic.slug}`),
+            },
             {
               "@type": "ListItem",
               position: 4,
               name: pattern.name,
-              item: `/patterns/${topic.slug}/${tp.slug}`,
+              item: toAbsoluteUrl(`/patterns/${topic.slug}/${tp.slug}`),
             },
           ],
         }}
