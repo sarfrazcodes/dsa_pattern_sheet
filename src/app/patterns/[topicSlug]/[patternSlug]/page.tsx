@@ -231,7 +231,7 @@ export default async function TopicPatternPage({
       ) : ALGO_ADVANCED_GUIDES[tp.slug] ? (
         <AlgoAdvancedVisualizer patternSlug={tp.slug} />
       ) : (
-        <PatternVisualizer patternId={tp.patternId} />
+        <PatternVisualizer patternId={tp.patternId} patternSlug={tp.slug} />
       )}
 
       {tp.slug === "graph-weighted-shortest-paths" ? (

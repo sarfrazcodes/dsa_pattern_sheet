@@ -369,25 +369,331 @@ function buildDp1dFrames(): StepFrame[] {
   }));
 }
 
-export function PatternVisualizer({ patternId }: { patternId: string }) {
+function buildPrefixSumFrames(): StepFrame[] {
+  const nums = [3, 1, 4, 2, 5];
+  const steps = [
+    { pref: [0, 3, 4, 8, 10, 15], hi: 2, query: "Build pref[i+1] = pref[i] + nums[i].", l: 0, r: 2 },
+    { pref: [0, 3, 4, 8, 10, 15], hi: 4, query: "Query sum(1..3) = pref[4] - pref[1] = 10 - 3 = 7 in O(1)!", l: 1, r: 4 },
+  ];
+  return steps.map((s) => ({
+    caption: s.query,
+    render: (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex flex-wrap justify-center gap-2">
+          {nums.map((v, i) => (
+            <div key={i} className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--text)]">
+              a[{i}]={v}
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {s.pref.map((v, i) => (
+            <div
+              key={i}
+              className={`rounded-[8px] border px-3 py-1.5 font-mono text-xs font-semibold ${
+                i === s.l || i === s.r
+                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+              }`}
+            >
+              p[{i}]={v}
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  }));
+}
+
+function buildHashingFrames(): StepFrame[] {
+  const nums = [2, 11, 7, 15];
+  const steps = [
+    { idx: 0, map: "{2: 0}", need: 7, found: false, note: "i=0 (val=2): need 9-2=7. Not in map -> store map[2]=0." },
+    { idx: 1, map: "{2: 0, 11: 1}", need: -2, found: false, note: "i=1 (val=11): need 9-11=-2. Not in map -> store map[11]=1." },
+    { idx: 2, map: "{2: 0, 11: 1}", need: 2, found: true, note: "i=2 (val=7): need 9-7=2. HIT at map[2]=0 -> return [0, 2]!" },
+  ];
+  return steps.map((s) => ({
+    caption: s.note,
+    render: (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex flex-wrap justify-center gap-2">
+          {nums.map((v, i) => (
+            <div
+              key={i}
+              className={`flex h-11 w-11 items-center justify-center rounded-[8px] border font-mono text-sm font-semibold ${
+                i === s.idx
+                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+              }`}
+            >
+              {v}
+            </div>
+          ))}
+        </div>
+        <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 font-mono text-xs text-[var(--text)]">
+          map = {s.map} · need = <strong>{s.need}</strong> {s.found ? "✓ FOUND" : ""}
+        </div>
+      </div>
+    ),
+  }));
+}
+
+function buildKadaneFrames(): StepFrame[] {
+  const nums = [-2, 1, -3, 4, -1, 2, 1];
+  const steps = [
+    { idx: 2, cur: -2, best: 1, note: "i=2 (-3): cur = max(-3, 1-3) = -2, best = 1." },
+    { idx: 3, cur: 4, best: 4, note: "i=3 (4): cur = max(4, -2+4) = 4 (start fresh!), best = 4." },
+    { idx: 6, cur: 6, best: 6, note: "i=6 (1): subarray [4, -1, 2, 1] reaches cur = 6 -> best = 6!" },
+  ];
+  return steps.map((s) => ({
+    caption: s.note,
+    render: (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex gap-4 font-mono text-xs text-[var(--text-secondary)]">
+          <span>curSum = <strong className="text-[var(--text)]">{s.cur}</strong></span>
+          <span>bestSum = <strong className="text-[var(--accent)]">{s.best}</strong></span>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {nums.map((v, i) => (
+            <div
+              key={i}
+              className={`flex h-11 w-11 items-center justify-center rounded-[8px] border font-mono text-sm font-semibold ${
+                i === s.idx
+                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+              }`}
+            >
+              {v}
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  }));
+}
+
+function buildSortingPartitionFrames(): StepFrame[] {
+  const steps = [
+    { arr: [2, 0, 2, 1, 1, 0], lo: 0, mid: 0, hi: 5, note: "Dutch National Flag: arr[mid]=2 -> swap with arr[hi], decrement hi." },
+    { arr: [0, 0, 2, 1, 1, 2], lo: 0, mid: 0, hi: 4, note: "arr[mid]=0 -> swap with arr[lo], advance lo & mid." },
+    { arr: [0, 0, 1, 1, 2, 2], lo: 2, mid: 4, hi: 3, note: "mid > hi -> Partition complete: [0, 0, 1, 1, 2, 2] in O(N) time, O(1) space!" },
+  ];
+  return steps.map((s) => ({
+    caption: s.note,
+    render: (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex flex-wrap justify-center gap-2">
+          {s.arr.map((v, i) => (
+            <div key={i} className="flex flex-col items-center gap-1">
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-[8px] border font-mono text-sm font-semibold ${
+                  i === s.mid
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                }`}
+              >
+                {v}
+              </div>
+              <span className="h-4 font-mono text-[10px] text-[var(--accent-secondary)]">
+                {i === s.lo ? "L" : i === s.mid ? "M" : i === s.hi ? "H" : ""}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  }));
+}
+
+function buildBracketStackFrames(): StepFrame[] {
+  const steps = [
+    { input: "({[]})", stack: ["(", "{", "["], idx: 2, note: "Push opening brackets '(', '{', '[' onto LIFO stack." },
+    { input: "({[]})", stack: ["(", "{"], idx: 3, note: "See ']': matches stack.top() '[' -> pop '['." },
+    { input: "({[]})", stack: [], idx: 5, note: "See '}' then ')': stack is empty at end -> Valid!" },
+  ];
+  return steps.map((s) => ({
+    caption: s.note,
+    render: (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex gap-1.5 font-mono text-sm">
+          {s.input.split("").map((ch, i) => (
+            <span
+              key={i}
+              className={`flex h-9 w-9 items-center justify-center rounded border ${
+                i === s.idx
+                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] font-bold"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+              }`}
+            >
+              {ch}
+            </span>
+          ))}
+        </div>
+        <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 font-mono text-xs text-[var(--text)]">
+          stack = [{s.stack.join(", ") || "empty"}]
+        </div>
+      </div>
+    ),
+  }));
+}
+
+function buildRpnStackFrames(): StepFrame[] {
+  const steps = [
+    { tokens: ["2", "1", "+", "3", "*"], idx: 1, stack: [2, 1], note: "Push operands 2 and 1 onto stack." },
+    { tokens: ["2", "1", "+", "3", "*"], idx: 2, stack: [3], note: "Operator '+': pop 1 and 2 -> push (2 + 1) = 3." },
+    { tokens: ["2", "1", "+", "3", "*"], idx: 4, stack: [9], note: "Push 3, then '*': pop 3 and 3 -> push (3 * 3) = 9!" },
+  ];
+  return steps.map((s) => ({
+    caption: s.note,
+    render: (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex gap-1.5 font-mono text-xs">
+          {s.tokens.map((t, i) => (
+            <span
+              key={i}
+              className={`rounded border px-3 py-1.5 ${
+                i === s.idx
+                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] font-bold"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+              }`}
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+        <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 font-mono text-xs text-[var(--text)]">
+          eval stack = [{s.stack.join(", ")}]
+        </div>
+      </div>
+    ),
+  }));
+}
+
+function buildCircularQueueFrames(): StepFrame[] {
+  const steps = [
+    { slots: ["10", "20", "_", "_"], f: 0, r: 2, sz: 2, note: "enqueue(10), enqueue(20): front=0, rear=2, size=2." },
+    { slots: ["_", "20", "30", "40"], f: 1, r: 0, sz: 3, note: "dequeue() -> 10 (front=1); enqueue(30), enqueue(40): rear wraps (4 % 4 = 0)!" },
+    { slots: ["50", "20", "30", "40"], f: 1, r: 1, sz: 4, note: "enqueue(50) writes at slot 0 -> queue is FULL (size == capacity 4) in O(1)!" },
+  ];
+  return steps.map((s) => ({
+    caption: s.note,
+    render: (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex gap-4 font-mono text-xs text-[var(--text-secondary)]">
+          <span>front = <strong className="text-[var(--text)]">{s.f}</strong></span>
+          <span>rear = <strong className="text-[var(--accent)]">{s.r}</strong></span>
+          <span>size = <strong className="text-[var(--text)]">{s.sz}/4</strong></span>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {s.slots.map((val, idx) => (
+            <div key={idx} className="flex flex-col items-center gap-1">
+              <div
+                className={`flex h-11 w-12 items-center justify-center rounded-[8px] border font-mono text-sm font-semibold ${
+                  val !== "_"
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                    : "border-dashed border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {val}
+              </div>
+              <span className="font-mono text-[10px] text-[var(--accent-secondary)]">
+                {idx === s.f && idx === s.r ? "F,R" : idx === s.f ? "F" : idx === s.r ? "R" : `[${idx}]`}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  }));
+}
+
+function buildMonotonicDequeFrames(): StepFrame[] {
+  const nums = [1, 3, -1, -3, 5, 3];
+  const steps = [
+    { win: [0, 2], dq: [3, -1], max: 3, note: "Window [1, 3, -1]: pop 1 (<3) from back, keep decreasing deque [3, -1] -> max = 3." },
+    { win: [1, 3], dq: [3, -1, -3], max: 3, note: "Window [3, -1, -3]: 3 still in window -> push -3 -> max = 3." },
+    { win: [2, 4], dq: [5], max: 5, note: "Window [-1, -3, 5]: 3 expired at front, 5 pops -1 and -3 from back -> deque [5] -> max = 5!" },
+  ];
+  return steps.map((s) => ({
+    caption: s.note,
+    render: (
+      <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex flex-wrap justify-center gap-2">
+          {nums.map((v, i) => {
+            const inWin = i >= s.win[0] && i <= s.win[1];
+            return (
+              <div
+                key={i}
+                className={`flex h-11 w-11 items-center justify-center rounded-[8px] border font-mono text-sm font-semibold ${
+                  inWin
+                    ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {v}
+              </div>
+            );
+          })}
+        </div>
+        <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 font-mono text-xs text-[var(--text)]">
+          monotonic deque = [{s.dq.join(", ")}] · window max = <strong className="text-[var(--accent)]">{s.max}</strong>
+        </div>
+      </div>
+    ),
+  }));
+}
+
+export function PatternVisualizer({
+  patternId,
+  patternSlug,
+}: {
+  patternId: string;
+  patternSlug?: string;
+}) {
   const [stepIndex, setStepIndex] = useState(0);
 
   const frames: StepFrame[] = (() => {
-    switch (patternId) {
+    const key = patternSlug ?? patternId;
+    switch (key) {
+      case "two-pointers":
       case "p-two-pointers":
         return buildTwoPointersFrames();
+      case "sliding-window":
       case "p-sliding-window":
         return buildSlidingWindowFrames();
+      case "prefix-sum-difference-array":
+        return buildPrefixSumFrames();
+      case "hashing-frequency-counting":
+        return buildHashingFrames();
+      case "kadanes-algorithm-maximum-subarray":
+        return buildKadaneFrames();
+      case "sorting-and-partitioning":
+        return buildSortingPartitionFrames();
+      case "stack-fundamentals-bracket-processing":
+        return buildBracketStackFrames();
+      case "stack-simulation-expression-evaluation":
+        return buildRpnStackFrames();
+      case "monotonic-stack":
       case "p-monotonic-stack":
         return buildMonotonicStackFrames();
+      case "queue-fundamentals-implementation-simulation":
+        return buildCircularQueueFrames();
+      case "deque-monotonic-queue":
+        return buildMonotonicDequeFrames();
+      case "fast-and-slow-pointers":
       case "p-fast-slow":
         return buildFastSlowFrames();
+      case "depth-first-search":
       case "p-dfs":
         return buildTraversalFrames("dfs");
+      case "breadth-first-search":
       case "p-bfs":
         return buildTraversalFrames("bfs");
+      case "binary-search-on-arrays":
+      case "binary-search-on-answer":
       case "p-bs-answer":
         return buildBinarySearchAnswerFrames();
+      case "1d-dynamic-programming":
       case "p-1d-dp":
         return buildDp1dFrames();
       default:
