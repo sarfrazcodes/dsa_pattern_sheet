@@ -80,22 +80,22 @@ export function TopicDetailClient({
 
   return (
     <div className="space-y-10">
-      <div className="surface-panel grid gap-4 rounded-[10px] p-6 sm:grid-cols-4">
+      <div className="surface-panel grid grid-cols-2 gap-3 rounded-[10px] p-3.5 sm:grid-cols-4 sm:gap-4 sm:p-6">
         <div>
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">
             Distinct Questions
           </div>
-          <div className="mt-1 font-serif text-3xl text-[var(--text)]">{topicStats.total}</div>
+          <div className="mt-0.5 font-serif text-xl text-[var(--text)] sm:mt-1 sm:text-3xl">{topicStats.total}</div>
         </div>
         <div>
-          <div className="text-xs font-medium text-[var(--text-secondary)]">Solved</div>
-          <div className="mt-1 font-serif text-3xl text-[var(--accent)]">{topicStats.solved}</div>
+          <div className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">Solved</div>
+          <div className="mt-0.5 font-serif text-xl text-[var(--accent)] sm:mt-1 sm:text-3xl">{topicStats.solved}</div>
         </div>
         <div>
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">
             Attempted / Revision
           </div>
-          <div className="mt-1 font-serif text-3xl text-[var(--accent-secondary)]">
+          <div className="mt-0.5 font-serif text-xl text-[var(--accent-secondary)] sm:mt-1 sm:text-3xl">
             {topicStats.attempted + topicStats.needsRevision}
           </div>
         </div>
@@ -133,9 +133,9 @@ export function TopicDetailClient({
         return null;
       })()}
 
-      <section className="space-y-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-2xl text-[var(--text)]">
+      <section className="space-y-3.5 sm:space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl text-[var(--text)] sm:text-2xl">
             Pattern Learning Modules ({topicPatterns.length})
           </h2>
           <span className="text-xs text-[var(--text-secondary)]">
@@ -144,7 +144,7 @@ export function TopicDetailClient({
         </div>
 
         {topicPatterns.length === 0 ? (
-          <div className="surface-panel rounded-[10px] border-dashed p-8 text-sm text-[var(--text-secondary)]">
+          <div className="surface-panel rounded-[10px] border-dashed p-6 text-sm text-[var(--text-secondary)] sm:p-8">
             Detailed Topic-Pattern guides for this domain are scheduled in the curriculum roadmap.
             Explore active modules in{" "}
             <Link href="/topics/arrays" className="font-medium text-[var(--accent)] underline">
@@ -165,7 +165,7 @@ export function TopicDetailClient({
             .
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid gap-3.5 sm:gap-5 md:grid-cols-2">
             {topicPatterns.map((tp, idx) => {
               const pattern = activePatterns.find((p) => p.id === tp.patternId);
               const tpStats = calculateTopicPatternProgress(
@@ -179,33 +179,33 @@ export function TopicDetailClient({
                 <Link
                   key={tp.id}
                   href={`/patterns/${topicSlug}/${tp.slug}`}
-                  className="card-interactive group flex flex-col justify-between rounded-[10px] p-6"
+                  className="card-interactive group flex flex-col justify-between rounded-[10px] p-4 sm:p-6"
                 >
                   <div>
-                    <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
                       <span className="inline-flex items-center gap-1.5 font-mono text-[var(--accent)]">
                         <BookOpen className="h-3.5 w-3.5" />
                         Module {idx + 1}
                       </span>
-                      <span className="font-mono">{tp.timeComplexity}</span>
+                      <span className="truncate font-mono">{tp.timeComplexity}</span>
                     </div>
 
-                    <div className="mt-2 flex items-start justify-between gap-2">
-                      <h3 className="text-2xl text-[var(--text)] group-hover:text-[var(--accent)]">
+                    <div className="mt-1.5 flex items-start justify-between gap-2 sm:mt-2">
+                      <h3 className="text-lg text-[var(--text)] group-hover:text-[var(--accent)] sm:text-2xl">
                         {pattern?.name ?? tp.slug}
                       </h3>
-                      <ArrowRight className="mt-1.5 h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
+                      <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)] sm:mt-1.5" />
                     </div>
 
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:line-clamp-none sm:text-sm">
                       {tp.introduction}
                     </p>
 
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
                       {tp.problemKeywords.slice(0, 4).map((kw) => (
                         <span
                           key={kw}
-                          className="rounded bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-xs text-[var(--text)]"
+                          className="rounded bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--text)] sm:px-2.5 sm:text-xs"
                         >
                           {kw}
                         </span>
@@ -213,18 +213,17 @@ export function TopicDetailClient({
                     </div>
                   </div>
 
-                  <div className="mt-5 space-y-3 border-t border-[var(--border)] pt-4">
-                    <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                  <div className="mt-4 space-y-2.5 border-t border-[var(--border)] pt-3 sm:mt-5 sm:space-y-3 sm:pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--text-secondary)]">
                       <span>
-                        Total: {tpStats.total} · Solved: {tpStats.solved} / {tpStats.total} (
-                        {tpStats.completionPercent}%)
+                        {tpStats.solved}/{tpStats.total} solved ({tpStats.completionPercent}%)
                       </span>
                       <span className="font-mono">
                         {tp.targetLeetcodeCount} LC · {tp.targetCodeforcesCount} CF
                       </span>
                     </div>
                     <ProgressBar percent={tpStats.completionPercent} />
-                    <div className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-[var(--accent)]">
+                    <div className="inline-flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[var(--accent)] sm:pt-1">
                       <span>Learn Pattern</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
@@ -237,24 +236,24 @@ export function TopicDetailClient({
       </section>
 
       {hasRecognitionChallenges ? (
-        <section id="pattern-recognition" className="space-y-4">
+        <section id="pattern-recognition" className="space-y-3.5 sm:space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-secondary)]">
                 <Compass className="h-3.5 w-3.5" />
                 <span>Skill Check · Medium &amp; Hard</span>
               </div>
-              <h2 className="text-2xl text-[var(--text)]">
+              <h2 className="text-xl text-[var(--text)] sm:text-2xl">
                 Pattern Recognition Drill
               </h2>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
                 Read the blind problem statement and identify which pattern it comes from before
                 opening the problem.
               </p>
             </div>
             <Link
               href={`/pattern-recognition?topic=${topicSlug}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
+              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
             >
               <span>Open Full Recognition Lab</span>
               <ArrowRight className="h-3.5 w-3.5" />

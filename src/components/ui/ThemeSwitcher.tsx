@@ -24,7 +24,7 @@ export function ThemeSwitcher({
         onClick={() => setTheme(nextMap[preference])}
         aria-label={`Theme: ${preference}. Click to switch.`}
         title={`Theme: ${preference} (resolved: ${resolvedTheme})`}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)]"
+        className="inline-flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] lg:h-8 lg:w-8 lg:min-h-0 lg:min-w-0"
       >
         <Icon className="h-4 w-4" />
       </button>

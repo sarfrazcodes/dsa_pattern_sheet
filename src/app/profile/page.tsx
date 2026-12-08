@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Award,
   CheckCircle2,
-  Compass,
   Flame,
   Layers,
   RotateCcw,
@@ -94,15 +93,17 @@ export default function ProfilePage() {
       : patternRows.filter((row) => row.status === patternFilter);
 
   return (
-    <div className="space-y-10 pb-12">
+    <div className="space-y-6 pb-8 sm:space-y-10 sm:pb-12">
       {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
-        <div>
-          <p className="font-mono text-xs text-[var(--accent)]">Personal Learning Profile</p>
-          <h1 className="mt-1 text-4xl text-[var(--text)]">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] pb-4 sm:gap-4 sm:pb-6">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] text-[var(--accent)] sm:text-xs">
+            Personal Learning Profile
+          </p>
+          <h1 className="mt-1 truncate text-2xl text-[var(--text)] sm:text-4xl">
             {user ? profile?.displayName ?? user.email : "Guest Lab Profile"}
           </h1>
-          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          <p className="mt-1 text-xs text-[var(--text-secondary)] sm:mt-1.5 sm:text-sm">
             {user
               ? "Metrics scoped strictly to your authenticated account."
               : isConfigured
@@ -111,92 +112,98 @@ export default function ProfilePage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
-          <Link href="/dashboard" className="btn-3d btn-3d-secondary px-4 py-2 text-xs">
-            Overview Dashboard
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-2.5">
+          <Link
+            href="/dashboard"
+            className="btn-3d btn-3d-secondary min-h-[42px] px-3 py-2 text-xs sm:px-4"
+          >
+            Dashboard
           </Link>
-          <Link href="/topics" className="btn-3d btn-3d-primary px-4 py-2 text-xs">
-            Explore Curriculum
+          <Link
+            href="/topics"
+            className="btn-3d btn-3d-primary min-h-[42px] px-3 py-2 text-xs sm:px-4"
+          >
+            Explore Topics
           </Link>
         </div>
       </header>
 
       {/* 6 Core Overview Metrics */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <div className="surface-panel rounded-[10px] p-5">
-          <div className="text-xs text-[var(--text-secondary)]">Questions Solved</div>
-          <div className="mt-1.5 font-serif text-3xl text-[var(--accent)]">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-5">
+          <div className="text-[11px] text-[var(--text-secondary)] sm:text-xs">Questions Solved</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--accent)] sm:mt-1.5 sm:text-3xl">
             {overview.totalSolved}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
+          <div className="mt-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:mt-1 sm:text-[11px]">
             of {overview.totalQuestions} distinct
           </div>
         </div>
 
-        <div className="surface-panel rounded-[10px] p-5">
-          <div className="text-xs text-[var(--text-secondary)]">Questions Attempted</div>
-          <div className="mt-1.5 font-serif text-3xl text-[var(--text)]">
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-5">
+          <div className="text-[11px] text-[var(--text-secondary)] sm:text-xs">Attempted</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--text)] sm:mt-1.5 sm:text-3xl">
             {overview.totalAttempted}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
+          <div className="mt-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:mt-1 sm:text-[11px]">
             distinct engaged
           </div>
         </div>
 
-        <div className="surface-panel rounded-[10px] p-5">
-          <div className="text-xs text-[var(--text-secondary)]">Patterns Practised</div>
-          <div className="mt-1.5 font-serif text-3xl text-[var(--text)]">
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-5">
+          <div className="text-[11px] text-[var(--text-secondary)] sm:text-xs">Patterns Practised</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--text)] sm:mt-1.5 sm:text-3xl">
             {overview.patternsPractised}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
+          <div className="mt-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:mt-1 sm:text-[11px]">
             unique concepts
           </div>
         </div>
 
-        <div className="surface-panel rounded-[10px] p-5">
-          <div className="text-xs text-[var(--text-secondary)]">Patterns Mastered</div>
-          <div className="mt-1.5 font-serif text-3xl text-[var(--accent)]">
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-5">
+          <div className="text-[11px] text-[var(--text-secondary)] sm:text-xs">Patterns Mastered</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--accent)] sm:mt-1.5 sm:text-3xl">
             {overview.patternsMastered}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
+          <div className="mt-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:mt-1 sm:text-[11px]">
             {overview.masteryEligibleCount} awaiting confirm
           </div>
         </div>
 
-        <div className="surface-panel rounded-[10px] p-5">
-          <div className="text-xs text-[var(--text-secondary)]">Needs Revision</div>
-          <div className="mt-1.5 font-serif text-3xl text-[var(--accent-secondary)]">
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-5">
+          <div className="text-[11px] text-[var(--text-secondary)] sm:text-xs">Needs Revision</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--accent-secondary)] sm:mt-1.5 sm:text-3xl">
             {overview.questionsRequiringRevision}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
+          <div className="mt-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:mt-1 sm:text-[11px]">
             queued for review
           </div>
         </div>
 
-        <div className="surface-panel rounded-[10px] p-5">
-          <div className="text-xs text-[var(--text-secondary)]">Overall Completion</div>
-          <div className="mt-1.5 font-serif text-3xl text-[var(--text)]">
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-5">
+          <div className="text-[11px] text-[var(--text-secondary)] sm:text-xs">Overall Completion</div>
+          <div className="mt-1 font-serif text-2xl text-[var(--text)] sm:mt-1.5 sm:text-3xl">
             {overview.overallCompletionPercent}%
           </div>
-          <div className="mt-2">
+          <div className="mt-1.5 sm:mt-2">
             <ProgressBar percent={overview.overallCompletionPercent} />
           </div>
         </div>
       </section>
 
       {/* Nine Main Learning Areas Topic-Wise Progress */}
-      <section className="space-y-4">
+      <section className="space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-2xl text-[var(--text)]">
-            <Layers className="h-5 w-5 text-[var(--accent)]" />
+          <h2 className="flex items-center gap-2 text-lg text-[var(--text)] sm:text-2xl">
+            <Layers className="h-4 w-4 text-[var(--accent)] sm:h-5 sm:w-5" />
             <span>Topic-Wise Progress (9 Main Areas)</span>
           </h2>
-          <span className="font-mono text-xs text-[var(--text-secondary)]">
-            Distinct question counts
+          <span className="font-mono text-[11px] text-[var(--text-secondary)] sm:text-xs">
+            Distinct counts
           </span>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-2.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
           {nineGroups.map((group) => {
             const memberTopicIds = new Set(group.topics.map((t) => t.id));
             const areaPatterns = patternRows.filter((r) => memberTopicIds.has(r.topicId));
@@ -206,12 +213,12 @@ export default function ProfilePage() {
             const areaMastered = areaPatterns.filter((r) => r.isMastered).length;
 
             return (
-              <div key={group.def.slug} className="surface-panel rounded-[10px] p-5 space-y-3">
+              <div key={group.def.slug} className="surface-panel space-y-2 rounded-[10px] p-3.5 sm:space-y-3 sm:p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="font-semibold text-[var(--text)]">
+                  <div className="truncate text-sm font-semibold text-[var(--text)] sm:text-base">
                     {group.def.numberLabel}. {group.def.name}
                   </div>
-                  <span className="font-mono text-xs text-[var(--accent)]">
+                  <span className="shrink-0 font-mono text-xs text-[var(--accent)]">
                     {group.stats.completionPercent}%
                   </span>
                 </div>

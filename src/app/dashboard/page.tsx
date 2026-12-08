@@ -103,103 +103,203 @@ export default function DashboardPage() {
     }));
 
   return (
-    <div className="space-y-8 pb-12">
-      <header className="grid gap-6 border-b border-[var(--border)] pb-6 lg:grid-cols-12 lg:items-end">
+    <div className="space-y-5 pb-8 sm:space-y-8 sm:pb-12">
+      <header className="grid gap-4 border-b border-[var(--border)] pb-4 sm:gap-6 sm:pb-6 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
-          <p className="font-mono text-xs text-[var(--accent)]">Study Workspace</p>
-          <h1 className="mt-1 text-4xl text-[var(--text)]">Welcome back to your DSA lab</h1>
-          <p className="mt-1.5 text-base text-[var(--text-secondary)]">
-            Current session focus: clear{" "}
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-mono text-[11px] text-[var(--accent)] sm:text-xs">Study Workspace</p>
+            <Link
+              href="/profile"
+              className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text)] lg:hidden"
+            >
+              {overview.patternsMastered} mastered · Profile
+            </Link>
+          </div>
+          <h1 className="mt-1 text-[26px] leading-tight text-[var(--text)] sm:text-4xl">
+            Welcome back to your DSA lab
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)] sm:mt-1.5 sm:text-base">
+            Focus:{" "}
             <strong className="font-semibold text-[var(--text)]">
               {revisionQueue.length} revision {revisionQueue.length === 1 ? "item" : "items"}
             </strong>{" "}
-            and complete 1 blind pattern-recognition round.
+            and 1 pattern-recognition round.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 lg:col-span-5 lg:justify-end">
-          <Link href="/pattern-recognition" className="btn-3d btn-3d-primary px-4 py-2.5 text-sm">
-            <Compass className="h-4 w-4 text-[var(--accent-secondary)]" />
-            <span>Start Recognition</span>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 lg:col-span-5 lg:justify-end">
+          <Link
+            href="/pattern-recognition"
+            className="btn-3d btn-3d-primary min-h-[44px] px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm"
+          >
+            <Compass className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]" />
+            <span className="truncate">Start Recognition</span>
           </Link>
-          <Link href="/topics" className="btn-3d btn-3d-secondary px-4 py-2.5 text-sm">
-            <span>Explore Topics</span>
-            <ArrowRight className="h-4 w-4" />
+          <Link
+            href="/topics"
+            className="btn-3d btn-3d-secondary min-h-[44px] px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm"
+          >
+            <span className="truncate">Explore Topics</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
           </Link>
-          <Link href="/profile" className="btn-3d btn-3d-secondary px-4 py-2.5 text-sm">
+          <Link
+            href="/profile"
+            className="btn-3d btn-3d-secondary hidden min-h-[44px] px-4 py-2.5 text-sm lg:inline-flex"
+          >
             <span>Profile ({overview.patternsMastered} mastered)</span>
           </Link>
         </div>
       </header>
 
-      <section className="grid gap-6 lg:grid-cols-12">
-        <div className="surface-panel grid gap-4 rounded-[12px] p-6 sm:grid-cols-2 lg:col-span-8 xl:grid-cols-4">
-          <div className="flex items-center gap-4">
-            <ProgressRing
-              percent={globalStats.completionPercent}
-              color="var(--accent)"
-              label={`${globalStats.solved}/${globalStats.total}`}
-            />
-            <div>
-              <div className="text-xs font-semibold text-[var(--text)]">Questions Solved</div>
-              <div className="text-xs text-[var(--text-secondary)]">
+      <section className="grid gap-4 sm:gap-6 lg:grid-cols-12">
+        <div className="surface-panel grid grid-cols-2 gap-3 rounded-[12px] p-3.5 sm:gap-4 sm:p-6 lg:col-span-8 xl:grid-cols-4">
+          <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
+            <div className="shrink-0 sm:hidden">
+              <ProgressRing
+                percent={globalStats.completionPercent}
+                size={46}
+                strokeWidth={4}
+                color="var(--accent)"
+                label={`${globalStats.completionPercent}%`}
+              />
+            </div>
+            <div className="hidden shrink-0 sm:block">
+              <ProgressRing
+                percent={globalStats.completionPercent}
+                color="var(--accent)"
+                label={`${globalStats.solved}/${globalStats.total}`}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="font-serif text-lg leading-tight text-[var(--text)] sm:hidden">
+                {globalStats.solved}
+                <span className="font-mono text-[11px] font-normal text-[var(--text-secondary)]">
+                  /{globalStats.total}
+                </span>
+              </div>
+              <div className="truncate text-[11px] font-semibold text-[var(--text)] sm:text-xs">
+                Questions Solved
+              </div>
+              <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
                 {globalStats.completionPercent}% complete
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <ProgressRing
-              percent={Math.round(
-                (patternsPractised / Math.max(1, snapshot.topicPatterns.length)) * 100
-              )}
-              color="var(--accent)"
-              label={`${patternsPractised}/${snapshot.topicPatterns.length}`}
-            />
-            <div>
-              <div className="text-xs font-semibold text-[var(--text)]">Patterns Practised</div>
-              <div className="text-xs text-[var(--text-secondary)]">Active guides</div>
+          <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
+            <div className="shrink-0 sm:hidden">
+              <ProgressRing
+                percent={Math.round(
+                  (patternsPractised / Math.max(1, snapshot.topicPatterns.length)) * 100
+                )}
+                size={46}
+                strokeWidth={4}
+                color="var(--accent)"
+                label={`${patternsPractised}`}
+              />
+            </div>
+            <div className="hidden shrink-0 sm:block">
+              <ProgressRing
+                percent={Math.round(
+                  (patternsPractised / Math.max(1, snapshot.topicPatterns.length)) * 100
+                )}
+                color="var(--accent)"
+                label={`${patternsPractised}/${snapshot.topicPatterns.length}`}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="font-serif text-lg leading-tight text-[var(--text)] sm:hidden">
+                {patternsPractised}
+                <span className="font-mono text-[11px] font-normal text-[var(--text-secondary)]">
+                  /{snapshot.topicPatterns.length}
+                </span>
+              </div>
+              <div className="truncate text-[11px] font-semibold text-[var(--text)] sm:text-xs">
+                Patterns Practised
+              </div>
+              <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
+                Active guides
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <ProgressRing
-              percent={Math.round((topicsExplored / Math.max(1, snapshot.topics.length)) * 100)}
-              color="var(--accent-secondary)"
-              label={`${topicsExplored}/${snapshot.topics.length}`}
-            />
-            <div>
-              <div className="text-xs font-semibold text-[var(--text)]">Topics Explored</div>
-              <div className="text-xs text-[var(--text-secondary)]">Across 25 domains</div>
+          <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
+            <div className="shrink-0 sm:hidden">
+              <ProgressRing
+                percent={Math.round((topicsExplored / Math.max(1, snapshot.topics.length)) * 100)}
+                size={46}
+                strokeWidth={4}
+                color="var(--accent-secondary)"
+                label={`${topicsExplored}`}
+              />
+            </div>
+            <div className="hidden shrink-0 sm:block">
+              <ProgressRing
+                percent={Math.round((topicsExplored / Math.max(1, snapshot.topics.length)) * 100)}
+                color="var(--accent-secondary)"
+                label={`${topicsExplored}/${snapshot.topics.length}`}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="font-serif text-lg leading-tight text-[var(--text)] sm:hidden">
+                {topicsExplored}
+                <span className="font-mono text-[11px] font-normal text-[var(--text-secondary)]">
+                  /{snapshot.topics.length}
+                </span>
+              </div>
+              <div className="truncate text-[11px] font-semibold text-[var(--text)] sm:text-xs">
+                Topics Explored
+              </div>
+              <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
+                Across {snapshot.topics.length} domains
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <ProgressRing
-              percent={recognitionStats.accuracyPercent}
-              color="var(--text)"
-              label={`${recognitionStats.accuracyPercent}%`}
-            />
-            <div>
-              <div className="text-xs font-semibold text-[var(--text)]">Recognition</div>
-              <div className="text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
+            <div className="shrink-0 sm:hidden">
+              <ProgressRing
+                percent={recognitionStats.accuracyPercent}
+                size={46}
+                strokeWidth={4}
+                color="var(--text)"
+                label={`${recognitionStats.accuracyPercent}%`}
+              />
+            </div>
+            <div className="hidden shrink-0 sm:block">
+              <ProgressRing
+                percent={recognitionStats.accuracyPercent}
+                color="var(--text)"
+                label={`${recognitionStats.accuracyPercent}%`}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="font-serif text-lg leading-tight text-[var(--text)] sm:hidden">
+                {recognitionStats.accuracyPercent}%
+              </div>
+              <div className="truncate text-[11px] font-semibold text-[var(--text)] sm:text-xs">
+                Recognition
+              </div>
+              <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
                 {revisionQueue.length} need revision
               </div>
             </div>
           </div>
         </div>
 
-        <div className="surface-panel rounded-[12px] p-6 lg:col-span-4">
+        <div className="surface-panel rounded-[12px] p-4 sm:p-6 lg:col-span-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[var(--text)]">Weekly Activity</h2>
+            <h2 className="text-sm font-semibold text-[var(--text)] sm:text-base">
+              Weekly Activity
+            </h2>
             <span className="font-mono text-xs text-[var(--text-secondary)]">
               {globalStats.solved + globalStats.attempted + globalStats.needsRevision} touched
             </span>
           </div>
-          <div className="mt-4 flex h-20 items-end justify-between gap-2">
+          <div className="mt-3 flex h-16 items-end justify-between gap-2 sm:mt-4 sm:h-20">
             {weeklyActivity.map((day) => (
-              <div key={day.label} className="flex flex-1 flex-col items-center gap-1.5">
-                <div className="flex h-14 w-full items-end rounded bg-[var(--surface-2)] p-0.5">
+              <div key={day.label} className="flex flex-1 flex-col items-center gap-1">
+                <div className="flex h-11 w-full items-end rounded bg-[var(--surface-2)] p-0.5 sm:h-14">
                   <div
                     className="w-full rounded-sm bg-[var(--accent)] transition-all duration-300"
                     style={{ height: `${Math.max(day.count > 0 ? 18 : 4, day.heightPct)}%` }}
@@ -215,25 +315,31 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="surface-panel rounded-[12px] p-6">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl text-[var(--text)]">Learning Journey Across Core Topics</h2>
+      <section className="surface-panel rounded-[12px] p-4 sm:p-6">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 sm:mb-4">
+          <h2 className="text-lg text-[var(--text)] sm:text-xl">Learning Journey</h2>
           <Link href="/topics" className="text-xs font-semibold text-[var(--accent)] hover:underline">
-            View full curriculum →
+            View all {snapshot.topics.length} topics →
           </Link>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="space-y-2 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0 lg:grid-cols-6">
           {journeyTopics.map(({ topic, stats }) => (
             <Link
               key={topic.id}
               href={`/topics/${topic.slug}`}
-              className="card-interactive rounded-[8px] bg-[var(--surface-2)]/60 p-3.5"
+              className="card-interactive block rounded-[8px] bg-[var(--surface-2)]/60 p-3 sm:p-3.5"
             >
-              <div className="truncate text-sm font-semibold text-[var(--text)]">{topic.name}</div>
-              <div className="mt-1 font-mono text-xs text-[var(--text-secondary)]">
-                {stats.solved}/{stats.total} solved
+              <div className="flex items-center justify-between gap-2 sm:block">
+                <div className="truncate text-sm font-semibold text-[var(--text)]">
+                  {topic.name}
+                </div>
+                <div className="shrink-0 font-mono text-xs text-[var(--text-secondary)] sm:mt-1">
+                  {stats.solved}/{stats.total}
+                  <span className="ml-1.5 sm:hidden">({stats.completionPercent}%)</span>
+                  <span className="hidden sm:inline"> solved</span>
+                </div>
               </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)] sm:mt-2">
                 <div
                   className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
                   style={{ width: `${stats.completionPercent}%` }}
@@ -244,34 +350,40 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
+      <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
+        <div className="space-y-5 sm:space-y-6 lg:col-span-7">
           {nextSuggested ? (
-            <div className="surface-panel rounded-[12px] p-6">
-              <div className="flex items-center justify-between">
+            <div className="surface-panel rounded-[12px] p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
                   <Target className="h-3.5 w-3.5" />
                   <span>Recommended Next Step</span>
                 </span>
                 <span className="font-mono text-xs text-[var(--text-secondary)]">
-                  #{nextSuggested.platformProblemId}
+                  {nextSuggested.platform === "leetcode" ? "LeetCode" : "Codeforces"} ·{" "}
+                  {nextSuggested.difficulty} · #{nextSuggested.platformProblemId}
                 </span>
               </div>
-              <h2 className="mt-2 text-2xl text-[var(--text)]">{nextSuggested.title}</h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <h2 className="mt-1.5 text-xl text-[var(--text)] sm:mt-2 sm:text-2xl">
+                {nextSuggested.title}
+              </h2>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-1.5 sm:line-clamp-none sm:text-sm">
                 {nextSuggested.learningObjective}
               </p>
-              <div className="mt-4 flex flex-wrap gap-2.5">
+              <div className="mt-3.5 flex flex-wrap gap-2.5 sm:mt-4">
                 <a
                   href={nextSuggested.canonicalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-3d btn-3d-primary px-4 py-2 text-xs"
+                  className="btn-3d btn-3d-primary min-h-[42px] flex-1 px-4 py-2 text-xs sm:flex-initial"
                 >
-                  Open on {nextSuggested.platform === "leetcode" ? "LeetCode" : "Codeforces"}
+                  Continue →
                 </a>
-                <Link href="/questions" className="btn-3d btn-3d-secondary px-4 py-2 text-xs">
-                  Open Question Bank
+                <Link
+                  href="/questions"
+                  className="btn-3d btn-3d-secondary min-h-[42px] flex-1 px-4 py-2 text-xs sm:flex-initial"
+                >
+                  Question Bank
                 </Link>
               </div>
             </div>

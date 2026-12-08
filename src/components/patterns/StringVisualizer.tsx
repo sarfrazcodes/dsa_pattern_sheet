@@ -26,7 +26,7 @@ export function StringVisualizer({ patternSlug }: { patternSlug: string }) {
     }
 
     return (
-      <section className="surface-panel rounded-[10px] p-6">
+      <section className="surface-panel rounded-[10px] p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
           <div>
             <div className="font-mono text-xs text-[var(--accent)]">Interactive String Lab</div>
@@ -86,7 +86,7 @@ export function StringVisualizer({ patternSlug }: { patternSlug: string }) {
     const current = pairs[Math.min(step, pairs.length - 1)];
 
     return (
-      <section className="surface-panel rounded-[10px] p-6">
+      <section className="surface-panel rounded-[10px] p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
           <div>
             <div className="font-mono text-xs text-[var(--accent)]">Interactive String Lab</div>
@@ -141,7 +141,7 @@ export function StringVisualizer({ patternSlug }: { patternSlug: string }) {
     const current = windows[Math.min(step, windows.length - 1)];
 
     return (
-      <section className="surface-panel rounded-[10px] p-6">
+      <section className="surface-panel rounded-[10px] p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
           <div>
             <div className="font-mono text-xs text-[var(--accent)]">Interactive String Lab</div>
@@ -196,7 +196,7 @@ export function StringVisualizer({ patternSlug }: { patternSlug: string }) {
   const idx = Math.min(step, str.length - 1);
 
   return (
-    <section className="surface-panel rounded-[10px] p-6">
+    <section className="surface-panel rounded-[10px] p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div>
           <div className="font-mono text-xs text-[var(--accent)]">Interactive String Lab</div>
@@ -298,7 +298,7 @@ function StepControls({
         onClick={onPrev}
         disabled={step === 0}
         aria-label="Previous step"
-        className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40"
+        className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40 sm:min-h-0 sm:min-w-0"
       >
         <SkipBack className="h-4 w-4" />
       </button>
@@ -310,7 +310,7 @@ function StepControls({
         onClick={onNext}
         disabled={step === max}
         aria-label="Next step"
-        className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40"
+        className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40 sm:min-h-0 sm:min-w-0"
       >
         <SkipForward className="h-4 w-4" />
       </button>
@@ -318,7 +318,7 @@ function StepControls({
         type="button"
         onClick={onReset}
         aria-label="Reset animation"
-        className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)]"
+        className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] sm:min-h-0 sm:min-w-0"
       >
         <RotateCcw className="h-4 w-4" />
       </button>

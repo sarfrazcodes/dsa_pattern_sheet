@@ -26,32 +26,31 @@ export default function RevisionPage() {
   ).length;
 
   return (
-    <div className="space-y-8 pb-12">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
+    <div className="space-y-5 pb-12 sm:space-y-8">
+      <header className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4 sm:pb-6">
         <div>
           <p className="font-mono text-xs text-[var(--accent-secondary)]">Spaced Review</p>
-          <h1 className="mt-1 text-4xl text-[var(--text)]">Revision Queue</h1>
-          <p className="mt-1.5 text-base text-[var(--text-secondary)]">
+          <h1 className="mt-1 text-2xl text-[var(--text)] sm:text-4xl">Revision Queue</h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)] sm:mt-1.5 sm:text-base">
             Problems marked <strong className="text-[var(--text)]">Needs Revision</strong>,
             scheduled with a revision date, or carrying recorded mistake logs.
           </p>
         </div>
 
-        <div className="surface-panel flex items-center gap-5 rounded-[10px] px-5 py-3 text-xs">
+        <div className="surface-panel grid w-full grid-cols-2 items-center gap-4 rounded-[10px] px-4 py-2.5 text-xs sm:flex sm:w-auto sm:gap-5 sm:px-5 sm:py-3">
           <div>
             <div className="text-[var(--text-secondary)]">Flagged</div>
-            <div className="font-serif text-2xl text-[var(--accent-secondary)]">{dueCount}</div>
+            <div className="font-serif text-xl text-[var(--accent-secondary)] sm:text-2xl">{dueCount}</div>
           </div>
-          <div className="h-8 w-px bg-[var(--border)]" />
-          <div>
+          <div className="sm:border-l sm:border-[var(--border)] sm:pl-5">
             <div className="text-[var(--text-secondary)]">Mistake Logs</div>
-            <div className="font-serif text-2xl text-[var(--text)]">{mistakeLoggedCount}</div>
+            <div className="font-serif text-xl text-[var(--text)] sm:text-2xl">{mistakeLoggedCount}</div>
           </div>
         </div>
       </header>
 
       {revisionQuestions.length === 0 ? (
-        <div className="surface-panel rounded-[12px] p-10 text-center">
+        <div className="surface-panel rounded-[12px] p-6 text-center sm:p-10">
           <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
             <CheckCircle2 className="h-6 w-6" />
           </div>

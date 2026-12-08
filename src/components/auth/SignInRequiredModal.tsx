@@ -23,21 +23,21 @@ export function SignInRequiredModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="signin-required-title"
       onClick={onClose}
     >
       <div
-        className="surface-panel relative w-full max-w-md rounded-[12px] p-5 sm:p-6"
+        className="surface-panel relative w-full max-w-md rounded-t-[16px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[12px] sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close sign in notice"
-          className="absolute right-4 top-4 rounded-[6px] p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+          className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
         >
           <X className="h-4 w-4" />
         </button>

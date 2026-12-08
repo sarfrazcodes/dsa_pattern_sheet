@@ -92,11 +92,11 @@ export function TreeVisualizer({ patternSlug }: { patternSlug: string }) {
   const current = activeList[Math.min(step, activeList.length - 1)];
 
   return (
-    <section className="surface-panel rounded-[10px] p-6">
+    <section className="surface-panel rounded-[10px] p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div>
           <div className="font-mono text-xs text-[var(--accent)]">Interactive Tree Lab</div>
-          <h2 className="mt-0.5 text-xl text-[var(--text)]">
+          <h2 className="mt-0.5 text-lg text-[var(--text)] sm:text-xl">
             {mode === "dfs"
               ? "DFS Traversal & Subtree Stepper"
               : mode === "bfs"
@@ -120,7 +120,7 @@ export function TreeVisualizer({ patternSlug }: { patternSlug: string }) {
                     setDfsOrder(ord);
                     setStep(0);
                   }}
-                  className={`rounded-[6px] px-2.5 py-1 capitalize font-medium ${
+                  className={`min-h-[36px] rounded-[6px] px-2.5 py-1 capitalize font-medium sm:min-h-0 ${
                     dfsOrder === ord
                       ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                       : "text-[var(--text-secondary)]"
@@ -138,7 +138,7 @@ export function TreeVisualizer({ patternSlug }: { patternSlug: string }) {
               onClick={() => setStep((s) => Math.max(0, s - 1))}
               disabled={step === 0}
               aria-label="Previous step"
-              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40"
+              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40 sm:min-h-0 sm:min-w-0"
             >
               <SkipBack className="h-4 w-4" />
             </button>
@@ -150,7 +150,7 @@ export function TreeVisualizer({ patternSlug }: { patternSlug: string }) {
               onClick={() => setStep((s) => Math.min(activeList.length - 1, s + 1))}
               disabled={step >= activeList.length - 1}
               aria-label="Next step"
-              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40"
+              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40 sm:min-h-0 sm:min-w-0"
             >
               <SkipForward className="h-4 w-4" />
             </button>
@@ -158,7 +158,7 @@ export function TreeVisualizer({ patternSlug }: { patternSlug: string }) {
               type="button"
               onClick={() => setStep(0)}
               aria-label="Reset tree animation"
-              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)]"
+              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] sm:min-h-0 sm:min-w-0"
             >
               <RotateCcw className="h-4 w-4" />
             </button>

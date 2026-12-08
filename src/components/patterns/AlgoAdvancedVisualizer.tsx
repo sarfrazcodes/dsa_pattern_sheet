@@ -545,7 +545,7 @@ export function AlgoAdvancedVisualizer({ patternSlug }: { patternSlug: string })
   const frame = activeFrames[safeStep];
 
   return (
-    <div className="surface-panel rounded-[12px] p-6">
+    <div className="surface-panel rounded-[12px] p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div>
           <span className="font-mono text-xs text-[var(--accent)]">

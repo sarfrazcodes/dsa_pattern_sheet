@@ -22,6 +22,7 @@
   /* Semantic Status */
   --status-solved-bg: #E6EFE9;
   --status-solved-fg: #244839;
+  
   --status-solved-border: #BED2C5;
   --status-attempted-bg: #F7EDE6;
   --status-attempted-fg: #8E5433;
@@ -42,6 +43,16 @@
   --ease-lab: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
   --duration-base: 220ms;
+
+  /* Responsive Mobile-First Spacing & Layout Tokens */
+  --space-page-x: 16px;
+  --space-section-sm: 20px;
+  --space-section-lg: 28px;
+  --space-card-pad: 14px;
+  --space-card-gap: 12px;
+  --touch-target: 44px;
+  --mobile-header-h: 56px;
+  --mobile-bottom-nav-h: 62px;
   color-scheme: light;
 }
 

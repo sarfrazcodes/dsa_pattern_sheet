@@ -235,9 +235,9 @@ export function PatternRecognitionQuiz({
 
       {current ? (
         <div className="surface-panel overflow-hidden rounded-[12px]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-6 py-3.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--accent)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 sm:px-6 sm:py-3.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent)] sm:text-xs">
                 <Compass className="h-3 w-3" />
                 {current.topicName}
               </span>
@@ -246,39 +246,47 @@ export function PatternRecognitionQuiz({
                 difficulty={current.difficulty}
                 codeforcesRating={current.codeforcesRating}
               />
-              <span className="font-mono text-xs text-[var(--text-secondary)]">
-                Challenge {safeIndex + 1} / {deck.length}
+              <span className="font-mono text-[11px] text-[var(--text-secondary)] sm:text-xs">
+                {safeIndex + 1} / {deck.length}
               </span>
             </div>
             <button
               type="button"
               onClick={handleNext}
-              className="btn-3d btn-3d-secondary px-3 py-1.5 text-xs"
+              className="btn-3d btn-3d-secondary min-h-[38px] px-3 py-1.5 text-xs"
             >
               <RefreshCw className="h-3 w-3" />
-              <span>Next Challenge</span>
+              <span>Next</span>
             </button>
           </div>
+          <div className="h-1 w-full bg-[var(--surface-2)]">
+            <div
+              className="h-full bg-[var(--accent)] transition-all duration-300"
+              style={{ width: `${Math.round(((safeIndex + 1) / deck.length) * 100)}%` }}
+            />
+          </div>
 
-          <div className={embedded ? "p-6" : "p-6 sm:p-8"}>
-            <h3 className="text-2xl text-[var(--text)] sm:text-3xl">{current.title}</h3>
+          <div className={embedded ? "p-4 sm:p-6" : "p-4 sm:p-6 lg:p-8"}>
+            <h3 className="text-xl leading-snug text-[var(--text)] sm:text-3xl">
+              {current.title}
+            </h3>
 
-            <div className="mt-4 rounded-[8px] border-l-2 border-[var(--accent)] bg-[var(--surface-2)] p-4">
-              <div className="font-mono text-xs text-[var(--text-secondary)]">
+            <div className="mt-3 rounded-[8px] border-l-2 border-[var(--accent)] bg-[var(--surface-2)] p-3.5 sm:mt-4 sm:p-4">
+              <div className="font-mono text-[11px] text-[var(--text-secondary)] sm:text-xs">
                 Blind Problem Statement &amp; Constraints
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-[var(--text)] sm:text-base">
+              <p className="mt-1 text-sm leading-relaxed text-[var(--text)] sm:mt-1.5 sm:text-base">
                 {current.promptScenario}
               </p>
             </div>
 
             {phase === "unanswered" ? (
-              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <form onSubmit={handleSubmit} className="mt-5 space-y-3.5 sm:mt-6 sm:space-y-4">
                 <div className="text-sm font-semibold text-[var(--text)]">
                   Which pattern is this problem coming from?
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
                   {current.options.map((opt, idx) => {
                     const isSelected = selectedPatternId === opt.patternId;
                     const letter = String.fromCharCode(65 + idx);
@@ -287,14 +295,14 @@ export function PatternRecognitionQuiz({
                         key={opt.patternId}
                         type="button"
                         onClick={() => setSelectedPatternId(opt.patternId)}
-                        className={`flex items-start gap-3 rounded-[10px] border p-4 text-left transition-all ${
+                        className={`flex min-h-[52px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:items-start sm:p-4 ${
                           isSelected
                             ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
                             : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--text-secondary)]"
                         }`}
                       >
                         <span
-                          className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold ${
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold sm:mt-0.5 sm:h-6 sm:w-6 ${
                             isSelected
                               ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                               : "bg-[var(--surface)] text-[var(--text-secondary)]"
@@ -310,15 +318,15 @@ export function PatternRecognitionQuiz({
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-2">
                   <button
                     type="submit"
                     disabled={!selectedPatternId}
-                    className="btn-3d btn-3d-primary px-6 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                    className="btn-3d btn-3d-primary min-h-[46px] w-full px-6 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                   >
                     Check Diagnosis
                   </button>
-                  <span className="text-xs text-[var(--text-secondary)]">
+                  <span className="text-center text-xs text-[var(--text-secondary)] sm:text-left">
                     Select one option to test your pattern recognition
                   </span>
                 </div>
@@ -340,12 +348,12 @@ export function PatternRecognitionQuiz({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                   <a
                     href={current.canonicalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-3d btn-3d-primary px-5 py-2.5 text-xs sm:text-sm"
+                    className="btn-3d btn-3d-primary min-h-[44px] px-5 py-2.5 text-xs sm:text-sm"
                   >
                     <span>Attempt Question</span>
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -353,7 +361,7 @@ export function PatternRecognitionQuiz({
                   <button
                     type="button"
                     onClick={() => setPhase("revealed")}
-                    className="btn-3d btn-3d-secondary px-5 py-2.5 text-xs sm:text-sm"
+                    className="btn-3d btn-3d-secondary min-h-[44px] px-5 py-2.5 text-xs sm:text-sm"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     <span>Reveal Answer &amp; Approach</span>
@@ -361,7 +369,7 @@ export function PatternRecognitionQuiz({
                   <button
                     type="button"
                     onClick={handleTryAgain}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)]"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[8px] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Try Another Option</span>

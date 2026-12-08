@@ -23,11 +23,11 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-8 pb-12">
-      <header className="border-b border-[var(--border)] pb-6">
+    <div className="space-y-5 pb-12 sm:space-y-8">
+      <header className="border-b border-[var(--border)] pb-4 sm:pb-6">
         <p className="font-mono text-xs text-[var(--accent)]">Configuration</p>
-        <h1 className="mt-1 text-4xl text-[var(--text)]">Settings</h1>
-        <p className="mt-1.5 text-base text-[var(--text-secondary)]">
+        <h1 className="mt-1 text-2xl text-[var(--text)] sm:text-4xl">Settings</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)] sm:mt-1.5 sm:text-base">
           Configure appearance, pattern curation targets, and account storage preferences.
         </p>
       </header>
@@ -38,10 +38,10 @@ export default function SettingsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="surface-panel rounded-[10px] p-6">
-          <h2 className="text-xl text-[var(--text)]">Appearance &amp; Theme</h2>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+      <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
+        <section className="surface-panel rounded-[10px] p-4 sm:p-6">
+          <h2 className="text-lg text-[var(--text)] sm:text-xl">Appearance &amp; Theme</h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
             Choose Light, Dark, or follow your operating system preference. Saved locally and
             compatible with future user profile sync.
           </p>
@@ -50,7 +50,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="surface-panel rounded-[10px] p-6">
+        <section className="surface-panel rounded-[10px] p-4 sm:p-6">
           {storageMode === "supabase_cloud" ? (
             <>
               <div className="inline-flex items-center gap-2 text-xs font-mono text-[var(--accent)]">
@@ -98,14 +98,14 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section className="surface-panel rounded-[10px] p-6 md:col-span-2">
-          <h2 className="text-xl text-[var(--text)]">Question Curation Targets</h2>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+        <section className="surface-panel rounded-[10px] p-4 sm:p-6 md:col-span-2">
+          <h2 className="text-lg text-[var(--text)] sm:text-xl">Question Curation Targets</h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
             Recommended defaults: 12 LeetCode (range 10–15) and 7 Codeforces (range 5–10) per
             Topic-Pattern.
           </p>
 
-          <form onSubmit={handleSaveTargets} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <form onSubmit={handleSaveTargets} className="mt-4 grid gap-3.5 sm:grid-cols-2 sm:gap-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--text)]">
                 LeetCode Target per Pattern
@@ -116,7 +116,7 @@ export default function SettingsPage() {
                 max={50}
                 value={lcTarget}
                 onChange={(e) => setLcTarget(Number(e.target.value))}
-                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
+                className="min-h-[44px] w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)] sm:min-h-0"
               />
             </div>
             <div>
@@ -129,11 +129,11 @@ export default function SettingsPage() {
                 max={50}
                 value={cfTarget}
                 onChange={(e) => setCfTarget(Number(e.target.value))}
-                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
+                className="min-h-[44px] w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)] sm:min-h-0"
               />
             </div>
             <div className="sm:col-span-2">
-              <button type="submit" className="btn-3d btn-3d-primary px-4 py-2 text-xs">
+              <button type="submit" className="btn-3d btn-3d-primary min-h-[44px] w-full justify-center px-4 py-2 text-xs sm:min-h-0 sm:w-auto">
                 <Save className="h-3.5 w-3.5" />
                 <span>Save Curation Targets</span>
               </button>

@@ -81,7 +81,7 @@ export function StatusSelect({
         aria-label={`${ariaLabel} (sign in required)`}
         title="Sign in to track problem status"
         onClick={onLockedClick}
-        className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-medium opacity-85 transition-colors hover:border-[var(--accent)] hover:text-[var(--text)] ${ringClass[value]}`}
+        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-medium opacity-85 transition-colors hover:border-[var(--accent)] hover:text-[var(--text)] md:min-h-[30px] ${ringClass[value]}`}
       >
         <Lock className="h-3 w-3 shrink-0" />
         <span>{labelMap[value]}</span>
@@ -94,7 +94,7 @@ export function StatusSelect({
       aria-label={ariaLabel}
       value={value}
       onChange={(e) => onChange(e.target.value as ProgressStatus)}
-      className={`rounded-[6px] border px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 ${ringClass[value]}`}
+      className={`min-h-[38px] rounded-[6px] border px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 md:min-h-[30px] ${ringClass[value]}`}
     >
       <option value="not_started">Not Started</option>
       <option value="attempted">Attempted</option>

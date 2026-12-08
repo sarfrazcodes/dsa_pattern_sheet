@@ -85,11 +85,14 @@ export function AddQuestionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Add Question"
       onClick={onClose}
     >
       <div
-        className="animate-editorial-in max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] p-6 shadow-[var(--shadow-lift)]"
+        className="animate-editorial-in max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-[16px] border border-[var(--border)] bg-[var(--surface-elevated)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-lift)] sm:rounded-[12px] sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between border-b border-[var(--border)] pb-3">
@@ -98,7 +101,7 @@ export function AddQuestionModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
           >
             <X className="h-4 w-4" />
           </button>

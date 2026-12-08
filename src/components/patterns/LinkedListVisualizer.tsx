@@ -125,11 +125,11 @@ export function LinkedListVisualizer({ patternSlug }: { patternSlug: string }) {
   const frame = frames[step];
 
   return (
-    <section className="surface-panel rounded-[10px] p-6">
+    <section className="surface-panel rounded-[10px] p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div>
           <div className="font-mono text-xs text-[var(--accent)]">Interactive Linked-List Lab</div>
-          <h2 className="mt-0.5 text-xl text-[var(--text)]">{title}</h2>
+          <h2 className="mt-0.5 text-lg text-[var(--text)] sm:text-xl">{title}</h2>
         </div>
 
         <div className="flex items-center gap-2">
@@ -138,7 +138,7 @@ export function LinkedListVisualizer({ patternSlug }: { patternSlug: string }) {
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             disabled={step === 0}
             aria-label="Previous step"
-            className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40"
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40 sm:min-h-0 sm:min-w-0"
           >
             <SkipBack className="h-4 w-4" />
           </button>
@@ -150,7 +150,7 @@ export function LinkedListVisualizer({ patternSlug }: { patternSlug: string }) {
             onClick={() => setStep((s) => Math.min(frames.length - 1, s + 1))}
             disabled={step === frames.length - 1}
             aria-label="Next step"
-            className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40"
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] disabled:opacity-40 sm:min-h-0 sm:min-w-0"
           >
             <SkipForward className="h-4 w-4" />
           </button>
@@ -158,16 +158,16 @@ export function LinkedListVisualizer({ patternSlug }: { patternSlug: string }) {
             type="button"
             onClick={() => setStep(0)}
             aria-label="Reset animation"
-            className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)]"
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-[var(--text)] sm:min-h-0 sm:min-w-0"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      <p className="mt-4 text-sm text-[var(--text-secondary)]">{frame.label}</p>
+      <p className="mt-3 text-xs text-[var(--text-secondary)] sm:mt-4 sm:text-sm">{frame.label}</p>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2 overflow-x-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)]/60 p-5">
+      <div className="mt-4 flex flex-wrap items-center gap-2 overflow-x-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)]/60 p-3 sm:mt-5 sm:p-5">
         {frame.nodes.map((node, idx) => {
           const ptrs = frame.pointers[idx] ?? [];
           const borderClass =

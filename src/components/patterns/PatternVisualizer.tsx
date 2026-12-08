@@ -709,7 +709,7 @@ export function PatternVisualizer({
   const current = frames[Math.min(stepIndex, frames.length - 1)];
 
   return (
-    <div className="surface-panel rounded-[12px] p-6">
+    <div className="surface-panel rounded-[12px] p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3.5">
         <div>
           <div className="font-mono text-xs font-medium text-[var(--accent)]">
@@ -725,7 +725,7 @@ export function PatternVisualizer({
             onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
             disabled={stepIndex === 0}
             aria-label="Previous step"
-            className="btn-3d btn-3d-secondary px-3 py-1.5 text-xs"
+            className="btn-3d btn-3d-secondary min-h-[40px] px-3 py-1.5 text-xs sm:min-h-0"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             <span>Prev</span>
@@ -735,7 +735,7 @@ export function PatternVisualizer({
             onClick={() => setStepIndex((i) => Math.min(frames.length - 1, i + 1))}
             disabled={stepIndex === frames.length - 1}
             aria-label="Next step"
-            className="btn-3d btn-3d-primary px-3 py-1.5 text-xs"
+            className="btn-3d btn-3d-primary min-h-[40px] px-3 py-1.5 text-xs sm:min-h-0"
           >
             <span>Next</span>
             <ChevronRight className="h-3.5 w-3.5" />
@@ -744,14 +744,14 @@ export function PatternVisualizer({
             type="button"
             onClick={() => setStepIndex(0)}
             aria-label="Reset visualisation"
-            className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] sm:min-h-0 sm:min-w-0"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      <div className="min-h-[155px]">{current.render}</div>
+      <div className="min-h-[155px] max-w-full overflow-x-auto">{current.render}</div>
 
       <div className="mt-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--text)]">
         {current.caption}

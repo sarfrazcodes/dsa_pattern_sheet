@@ -25,7 +25,7 @@ export default async function TopicsPage() {
   const initialCurriculum = await loadPublicCurriculum();
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="space-y-5 pb-12 sm:space-y-8">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -37,15 +37,15 @@ export default async function TopicsPage() {
         }}
       />
 
-      <header className="border-b border-[var(--border)] pb-6">
-        <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[var(--text-secondary)]">
+      <header className="border-b border-[var(--border)] pb-4 sm:pb-6">
+        <nav aria-label="Breadcrumb" className="mb-2 text-xs text-[var(--text-secondary)] sm:mb-3">
           <Link href="/" className="hover:text-[var(--text)]">
             Home
           </Link>{" "}
           / <span className="text-[var(--text)]">Explore Topics</span>
         </nav>
-        <h1 className="text-4xl text-[var(--text)]">Explore Topics</h1>
-        <p className="mt-2 max-w-3xl text-base leading-relaxed text-[var(--text-secondary)]">
+        <h1 className="text-2xl text-[var(--text)] sm:text-4xl">Explore Topics</h1>
+        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-base">
           Topics represent core Data Structures and Algorithmic Domains. Open any topic to inspect
           its associated pattern modules and curated LeetCode &amp; Codeforces progression.
         </p>

@@ -59,7 +59,7 @@ export default async function TopicDetailPage({
   if (!topic) notFound();
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="space-y-5 pb-12 sm:space-y-8">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -93,9 +93,9 @@ export default async function TopicDetailPage({
         }}
       />
 
-      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--border)] pb-6">
-        <div className="max-w-3xl">
-          <nav aria-label="Breadcrumb" className="mb-3 text-xs text-[var(--text-secondary)]">
+      <header className="flex flex-col gap-3.5 border-b border-[var(--border)] pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6 sm:pb-6">
+        <div className="min-w-0 max-w-3xl flex-1">
+          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-[var(--text-secondary)] sm:mb-3">
             <Link href="/" className="hover:text-[var(--text)]">
               Home
             </Link>{" "}
@@ -105,16 +105,23 @@ export default async function TopicDetailPage({
             </Link>{" "}
             / <span className="text-[var(--text)]">{topic.name}</span>
           </nav>
-          <div className="mb-2 inline-block rounded bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--accent)]">
-            {topic.category === "data_structure" ? "Data Structure" : "Algorithmic Paradigm"}
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="mb-1.5 inline-block rounded bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent)] sm:mb-2 sm:text-xs">
+                {topic.category === "data_structure" ? "Data Structure" : "Algorithmic Paradigm"}
+              </div>
+              <h1 className="text-2xl text-[var(--text)] sm:text-4xl">{topic.name}</h1>
+            </div>
+            <div className="surface-panel shrink-0 rounded-[10px] p-2.5 sm:hidden">
+              <TopicIllustration slug={topic.slug} category={topic.category} />
+            </div>
           </div>
-          <h1 className="text-4xl text-[var(--text)]">{topic.name}</h1>
-          <p className="mt-2 text-base leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-base">
             {topic.summary}
           </p>
         </div>
 
-        <div className="surface-panel rounded-[10px] p-4">
+        <div className="surface-panel hidden rounded-[10px] p-4 sm:block">
           <TopicIllustration slug={topic.slug} category={topic.category} />
         </div>
       </header>

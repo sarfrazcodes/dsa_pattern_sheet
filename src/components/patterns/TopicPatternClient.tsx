@@ -73,13 +73,13 @@ export function TopicPatternClient({
       id="practice-section"
       className="scroll-mt-8 space-y-6 border-t border-[var(--border)] pt-10"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
             <Target className="h-3.5 w-3.5" />
             <span>Mode B · Pattern-Specific Practice</span>
           </div>
-          <h2 className="mt-1 text-3xl text-[var(--text)]">
+          <h2 className="mt-1 text-2xl text-[var(--text)] sm:text-3xl">
             Practice: {patternName} in {topicName}
           </h2>
         </div>
@@ -91,26 +91,26 @@ export function TopicPatternClient({
         <DsaErrorState message={loadError} onRetry={retryLoad} />
       ) : (
         <>
-          <div className="surface-panel grid gap-4 rounded-[10px] p-5 sm:grid-cols-5">
+          <div className="surface-panel grid grid-cols-2 gap-3 rounded-[10px] p-3.5 sm:grid-cols-5 sm:gap-4 sm:p-5">
             <div>
-              <div className="text-xs font-medium text-[var(--text-secondary)]">Total</div>
-              <div className="mt-1 font-serif text-2xl text-[var(--text)]">{stats.total}</div>
+              <div className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">Total</div>
+              <div className="mt-0.5 font-serif text-xl text-[var(--text)] sm:mt-1 sm:text-2xl">{stats.total}</div>
             </div>
             <div>
-              <div className="text-xs font-medium text-[var(--text-secondary)]">Solved</div>
-              <div className="mt-1 font-serif text-2xl text-[var(--accent)]">{stats.solved}</div>
+              <div className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">Solved</div>
+              <div className="mt-0.5 font-serif text-xl text-[var(--accent)] sm:mt-1 sm:text-2xl">{stats.solved}</div>
             </div>
             <div>
-              <div className="text-xs font-medium text-[var(--text-secondary)]">Attempted</div>
-              <div className="mt-1 font-serif text-2xl text-[var(--accent-secondary)]">
+              <div className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">Attempted</div>
+              <div className="mt-0.5 font-serif text-xl text-[var(--accent-secondary)] sm:mt-1 sm:text-2xl">
                 {stats.attempted}
               </div>
             </div>
             <div>
-              <div className="text-xs font-medium text-[var(--text-secondary)]">Remaining</div>
-              <div className="mt-1 font-serif text-2xl text-[var(--text)]">{remaining}</div>
+              <div className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">Remaining</div>
+              <div className="mt-0.5 font-serif text-xl text-[var(--text)] sm:mt-1 sm:text-2xl">{remaining}</div>
             </div>
-            <div className="flex flex-col justify-center">
+            <div className="col-span-2 flex flex-col justify-center sm:col-span-1">
               <ProgressBar percent={stats.completionPercent} label="Pattern Progress" />
             </div>
           </div>

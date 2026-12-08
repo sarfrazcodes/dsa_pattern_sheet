@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   Compass,
+  Home,
   LayoutDashboard,
   Link2,
   ListChecks,
@@ -52,6 +53,14 @@ const NAV_SECTIONS = [
   },
 ];
 
+const MOBILE_BOTTOM_NAV = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/topics", label: "Topics", icon: BookOpen },
+  { href: "/questions", label: "Questions", icon: ListChecks },
+  { href: "/pattern-recognition", label: "Recognize", icon: Compass },
+  { href: "/profile", label: "Profile", icon: User },
+] as const;
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isConfigured, user, profile, signOut } = useAuth();
@@ -60,6 +69,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
 
   const isLanding = pathname === "/";
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -145,24 +172,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             </nav>
 
-            <div className="flex items-center gap-2 md:hidden">
+            <div className="flex items-center gap-1.5 md:hidden">
               <ThemeSwitcher compact />
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search curriculum"
-                className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
               >
                 <Search className="h-4 w-4" />
               </button>
-              <Link href="/dashboard" className="btn-3d btn-3d-primary px-3.5 py-2 text-xs">
-                Workspace
+              <Link
+                href={user ? "/dashboard" : "/topics"}
+                className="btn-3d btn-3d-primary min-h-[40px] px-3 py-2 text-xs"
+              >
+                {user ? "Workspace" : "Explore"}
               </Link>
             </div>
           </div>
         </header>
 
-        <main className="animate-editorial-in overflow-x-hidden px-4 py-8 sm:px-8 lg:px-12">{children}</main>
+        <main className="animate-editorial-in overflow-x-clip px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
+          {children}
+        </main>
         <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       </div>
     );
@@ -171,50 +203,88 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] transition-colors">
       <NavigationProgressBar />
-      {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/92 px-4 py-3 backdrop-blur-sm lg:hidden">
-        <Link href="/" className="flex items-center gap-2.5 font-serif text-lg text-[var(--text)]">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--accent)] font-mono text-xs text-[var(--accent-fg)]">
+      {/* Compact 56px Mobile Top Header */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/95 px-4 backdrop-blur-sm lg:hidden">
+        <Link href="/" className="flex items-center gap-2 font-serif text-lg text-[var(--text)]">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--accent)] font-mono text-xs font-semibold text-[var(--accent-fg)]">
             GD
           </span>
           <span>GrabDSA</span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <ThemeSwitcher compact />
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search curriculum"
-            className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)] hover:bg-[var(--surface-2)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-2)]"
           >
             <Search className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)] hover:bg-[var(--surface-2)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-2)]"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </header>
 
-      {/* Mobile Drawer */}
+      {/* Accessible Full-Height Mobile Drawer */}
       {mobileOpen ? (
         <div
-          className="fixed inset-0 z-20 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation Drawer"
           onClick={() => setMobileOpen(false)}
         >
           <nav
             aria-label="Mobile Navigation"
-            className="flex h-full w-[min(18rem,85vw)] flex-col justify-between overflow-y-auto border-r border-[var(--border)] bg-[var(--bg)] p-5 pt-20"
+            className="flex h-full w-[min(20rem,88vw)] flex-col justify-between overflow-y-auto border-r border-[var(--border)] bg-[var(--bg)] p-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-6">
+            <div className="space-y-5">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+                <Link
+                  href="/"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 font-serif text-lg text-[var(--text)]"
+                >
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--accent)] font-mono text-xs font-semibold text-[var(--accent-fg)]">
+                    GD
+                  </span>
+                  <span>GrabDSA</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <Link
+                href="/"
+                onClick={() => setMobileOpen(false)}
+                className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors ${
+                  pathname === "/"
+                    ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                    : "text-[var(--text)] hover:bg-[var(--surface-2)]"
+                }`}
+              >
+                <Home className="h-4 w-4 shrink-0" />
+                <span>Home</span>
+              </Link>
+
               {NAV_SECTIONS.map((section) => (
                 <div key={section.title}>
-                  <div className="mb-2 px-3 text-xs font-semibold text-[var(--text-secondary)]">
+                  <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                     {section.title}
                   </div>
                   <ul className="space-y-1">
@@ -226,7 +296,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           <Link
                             href={item.href}
                             onClick={() => setMobileOpen(false)}
-                            className={`flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-sm font-medium transition-colors ${
+                            className={`flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors ${
                               active
                                 ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                                 : "text-[var(--text)] hover:bg-[var(--surface-2)]"
@@ -458,29 +528,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Content */}
         <main
           key={pathname}
-          className="animate-editorial-in w-full min-w-0 flex-1 overflow-x-hidden px-[clamp(1rem,3vw,2.75rem)] py-5 sm:py-6 lg:py-8"
+          className="animate-editorial-in w-full min-w-0 flex-1 overflow-x-clip px-4 pb-24 pt-4 sm:px-6 lg:px-[clamp(1rem,3vw,2.75rem)] lg:py-8"
         >
           <div className="mx-auto w-full max-w-[1550px]">
             {isConfigured && !user ? (
-              <div className="mb-5 flex flex-col gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-2.5 sm:items-center">
+              <div className="mb-4 flex flex-col gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
+                <div className="flex items-start gap-2 sm:items-center">
                   <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)] sm:mt-0" />
-                  <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                  <p className="text-xs leading-snug text-[var(--text-secondary)] sm:text-sm">
                     <strong className="font-semibold text-[var(--text)]">Guest Mode:</strong>{" "}
-                    Curriculum is read-only. Sign in to mark problems Solved, save notes, and
-                    track your progress.
+                    Read-only preview. Sign in to save Solved status &amp; notes.
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Link
                     href={`/login?redirect=${encodeURIComponent(pathname || "/dashboard")}`}
-                    className="btn-3d btn-3d-primary px-3 py-1.5 text-xs"
+                    className="btn-3d btn-3d-primary min-h-[36px] flex-1 px-3 py-1.5 text-xs sm:flex-initial"
                   >
                     Sign In
                   </Link>
                   <Link
                     href={`/register?redirect=${encodeURIComponent(pathname || "/dashboard")}`}
-                    className="btn-3d btn-3d-secondary px-3 py-1.5 text-xs"
+                    className="btn-3d btn-3d-secondary min-h-[36px] flex-1 px-3 py-1.5 text-xs sm:flex-initial"
                   >
                     Sign Up
                   </Link>
@@ -491,6 +560,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </main>
       </div>
+
+      {/* Compact 5-Destination Mobile Bottom Bar */}
+      <nav
+        aria-label="Mobile Bottom Navigation"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)] bg-[var(--bg)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <ul className="grid grid-cols-5">
+          {MOBILE_BOTTOM_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = item.href === "/" ? pathname === "/" : isActive(item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium transition-colors ${
+                    active
+                      ? "text-[var(--accent)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text)]"
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 ${active ? "stroke-[2.25]" : ""}`} />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
       <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>

@@ -73,28 +73,31 @@ export function CommandSearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-20 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-3 pt-4 backdrop-blur-[2px] sm:px-4 sm:pt-20"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Quick search"
       onClick={onClose}
     >
       <div
         className="animate-editorial-in w-full max-w-lg overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] shadow-[var(--shadow-lift)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-[var(--border)] px-4 py-3">
-          <Search className="h-4 w-4 text-[var(--text-secondary)]" />
+        <div className="flex min-h-[48px] items-center gap-2.5 border-b border-[var(--border)] px-3.5 py-2.5 sm:px-4 sm:py-3">
+          <Search className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
           <input
             autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search topics, patterns, or problem IDs..."
-            className="flex-1 bg-transparent text-sm text-[var(--text)] placeholder-[var(--text-secondary)] focus:outline-none"
+            className="min-h-[36px] flex-1 bg-transparent text-sm text-[var(--text)] placeholder-[var(--text-secondary)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
           >
             <X className="h-4 w-4" />
           </button>

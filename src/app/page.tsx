@@ -47,7 +47,7 @@ export default async function LandingPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1520px] space-y-20 pb-20">
+    <div className="mx-auto max-w-[1520px] space-y-10 pb-10 sm:space-y-16 sm:pb-16 lg:space-y-20 lg:pb-20">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -70,9 +70,9 @@ export default async function LandingPage() {
       />
 
       {/* Hero + Integrated 3D Learning Map */}
-      <section className="grid items-center gap-10 border-b border-[var(--border)] pb-16 pt-2 lg:grid-cols-12 lg:gap-12">
-        <div className="min-w-0 space-y-6 lg:col-span-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1 text-xs font-medium text-[var(--accent)] shadow-[var(--shadow-subtle)]">
+      <section className="grid items-center gap-6 border-b border-[var(--border)] pb-8 pt-1 sm:gap-10 sm:pb-14 sm:pt-2 lg:grid-cols-12 lg:gap-12 lg:pb-16">
+        <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-5">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--accent)] shadow-[var(--shadow-subtle)] sm:px-3.5">
             <span className="h-2 w-2 rounded-full bg-[var(--accent-secondary)]" />
             <span>Interactive DSA Laboratory</span>
           </div>
@@ -81,29 +81,29 @@ export default async function LandingPage() {
             Understand the pattern. Master the problem.
           </h1>
 
-          <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+          <p className="max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-lg">
             Learn Data Structures and Algorithms through structured lessons, intelligent practice
             and real coding challenges.
           </p>
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-wrap gap-2.5 pt-1 sm:gap-3 sm:pt-2">
             <Link
               href="/topics"
-              className="btn-3d btn-3d-primary w-full px-6 py-3 text-[15px] sm:w-auto"
+              className="btn-3d btn-3d-primary min-h-[46px] w-full px-5 py-2.5 text-[15px] sm:w-auto sm:px-6 sm:py-3"
             >
               <span>Explore Topics</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/pattern-recognition"
-              className="btn-3d btn-3d-secondary w-full px-6 py-3 text-[15px] sm:w-auto"
+              className="btn-3d btn-3d-secondary min-h-[46px] w-full px-5 py-2.5 text-[15px] sm:w-auto sm:px-6 sm:py-3"
             >
               <Compass className="h-4 w-4 text-[var(--accent-secondary)]" />
               <span>Start Pattern Recognition</span>
             </Link>
           </div>
 
-          <dl className="grid grid-cols-3 gap-3 border-t border-[var(--border)] pt-6 sm:gap-6">
+          <dl className="grid grid-cols-3 gap-3 border-t border-[var(--border)] pt-4 sm:gap-6 sm:pt-6">
             <div>
               <dt className="text-xs font-medium text-[var(--text-secondary)]">Topics</dt>
               <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
@@ -131,34 +131,34 @@ export default async function LandingPage() {
       </section>
 
       {/* Methodology */}
-      <section className="grid gap-10 lg:grid-cols-12">
+      <section className="grid gap-6 sm:gap-10 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <p className="font-mono text-xs font-medium text-[var(--accent)]">01 · Methodology</p>
-          <h2 className="mt-2 text-3xl text-[var(--text)]">
+          <h2 className="mt-1.5 text-2xl text-[var(--text)] sm:mt-2 sm:text-3xl">
             Why separating Topics from Patterns changes how you solve
           </h2>
         </div>
-        <div className="grid gap-6 sm:grid-cols-3 lg:col-span-8">
-          <div className="surface-panel rounded-[10px] p-6">
+        <div className="grid gap-3.5 sm:grid-cols-3 sm:gap-6 lg:col-span-8">
+          <div className="surface-panel rounded-[10px] p-4 sm:p-6">
             <div className="font-mono text-xs text-[var(--accent-secondary)]">Step 1</div>
-            <h3 className="mt-2 text-xl text-[var(--text)]">Anchor in the Topic</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+            <h3 className="mt-1.5 text-lg text-[var(--text)] sm:mt-2 sm:text-xl">Anchor in the Topic</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-sm">
               Begin with a foundational Data Structure or Paradigm. Understand its memory layout,
               invariants, and constraints before memorizing tricks.
             </p>
           </div>
-          <div className="surface-panel rounded-[10px] p-6">
+          <div className="surface-panel rounded-[10px] p-4 sm:p-6">
             <div className="font-mono text-xs text-[var(--accent)]">Step 2</div>
-            <h3 className="mt-2 text-xl text-[var(--text)]">See the Shared Pattern</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+            <h3 className="mt-1.5 text-lg text-[var(--text)] sm:mt-2 sm:text-xl">See the Shared Pattern</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-sm">
               Two Pointers behaves differently in sorted Arrays than in Linked Lists. Study each
               context side by side without duplicating concepts.
             </p>
           </div>
-          <div className="surface-panel rounded-[10px] p-6">
+          <div className="surface-panel rounded-[10px] p-4 sm:p-6">
             <div className="font-mono text-xs text-[var(--accent)]">Step 3</div>
-            <h3 className="mt-2 text-xl text-[var(--text)]">Diagnose Cold</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+            <h3 className="mt-1.5 text-lg text-[var(--text)] sm:mt-2 sm:text-xl">Diagnose Cold</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-sm">
               In interviews, nobody tells you which folder a question came from. Train pattern
               recognition blind before writing a single line of code.
             </p>
@@ -167,25 +167,25 @@ export default async function LandingPage() {
       </section>
 
       {/* Two Independent Practice Modes */}
-      <section className="surface-panel rounded-[12px] p-8 lg:p-10">
-        <div className="mb-8 max-w-2xl">
+      <section className="surface-panel rounded-[12px] p-5 sm:p-8 lg:p-10">
+        <div className="mb-5 max-w-2xl sm:mb-8">
           <p className="font-mono text-xs font-medium text-[var(--accent-secondary)]">
             02 · Practice Architecture
           </p>
-          <h2 className="mt-2 text-3xl text-[var(--text)]">
+          <h2 className="mt-1.5 text-2xl text-[var(--text)] sm:mt-2 sm:text-3xl">
             Two independent modes for deliberate training
           </h2>
         </div>
 
-        <div className="grid gap-10 md:grid-cols-2">
-          <div className="flex flex-col justify-between border-l-2 border-[var(--accent-secondary)] pl-6">
+        <div className="grid gap-6 sm:gap-10 md:grid-cols-2">
+          <div className="flex flex-col justify-between border-l-2 border-[var(--accent-secondary)] pl-4 sm:pl-6">
             <div>
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-secondary)]">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent-secondary)] sm:text-sm">
                 <Compass className="h-4 w-4" />
                 <span>Mode A · Pattern Recognition Practice</span>
               </div>
-              <h3 className="mt-2 text-2xl text-[var(--text)]">Diagnose before you solve</h3>
-              <p className="mt-3 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+              <h3 className="mt-1.5 text-xl text-[var(--text)] sm:mt-2 sm:text-2xl">Diagnose before you solve</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-3 sm:text-[15px]">
                 See an unfamiliar problem without its topic or pattern tag. Commit to a diagnosis,
                 reveal the recognition clues and why alternatives fall short, and track your
                 identification accuracy separately from code completion.
@@ -193,21 +193,21 @@ export default async function LandingPage() {
             </div>
             <Link
               href="/pattern-recognition"
-              className="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]"
+              className="group mt-4 inline-flex min-h-[36px] items-center gap-2 text-sm font-semibold text-[var(--accent)] sm:mt-6"
             >
               <span>Start Pattern Recognition</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
 
-          <div className="flex flex-col justify-between border-l-2 border-[var(--accent)] pl-6">
+          <div className="flex flex-col justify-between border-l-2 border-[var(--accent)] pl-4 sm:pl-6">
             <div>
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent)] sm:text-sm">
                 <Target className="h-4 w-4" />
                 <span>Mode B · Pattern-Specific Practice</span>
               </div>
-              <h3 className="mt-2 text-2xl text-[var(--text)]">Drill one technique to fluency</h3>
-              <p className="mt-3 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+              <h3 className="mt-1.5 text-xl text-[var(--text)] sm:mt-2 sm:text-2xl">Drill one technique to fluency</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-3 sm:text-[15px]">
                 Open any Topic-Pattern tutorial, step through its interactive algorithm visualiser
                 and C++ template, then work through an ordered progression of LeetCode and
                 Codeforces problems with personal notes and mistake logs.
@@ -215,7 +215,7 @@ export default async function LandingPage() {
             </div>
             <Link
               href="/patterns/arrays/two-pointers"
-              className="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]"
+              className="group mt-4 inline-flex min-h-[36px] items-center gap-2 text-sm font-semibold text-[var(--accent)] sm:mt-6"
             >
               <span>Explore Two Pointers in Arrays</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -225,11 +225,11 @@ export default async function LandingPage() {
       </section>
 
       {/* Featured DSA Topics */}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section className="space-y-4 sm:space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
           <div>
             <p className="font-mono text-xs font-medium text-[var(--accent)]">03 · Curriculum</p>
-            <h2 className="mt-1 text-3xl text-[var(--text)]">
+            <h2 className="mt-1 text-2xl text-[var(--text)] sm:text-3xl">
               Featured Data Structures &amp; Algorithms
             </h2>
           </div>
@@ -238,7 +238,7 @@ export default async function LandingPage() {
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {featuredTopics.map((topic) => {
             const liveCount = topicPatterns.filter((tp) => tp.topicId === topic.id).length;
             const fallbackCount = ALL_CURRICULUM_PATTERNS.filter((p) =>
@@ -249,7 +249,7 @@ export default async function LandingPage() {
               <Link
                 key={topic.id}
                 href={`/topics/${topic.slug}`}
-                className="card-interactive group flex flex-col justify-between rounded-[10px] p-5"
+                className="card-interactive group flex flex-col justify-between rounded-[10px] p-4 sm:p-5"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -258,14 +258,14 @@ export default async function LandingPage() {
                       {patCount} {patCount === 1 ? "pattern" : "patterns"}
                     </span>
                   </div>
-                  <h3 className="mt-3 text-xl text-[var(--text)] group-hover:text-[var(--accent)]">
+                  <h3 className="mt-2.5 text-lg text-[var(--text)] group-hover:text-[var(--accent)] sm:mt-3 sm:text-xl">
                     {topic.name}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:line-clamp-none sm:text-sm">
                     {topic.summary}
                   </p>
                 </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]">
+                <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] sm:mt-4">
                   <span>Open module</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -276,53 +276,53 @@ export default async function LandingPage() {
       </section>
 
       {/* Interactive Visualisation Preview */}
-      <section className="grid items-center gap-10 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
+      <section className="grid items-center gap-6 sm:gap-10 lg:grid-cols-12">
+        <div className="space-y-3 sm:space-y-4 lg:col-span-5">
           <p className="font-mono text-xs font-medium text-[var(--accent-secondary)]">
             04 · Interactive Visualisations
           </p>
-          <h2 className="text-3xl text-[var(--text)]">
+          <h2 className="text-2xl text-[var(--text)] sm:text-3xl">
             Step through algorithm invariants, not static walls of text
           </h2>
-          <p className="text-[15px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
             Every pattern guide pairs original technical writing and C++ templates with a
             step-by-step interactive visualiser—watch Two Pointers converge, Sliding Windows
             contract, and Monotonic Stacks resolve boundaries.
           </p>
           <Link
             href="/patterns/arrays/sliding-window"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)] hover:underline"
+            className="inline-flex min-h-[36px] items-center gap-2 text-sm font-semibold text-[var(--accent)] hover:underline"
           >
             <BookOpen className="h-4 w-4" />
             <span>Try Sliding Window in Arrays</span>
           </Link>
         </div>
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <PatternVisualizer patternId="p-two-pointers" />
         </div>
       </section>
 
       {/* Final CTA */}
-      <section className="rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] p-8 shadow-[var(--shadow-subtle)] lg:p-12">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-8">
+      <section className="rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] p-5 shadow-[var(--shadow-subtle)] sm:p-8 lg:p-12">
+        <div className="grid items-center gap-5 sm:gap-8 lg:grid-cols-12">
+          <div className="space-y-2.5 sm:space-y-3 lg:col-span-8">
             <div className="inline-flex items-center gap-2 font-mono text-xs text-[var(--accent)]">
               <Layers className="h-4 w-4" />
               <span>Automatic Derived Progress</span>
             </div>
-            <h2 className="text-3xl text-[var(--text)]">
+            <h2 className="text-2xl text-[var(--text)] sm:text-3xl">
               Every solved question updates your Topic, Pattern, and Revision metrics automatically.
             </h2>
-            <p className="max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
               Secondary pattern tags let you discover cross-cutting techniques without ever
               double-counting a problem in your topic totals.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
-            <Link href="/topics" className="btn-3d btn-3d-primary px-5 py-3 text-sm">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3 lg:col-span-4 lg:justify-end">
+            <Link href="/topics" className="btn-3d btn-3d-primary min-h-[44px] justify-center px-4 py-2.5 text-sm sm:px-5 sm:py-3">
               Explore Topics
             </Link>
-            <Link href="/dashboard" className="btn-3d btn-3d-secondary px-5 py-3 text-sm">
+            <Link href="/dashboard" className="btn-3d btn-3d-secondary min-h-[44px] justify-center px-4 py-2.5 text-sm sm:px-5 sm:py-3">
               Open Workspace
             </Link>
           </div>
