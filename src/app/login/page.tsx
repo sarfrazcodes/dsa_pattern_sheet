@@ -34,7 +34,13 @@ function LoginForm() {
       setError(res.error);
       return;
     }
-    router.push(redirectPath.startsWith("/") ? redirectPath : "/dashboard");
+    const safeRedirect =
+      redirectPath.startsWith("/") &&
+      !redirectPath.startsWith("//") &&
+      !redirectPath.startsWith("/\\")
+        ? redirectPath
+        : "/dashboard";
+    router.push(safeRedirect);
     router.refresh();
   };
 

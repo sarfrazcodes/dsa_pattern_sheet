@@ -2,16 +2,20 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 function resolveRedirectOrigin(request: Request, fallbackOrigin: string): string {
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+  if (configuredSiteUrl) {
+    return configuredSiteUrl;
+  }
   const forwardedHost = request.headers.get("x-forwarded-host");
   if (forwardedHost) {
     const forwardedProto = request.headers.get("x-forwarded-proto") ?? "https";
     return `${forwardedProto}://${forwardedHost}`;
   }
-  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
-  if (configuredSiteUrl) {
-    return configuredSiteUrl;
-  }
   return fallbackOrigin;
+}
+
+function isSafeInternalPath(path: string): boolean {
+  return path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\");
 }
 
 export async function GET(request: Request) {
@@ -19,7 +23,7 @@ export async function GET(request: Request) {
   const redirectOrigin = resolveRedirectOrigin(request, origin);
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/dashboard";
-  const safeNext = next.startsWith("/") ? next : "/dashboard";
+  const safeNext = isSafeInternalPath(next) ? next : "/dashboard";
 
   if (code) {
     const supabase = await createServerSupabaseClient();

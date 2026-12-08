@@ -281,6 +281,21 @@ export class SupabaseRepository implements DsaRepository {
           displayOrder: r.display_order ?? 0,
         };
       });
+
+      const dbTopicSlugs = new Set(patternRecognitionQuestions.map((q) => q.topicSlug));
+      const fallbackExtras = buildPatternRecognitionQuestions({
+        topics,
+        patterns,
+        topicPatterns,
+      })
+        .filter((item) => !dbTopicSlugs.has(item.topicSlug))
+        .map((item) => ({
+          ...item,
+          questionId: item.questionId ?? questionByUrl.get(item.canonicalUrl)?.id ?? null,
+        }));
+      if (fallbackExtras.length > 0) {
+        patternRecognitionQuestions = [...patternRecognitionQuestions, ...fallbackExtras];
+      }
     } else {
       patternRecognitionQuestions = buildPatternRecognitionQuestions({
         topics,

@@ -8,7 +8,7 @@ import { TopicDetailClient } from "@/components/topics/TopicDetailClient";
 import { TopicIllustration } from "@/components/topics/TopicIllustration";
 import { JsonLd } from "@/components/seo/JsonLd";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   return SEED_TOPICS.map((t) => ({ slug: t.slug }));

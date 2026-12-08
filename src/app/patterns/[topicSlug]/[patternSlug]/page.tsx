@@ -23,7 +23,7 @@ import { DpVisualizer } from "@/components/patterns/DpVisualizer";
 import { AlgoAdvancedVisualizer } from "@/components/patterns/AlgoAdvancedVisualizer";
 import { JsonLd } from "@/components/seo/JsonLd";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   return SEED_TOPIC_PATTERNS.map((tp) => {
