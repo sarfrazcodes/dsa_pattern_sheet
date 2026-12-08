@@ -1,7 +1,6 @@
 "use client";
 
 import React, { Component, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -90,6 +89,7 @@ export function LearningMapLazy({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [resetTick, setResetTick] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [hoveredNode, setHoveredNode] = useState<LearningMapNode | null>(null);
   const [selectedNode, setSelectedNode] = useState<LearningMapNode>(
     graph.nodes.find((n) => n.id === "pat-two-pointers") ??
       LEARNING_MAP_NODES.find((n) => n.id === "pat-two-pointers") ??
@@ -138,11 +138,14 @@ export function LearningMapLazy({
       edges={graph.edges}
       selectedId={selectedNode.id}
       onSelect={(node) => setSelectedNode(node)}
+      onHoverNode={setHoveredNode}
       theme={resolvedTheme}
     />
   );
 
-  const mapCard = (
+  const activeNode = hoveredNode ?? selectedNode;
+
+  return (
     <div
       ref={containerRef}
       className={
@@ -156,7 +159,7 @@ export function LearningMapLazy({
         <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--accent)]">
           <Layers className="h-3.5 w-3.5" />
           <span>
-            3-Tier DSA Network ({topicCount} Topics · {patternCount} Patterns)
+            3D DSA Pattern Network ({topicCount} Topics · {patternCount} Patterns)
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-secondary)] sm:gap-4">
@@ -168,12 +171,6 @@ export function LearningMapLazy({
             <span className="h-2 w-2 rounded-full bg-[var(--accent-secondary)]" />
             Patterns
           </span>
-          {!compact ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#8FA796]" />
-              Problems
-            </span>
-          ) : null}
           <button
             type="button"
             onClick={() => {
@@ -210,6 +207,10 @@ export function LearningMapLazy({
 
       {/* 3D Canvas with ErrorBoundary + SVG Fallback */}
       <div className={`relative w-full ${isFullscreen ? "min-h-0 flex-1" : heightClass}`}>
+        <div className="pointer-events-none absolute left-3 top-3 z-10 hidden rounded-full border border-[var(--border)] bg-[var(--surface)]/85 px-3 py-1 font-mono text-[10px] text-[var(--text-secondary)] backdrop-blur-xs sm:block">
+          Drag to rotate 360° · Scroll to zoom · Hover any node for full description
+        </div>
+
         {webglSupported === false || contextFailed ? (
           svgFallback
         ) : webglSupported === true ? (
@@ -219,6 +220,7 @@ export function LearningMapLazy({
               edges={graph.edges}
               selectedId={selectedNode.id}
               onSelect={(node) => setSelectedNode(node)}
+              onHoverNode={setHoveredNode}
               isVisible={isVisible}
               reducedMotion={reducedMotion}
               theme={resolvedTheme}
@@ -233,18 +235,61 @@ export function LearningMapLazy({
             Preparing interactive map...
           </div>
         )}
+
+        {/* Hover Description Card */}
+        {hoveredNode ? (
+          <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 max-w-md rounded-[10px] border border-[var(--border)] bg-[var(--surface)]/95 p-3.5 shadow-[var(--shadow-lift)] backdrop-blur-sm sm:right-auto">
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent)]">
+                {hoveredNode.kind === "topic"
+                  ? "Topic"
+                  : hoveredNode.isSharedPattern
+                  ? "Shared Pattern"
+                  : "Pattern"}
+              </span>
+              <span className="font-serif text-base font-medium text-[var(--text)]">
+                {hoveredNode.label}
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+              {hoveredNode.description}
+            </p>
+            {hoveredNode.connections.length > 0 ? (
+              <div className="mt-2 flex flex-wrap items-center gap-1">
+                <span className="mr-1 font-mono text-[10px] text-[var(--text-secondary)]">
+                  {hoveredNode.kind === "topic" ? "Patterns:" : "Topics:"}
+                </span>
+                {hoveredNode.connections.slice(0, 6).map((c) => (
+                  <span
+                    key={c}
+                    className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] text-[var(--text)]"
+                  >
+                    {c}
+                  </span>
+                ))}
+                {hoveredNode.connections.length > 6 ? (
+                  <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                    +{hoveredNode.connections.length - 6} more
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      {/* Selected Node Inspector */}
+      {/* Selected / Active Node Inspector */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface-2)] px-5 py-3.5 text-[var(--text)]">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent)]">
-              {kindLabel}
+              {activeNode.kind === "topic" ? "Topic" : "Pattern"}
             </span>
-            <span className="font-serif text-lg">{selectedNode.label}</span>
+            <span className="font-serif text-lg">{activeNode.label}</span>
           </div>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{selectedNode.subtitle}</p>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            {activeNode.description || activeNode.subtitle}
+          </p>
         </div>
 
         {selectedNode.external ? (
@@ -266,10 +311,4 @@ export function LearningMapLazy({
       </div>
     </div>
   );
-
-  if (isFullscreen && typeof document !== "undefined") {
-    return createPortal(mapCard, document.body);
-  }
-
-  return mapCard;
 }

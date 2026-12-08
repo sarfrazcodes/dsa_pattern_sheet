@@ -285,6 +285,7 @@ export default function LearningMapCanvas({
   edges: propEdges,
   selectedId,
   onSelect,
+  onHoverNode,
   isVisible,
   reducedMotion,
   theme = "dark",
@@ -297,6 +298,7 @@ export default function LearningMapCanvas({
   edges?: LearningMapEdge[];
   selectedId: string | null;
   onSelect: (node: LearningMapNode) => void;
+  onHoverNode?: (node: LearningMapNode | null) => void;
   isVisible: boolean;
   reducedMotion: boolean;
   theme?: ResolvedTheme;
@@ -385,9 +387,9 @@ export default function LearningMapCanvas({
                 ? "#4D6D5B"
                 : "#7A9484"
             }
-            lineWidth={active ? 2.2 : 1}
+            lineWidth={active ? 2.4 : 0.8}
             transparent
-            opacity={active ? 0.95 : activeFocusId ? 0.18 : 0.38}
+            opacity={active ? 0.95 : activeFocusId ? 0.08 : 0.16}
           />
         );
       })}
@@ -408,19 +410,26 @@ export default function LearningMapCanvas({
             reducedMotion={reducedMotion}
             theme={theme}
             onSelect={onSelect}
-            onHoverChange={setHoveredId}
+            onHoverChange={(id) => {
+              setHoveredId(id);
+              onHoverNode?.(id ? nodeById.get(id) ?? null : null);
+            }}
           />
         );
       })}
 
       <OrbitControls
+        enableRotate
+        enableDamping
+        dampingFactor={0.07}
+        rotateSpeed={0.85}
         enablePan={isFullscreen}
         enableZoom={!compact}
         minDistance={5}
         maxDistance={28}
-        minPolarAngle={Math.PI / 3.2}
-        maxPolarAngle={Math.PI / 1.8}
-        autoRotate={!reducedMotion && !selectedId && isVisible}
+        minPolarAngle={0.12}
+        maxPolarAngle={Math.PI - 0.12}
+        autoRotate={!reducedMotion && !hoveredId && !selectedId && isVisible}
         autoRotateSpeed={0.35}
       />
     </Canvas>

@@ -14,12 +14,14 @@ export function LearningMapFallback({
   edges: propEdges,
   selectedId,
   onSelect,
+  onHoverNode,
   theme = "dark",
 }: {
   nodes?: LearningMapNode[];
   edges?: LearningMapEdge[];
   selectedId: string | null;
   onSelect: (node: LearningMapNode) => void;
+  onHoverNode?: (node: LearningMapNode | null) => void;
   theme?: ResolvedTheme;
 }) {
   const nodes = propNodes ?? LEARNING_MAP_NODES;
@@ -92,7 +94,13 @@ export function LearningMapFallback({
             : "#6E8978";
 
         return (
-          <g key={node.id} onClick={() => onSelect(node)} className="cursor-pointer">
+          <g
+            key={node.id}
+            onClick={() => onSelect(node)}
+            onMouseEnter={() => onHoverNode?.(node)}
+            onMouseLeave={() => onHoverNode?.(null)}
+            className="cursor-pointer"
+          >
             {isSelected ? (
               <circle cx={x} cy={y} r={r + 5} fill="none" stroke={labelFill} strokeWidth={1.5} />
             ) : null}
