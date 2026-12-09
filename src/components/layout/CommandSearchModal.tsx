@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
+import { filterAndRankQuestions } from "@/lib/curriculum/enrichQuestions";
 
 export function CommandSearchModal({
   open,
@@ -50,23 +51,46 @@ export function CommandSearchModal({
       .filter((p) => !q || p.title.toLowerCase().includes(q))
       .slice(0, 5);
 
-    const questions = snapshot.questions
+    const companies = (snapshot.companies ?? [])
       .filter(
-        (item) =>
-          !q ||
-          item.title.toLowerCase().includes(q) ||
-          item.platformProblemId.toLowerCase().includes(q)
+        (c) =>
+          q &&
+          (c.name.toLowerCase().includes(q) ||
+            (c.aliases ?? []).some((al) => al.toLowerCase().includes(q)))
       )
       .slice(0, 4)
-      .map((item) => ({
-        id: item.id,
-        kind: "Question",
-        title: `#${item.platformProblemId} ${item.title}`,
-        subtitle: `${item.platform} · ${item.difficulty}`,
-        href: "/questions",
+      .map((c) => ({
+        id: `company-${c.id}`,
+        kind: "Company",
+        title: c.name,
+        subtitle: "Filter Question Bank by company",
+        href: `/questions?companies=${encodeURIComponent(c.id)}`,
       }));
 
-    return [...patterns, ...topics, ...questions];
+    const rankedQuestions = filterAndRankQuestions({
+      questions: snapshot.questions,
+      topics: snapshot.topics,
+      patterns: snapshot.patterns,
+      topicPatterns: snapshot.topicPatterns,
+      assignments: snapshot.assignments,
+      companies: snapshot.companies,
+      filters: {
+        query,
+        sort: query.trim() ? "rank" : "number_asc",
+        page: 1,
+        pageSize: 6,
+      },
+    }).items;
+
+    const questions = rankedQuestions.map((item) => ({
+      id: item.id,
+      kind: "Question",
+      title: `${item.questionNumber ? `[#${item.questionNumber}] ` : ""}${item.platformProblemId} · ${item.title}`,
+      subtitle: `${item.platform} · ${item.difficulty}${item.companies.length > 0 ? ` · ${item.companies.slice(0, 2).map((c) => c.companyName).join(", ")}` : ""}`,
+      href: `/questions?q=${encodeURIComponent(item.platformProblemId)}`,
+    }));
+
+    return [...companies, ...questions, ...patterns, ...topics];
   }, [query, snapshot]);
 
   if (!open) return null;

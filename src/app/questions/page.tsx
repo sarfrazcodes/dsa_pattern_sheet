@@ -18,7 +18,7 @@ export default function QuestionBankPage() {
           <p className="font-mono text-xs text-[var(--accent)]">Practice Library</p>
           <h1 className="mt-1 text-3xl text-[var(--text)] sm:text-4xl">Question Bank</h1>
           <p className="mt-1.5 text-sm text-[var(--text-secondary)] sm:text-base">
-            Curated LeetCode and Codeforces problems (
+            Curated LeetCode, Codeforces, and GeeksforGeeks problems with verified company tags (
             {loadState === "loading" ? "loading..." : `${snapshot.questions.length} total`}).
             Duplicate entries are prevented by platform + problem ID.
           </p>
@@ -41,7 +41,7 @@ export default function QuestionBankPage() {
       ) : loadState === "error" ? (
         <DsaErrorState message={loadError} onRetry={retryLoad} />
       ) : (
-        <QuestionTable questions={snapshot.questions} />
+        <QuestionTable questions={snapshot.questions} enableServerSearch />
       )}
 
       <AddQuestionModal open={modalOpen} onClose={() => setModalOpen(false)} />

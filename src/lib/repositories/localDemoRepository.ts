@@ -8,6 +8,7 @@ import type {
   RecognitionAttempt,
   UserQuestionProgress,
 } from "@/domain/types";
+import { enrichQuestionsAndCompanies } from "@/lib/curriculum/enrichQuestions";
 import { SEED_PATTERNS, SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
 import { buildPatternRecognitionQuestions } from "@/lib/seed/patternRecognition";
 import {
@@ -22,12 +23,16 @@ const STORAGE_KEY = "dsa_nexus_local_demo_v1";
 const DEMO_USER_ID = "demo-owner";
 
 export function createInitialSeedSnapshot(): DsaSnapshot {
+  const enriched = enrichQuestionsAndCompanies({
+    questions: structuredClone(SEED_QUESTIONS),
+  });
   return {
     topics: structuredClone(SEED_TOPICS),
     patterns: structuredClone(SEED_PATTERNS),
     topicPatterns: structuredClone(SEED_TOPIC_PATTERNS),
-    questions: structuredClone(SEED_QUESTIONS),
+    questions: enriched.questions,
     assignments: structuredClone(SEED_ASSIGNMENTS),
+    companies: enriched.companies,
     patternRecognitionQuestions: buildPatternRecognitionQuestions({
       topics: SEED_TOPICS,
       patterns: SEED_PATTERNS,
@@ -71,6 +76,11 @@ export class LocalDemoRepository implements DsaRepository {
                 patterns: parsed.patterns ?? SEED_PATTERNS,
                 topicPatterns: parsed.topicPatterns ?? SEED_TOPIC_PATTERNS,
               });
+            }
+            if (!Array.isArray(parsed.companies) || parsed.companies.length === 0) {
+              const enriched = enrichQuestionsAndCompanies({ questions: parsed.questions });
+              parsed.questions = enriched.questions;
+              parsed.companies = enriched.companies;
             }
             return parsed;
           }

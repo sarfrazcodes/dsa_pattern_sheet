@@ -149,6 +149,7 @@ export function AddQuestionModal({
               >
                 <option value="leetcode">LeetCode</option>
                 <option value="codeforces">Codeforces</option>
+                <option value="geeksforgeeks">GeeksforGeeks</option>
               </select>
             </div>
             <div>
@@ -160,7 +161,13 @@ export function AddQuestionModal({
                 type="text"
                 value={platformProblemId}
                 onChange={(e) => setPlatformProblemId(e.target.value)}
-                placeholder={platform === "leetcode" ? "e.g., 560" : "e.g., 1920C"}
+                placeholder={
+                  platform === "leetcode"
+                    ? "e.g., 560"
+                    : platform === "geeksforgeeks"
+                      ? "e.g., kadanes-algorithm-1587115620"
+                      : "e.g., 1920C"
+                }
                 className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
               />
             </div>
@@ -175,7 +182,13 @@ export function AddQuestionModal({
               type="url"
               value={canonicalUrl}
               onChange={(e) => setCanonicalUrl(e.target.value)}
-              placeholder="https://leetcode.com/problems/..."
+              placeholder={
+                platform === "geeksforgeeks"
+                  ? "https://www.geeksforgeeks.org/problems/..."
+                  : platform === "codeforces"
+                    ? "https://codeforces.com/problemset/problem/..."
+                    : "https://leetcode.com/problems/..."
+              }
               className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
             />
           </div>
@@ -190,7 +203,9 @@ export function AddQuestionModal({
                 onChange={(e) => setDifficulty(e.target.value as Difficulty)}
                 className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text)]"
               >
-                {platform === "codeforces" ? <option value="beginner">Beginner</option> : null}
+                {platform === "codeforces" || platform === "geeksforgeeks" ? (
+                  <option value="beginner">Beginner</option>
+                ) : null}
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
                 <option value="hard">Hard</option>

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hasDuplicateQuestion } from "@/domain/progress";
 import type {
+  Company,
   CurationTargets,
   ExternalPlatformProfile,
   NewQuestionInput,
@@ -14,7 +15,14 @@ import type {
   TopicPattern,
   UserQuestionProgress,
 } from "@/domain/types";
+import {
+  enrichQuestionsAndCompanies,
+  type RawCompanyRow,
+  type RawQuestionCompanyRow,
+  type RawRelatedQuestionRow,
+} from "@/lib/curriculum/enrichQuestions";
 import { buildPatternRecognitionQuestions } from "@/lib/seed/patternRecognition";
+import { fetchAllSupabaseRows } from "@/lib/supabase/paginate";
 import { createInitialSeedSnapshot } from "./localDemoRepository";
 import type { DsaRepository, DsaSnapshot } from "./types";
 
@@ -188,29 +196,60 @@ export class SupabaseRepository implements DsaRepository {
   async hydrate(): Promise<DsaSnapshot> {
     const seed = createInitialSeedSnapshot();
 
-    const [topicsRes, patternsRes, tpRes, questionsRes, assignRes, prqRes] = await Promise.all([
-      this.supabase.from("topics").select("*").order("display_order", { ascending: true }),
-      this.supabase.from("patterns").select("*").order("name", { ascending: true }),
-      this.supabase
-        .from("topic_patterns")
-        .select("*")
-        .order("display_order", { ascending: true }),
-      this.supabase
-        .from("questions")
-        .select("*")
-        .eq("is_published", true)
-        .range(0, 1999),
-      this.supabase
-        .from("question_pattern_assignments")
-        .select("*")
-        .order("progression_order", { ascending: true })
-        .range(0, 3999),
-      this.supabase
-        .from("pattern_recognition_questions")
-        .select("*")
-        .eq("is_published", true)
-        .order("display_order", { ascending: true }),
-    ]);
+    const [topicsRes, patternsRes, tpRes, questionsRes, assignRes, prqRes, compRes, qcRes, relRes] =
+      await Promise.all([
+        this.supabase.from("topics").select("*").order("display_order", { ascending: true }),
+        this.supabase.from("patterns").select("*").order("name", { ascending: true }),
+        this.supabase
+          .from("topic_patterns")
+          .select("*")
+          .order("display_order", { ascending: true }),
+        fetchAllSupabaseRows((from, to) =>
+          this.supabase
+            .from("questions")
+            .select("*")
+            .eq("is_published", true)
+            .order("created_at", { ascending: true })
+            .order("title", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllSupabaseRows((from, to) =>
+          this.supabase
+            .from("question_pattern_assignments")
+            .select("*")
+            .order("progression_order", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
+        this.supabase
+          .from("pattern_recognition_questions")
+          .select("*")
+          .eq("is_published", true)
+          .order("display_order", { ascending: true }),
+        fetchAllSupabaseRows((from, to) =>
+          this.supabase
+            .from("companies")
+            .select("*")
+            .order("name", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllSupabaseRows((from, to) =>
+          this.supabase
+            .from("question_companies")
+            .select("*")
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllSupabaseRows((from, to) =>
+          this.supabase
+            .from("related_questions")
+            .select("*")
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
+      ]);
 
     const curriculumErrors = [
       topicsRes.error && `topics: ${topicsRes.error.message}`,
@@ -274,9 +313,10 @@ export class SupabaseRepository implements DsaRepository {
         }))
       : seed.topicPatterns;
 
-    const questions: Question[] = dbHasCurriculum
+    const rawQuestions: Question[] = dbHasCurriculum
       ? (questionsRes.data ?? []).map((r) => ({
           id: r.id,
+          questionNumber: typeof r.question_number === "number" ? r.question_number : undefined,
           title: r.title,
           platform: r.platform,
           platformProblemId: r.platform_problem_id,
@@ -286,10 +326,14 @@ export class SupabaseRepository implements DsaRepository {
           learningObjective: r.learning_objective,
           estimatedMinutes: r.estimated_minutes,
           submissionFormat: r.submission_format,
+          tags: Array.isArray(r.tags) ? r.tags : undefined,
+          isPremium: typeof r.is_premium === "boolean" ? r.is_premium : undefined,
+          verificationStatus: r.verification_status ?? undefined,
           companies: [],
           isPublished: r.is_published,
         }))
       : seed.questions;
+    const questions = [...rawQuestions];
 
     const assignments: QuestionPatternAssignment[] = dbHasCurriculum
       ? (assignRes.data ?? []).map((r) => ({
@@ -499,12 +543,21 @@ export class SupabaseRepository implements DsaRepository {
       }
     }
 
+    const enriched = enrichQuestionsAndCompanies({
+      questions,
+      dbCompanies: !compRes.error ? ((compRes.data ?? []) as RawCompanyRow[]) : undefined,
+      dbQuestionCompanies: !qcRes.error ? ((qcRes.data ?? []) as RawQuestionCompanyRow[]) : undefined,
+      dbRelatedQuestions: !relRes.error ? ((relRes.data ?? []) as RawRelatedQuestionRow[]) : undefined,
+    });
+    const finalCompanies: Company[] = enriched.companies;
+
     this.snapshot = {
       topics,
       patterns,
       topicPatterns,
-      questions,
+      questions: enriched.questions,
       assignments,
+      companies: finalCompanies,
       patternRecognitionQuestions,
       progressByQuestionId,
       patternMasteryByTopicPatternId,

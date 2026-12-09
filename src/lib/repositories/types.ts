@@ -1,4 +1,5 @@
 import type {
+  Company,
   CurationTargets,
   ExternalPlatformProfile,
   NewQuestionInput,
@@ -20,6 +21,7 @@ export interface DsaSnapshot {
   topicPatterns: TopicPattern[];
   questions: Question[];
   assignments: QuestionPatternAssignment[];
+  companies?: Company[];
   patternRecognitionQuestions: PatternRecognitionQuestion[];
   progressByQuestionId: Record<string, UserQuestionProgress>;
   patternMasteryByTopicPatternId: Record<string, UserPatternMastery>;

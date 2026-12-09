@@ -71,10 +71,16 @@ export interface TopicPattern {
   displayOrder: number;
 }
 
+export type RelatedRelationshipType =
+  | "exact_equivalent"
+  | "similar_concept"
+  | "related_variation";
+
 export interface Company {
   id: string;
   slug: string;
   name: string;
+  aliases?: string[];
 }
 
 export interface QuestionCompany {
@@ -83,7 +89,19 @@ export interface QuestionCompany {
   evidenceSourceUrl: string;
   evidenceType: string;
   verificationStatus: VerificationStatus;
+  sourcePlatform?: string;
   dateChecked: string;
+}
+
+export interface RelatedQuestionLink {
+  relatedQuestionId: string;
+  title: string;
+  platform: Platform;
+  platformProblemId: string;
+  canonicalUrl: string;
+  difficulty: Difficulty;
+  relationshipType: RelatedRelationshipType;
+  notes: string;
 }
 
 export interface QuestionPatternAssignment {
@@ -95,6 +113,7 @@ export interface QuestionPatternAssignment {
 
 export interface Question {
   id: string;
+  questionNumber?: number;
   title: string;
   platform: Platform;
   platformProblemId: string;
@@ -104,7 +123,11 @@ export interface Question {
   learningObjective: string;
   estimatedMinutes?: number | null;
   submissionFormat: SubmissionFormat;
+  tags?: string[];
+  isPremium?: boolean;
+  verificationStatus?: VerificationStatus;
   companies: QuestionCompany[];
+  relatedQuestions?: RelatedQuestionLink[];
   isPublished: boolean;
   isCustom?: boolean;
 }
