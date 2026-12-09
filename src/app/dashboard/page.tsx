@@ -1,9 +1,21 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock, Compass, RotateCcw, Target } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Compass,
+  ExternalLink,
+  RotateCcw,
+  Search,
+  Target,
+  X,
+} from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
+import { filterAndRankQuestions } from "@/lib/curriculum/enrichQuestions";
 import {
   calculateGlobalProgress,
   calculateRecognitionStats,
@@ -19,7 +31,46 @@ import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState"
 
 export default function DashboardPage() {
   const { snapshot, loadState, loadError, retryLoad } = useDsa();
+  const router = useRouter();
+  const [questionSearch, setQuestionSearch] = useState("");
   const overview = useMemo(() => calculateProfileOverview(snapshot), [snapshot]);
+
+  const sharedCrossTopicCount = useMemo(() => {
+    const tpToTopic = new Map(snapshot.topicPatterns.map((tp) => [tp.id, tp.topicId]));
+    const topicsByQ = new Map<string, Set<string>>();
+    for (const a of snapshot.assignments) {
+      const tid = tpToTopic.get(a.topicPatternId);
+      if (!tid) continue;
+      const set = topicsByQ.get(a.questionId) ?? new Set<string>();
+      set.add(tid);
+      topicsByQ.set(a.questionId, set);
+    }
+    let multi = 0;
+    for (const set of topicsByQ.values()) {
+      if (set.size > 1) multi++;
+    }
+    return multi;
+  }, [snapshot.topicPatterns, snapshot.assignments]);
+
+  const quickSearchResults = useMemo(() => {
+    const trimmed = questionSearch.trim();
+    if (!trimmed) return { items: [], totalCount: 0 };
+    return filterAndRankQuestions({
+      questions: snapshot.questions,
+      topics: snapshot.topics,
+      patterns: snapshot.patterns,
+      topicPatterns: snapshot.topicPatterns,
+      assignments: snapshot.assignments,
+      companies: snapshot.companies,
+      progressByQuestionId: snapshot.progressByQuestionId,
+      filters: {
+        query: trimmed,
+        sort: "rank",
+        page: 1,
+        pageSize: 6,
+      },
+    });
+  }, [questionSearch, snapshot]);
 
   const localTimeZone = useMemo(
     () =>
@@ -199,7 +250,7 @@ export default function DashboardPage() {
                 Questions Solved
               </div>
               <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
-                {globalStats.completionPercent}% complete
+                {globalStats.completionPercent}% of {globalStats.total} unique
               </div>
             </div>
           </div>
@@ -333,9 +384,115 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      <section className="surface-panel rounded-[12px] p-3.5 sm:p-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = questionSearch.trim();
+            router.push(q ? `/questions?q=${encodeURIComponent(q)}` : "/questions");
+          }}
+          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
+        >
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
+            <input
+              type="search"
+              aria-label="Search questions from dashboard"
+              value={questionSearch}
+              onChange={(e) => setQuestionSearch(e.target.value)}
+              placeholder={`Search all ${globalStats.total} unique problems by title, #ID, GFG slug, pattern, or company...`}
+              className="min-h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] pl-9 pr-8 text-sm text-[var(--text)] placeholder-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+            />
+            {questionSearch ? (
+              <button
+                type="button"
+                onClick={() => setQuestionSearch("")}
+                aria-label="Clear dashboard question search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--text-secondary)] hover:text-[var(--text)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+          <button
+            type="submit"
+            className="btn-3d btn-3d-primary min-h-[42px] shrink-0 px-4 py-2 text-xs sm:text-sm"
+          >
+            <span>
+              {questionSearch.trim()
+                ? `Search (${quickSearchResults.totalCount})`
+                : `Open Question Bank (${globalStats.total})`}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </form>
+
+        {questionSearch.trim() ? (
+          <div className="mt-2.5 divide-y divide-[var(--border)] rounded-[8px] border border-[var(--border)] bg-[var(--surface)]">
+            {quickSearchResults.items.length === 0 ? (
+              <div className="px-3.5 py-3 text-xs text-[var(--text-secondary)]">
+                No matching questions found for &ldquo;{questionSearch.trim()}&rdquo;.
+              </div>
+            ) : (
+              quickSearchResults.items.map((q) => (
+                <div
+                  key={q.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs hover:bg-[var(--surface-2)]/60"
+                >
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/questions?q=${encodeURIComponent(q.platformProblemId)}`}
+                      className="inline-flex max-w-full items-center gap-1.5 font-medium text-[var(--text)] hover:text-[var(--accent)]"
+                    >
+                      {q.questionNumber ? (
+                        <span className="shrink-0 font-mono text-[11px] text-[var(--accent)]">
+                          #{q.questionNumber}
+                        </span>
+                      ) : null}
+                      <span className="truncate">{q.title}</span>
+                    </Link>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                      <span>{q.platform}</span>
+                      <span>·</span>
+                      <span>{q.difficulty}</span>
+                      {q.companies.length > 0 ? (
+                        <>
+                          <span>·</span>
+                          <span>
+                            {q.companies
+                              .slice(0, 2)
+                              .map((c) => c.companyName)
+                              .join(", ")}
+                          </span>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                  <a
+                    href={q.canonicalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--text)] hover:border-[var(--accent)]"
+                  >
+                    <span>Solve</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              ))
+            )}
+          </div>
+        ) : null}
+      </section>
+
       <section className="surface-panel rounded-[12px] p-4 sm:p-6">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 sm:mb-4">
-          <h2 className="text-lg text-[var(--text)] sm:text-xl">Learning Journey</h2>
+          <div>
+            <h2 className="text-lg text-[var(--text)] sm:text-xl">Learning Journey</h2>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Topic totals count each topic&apos;s problems ({sharedCrossTopicCount} shared across
+              multiple topics; {globalStats.total} unique problems total).
+            </p>
+          </div>
           <Link href="/topics" className="text-xs font-semibold text-[var(--accent)] hover:underline">
             View all {snapshot.topics.length} topics →
           </Link>
