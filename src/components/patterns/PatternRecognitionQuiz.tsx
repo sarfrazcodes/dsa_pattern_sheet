@@ -153,8 +153,8 @@ export function PatternRecognitionQuiz({
               type="button"
               onClick={() => handleTopicChange("all")}
               className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${selectedTopicSlug === "all"
-                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                  : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
                 }`}
             >
               All Topics ({snapshot.patternRecognitionQuestions.length})
@@ -182,8 +182,8 @@ export function PatternRecognitionQuiz({
                     type="button"
                     onClick={() => handleTopicChange(t.slug)}
                     className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${selectedTopicSlug === t.slug
-                        ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                        : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                      ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                      : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
                       }`}
                   >
                     {t.name} ({count})
@@ -198,7 +198,7 @@ export function PatternRecognitionQuiz({
               className="w-full max-w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text)] sm:w-auto"
             >
               <option value="all">
-                All 25 Curriculum Topics ({snapshot.patternRecognitionQuestions.length})
+                All {snapshot.topics.length} Curriculum Topics ({snapshot.patternRecognitionQuestions.length})
               </option>
               {availableTopics.map((t) => {
                 const count = snapshot.patternRecognitionQuestions.filter(
@@ -220,8 +220,8 @@ export function PatternRecognitionQuiz({
                 type="button"
                 onClick={() => handleDifficultyChange(d)}
                 className={`rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors ${difficultyFilter === d
-                    ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text)]"
+                  ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text)]"
                   }`}
               >
                 {d === "all" ? "Medium & Hard" : d}
@@ -297,14 +297,14 @@ export function PatternRecognitionQuiz({
                         type="button"
                         onClick={() => setSelectedPatternId(opt.patternId)}
                         className={`flex min-h-[52px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:items-start sm:p-4 ${isSelected
-                            ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
-                            : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--text-secondary)]"
+                          ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
+                          : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--text-secondary)]"
                           }`}
                       >
                         <span
                           className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold sm:mt-0.5 sm:h-6 sm:w-6 ${isSelected
-                              ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                              : "bg-[var(--surface)] text-[var(--text-secondary)]"
+                            ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                            : "bg-[var(--surface)] text-[var(--text-secondary)]"
                             }`}
                         >
                           {letter}
@@ -381,8 +381,8 @@ export function PatternRecognitionQuiz({
               <div className="animate-editorial-in mt-6 space-y-5 border-t border-[var(--border)] pt-6">
                 <div
                   className={`flex items-start gap-3 rounded-[10px] border p-4 ${isCorrect
-                      ? "border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] text-[var(--status-solved-fg)]"
-                      : "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--text)]"
+                    ? "border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] text-[var(--status-solved-fg)]"
+                    : "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--text)]"
                     }`}
                 >
                   {isCorrect ? (

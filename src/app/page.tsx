@@ -2,17 +2,17 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Compass, Layers, Target } from "lucide-react";
-import { SEED_QUESTIONS } from "@/lib/seed/questions";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
 import { toAbsoluteUrl } from "@/lib/seo/config";
 import { ALL_CURRICULUM_PATTERNS } from "@/components/three/learningMapData";
+import { HeroCurriculumStats } from "@/components/home/HeroCurriculumStats";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LearningMapLazy } from "@/components/three/LearningMapLazy";
 import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
 import { TopicIllustration } from "@/components/topics/TopicIllustration";
 import { ExpandableText } from "@/components/ui/ExpandableText";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: {
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export default async function LandingPage() {
-  const { topics, patterns, topicPatterns } = await loadPublicCurriculum();
+  const { topics, patterns, topicPatterns, questionCount } = await loadPublicCurriculum();
   const hasLivePatterns = patterns.length > 8;
   const displayPatternTotal = hasLivePatterns ? patterns.length : ALL_CURRICULUM_PATTERNS.length;
 
@@ -104,26 +104,11 @@ export default async function LandingPage() {
             </Link>
           </div>
 
-          <dl className="grid grid-cols-3 gap-3 border-t border-[var(--border)] pt-4 sm:gap-6 sm:pt-6">
-            <div>
-              <dt className="text-xs font-medium text-[var(--text-secondary)]">Topics</dt>
-              <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
-                {topics.length}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[var(--text-secondary)]">Shared Patterns</dt>
-              <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
-                {displayPatternTotal}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[var(--text-secondary)]">Curated Problems</dt>
-              <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">
-                {SEED_QUESTIONS.length}
-              </dd>
-            </div>
-          </dl>
+          <HeroCurriculumStats
+            initialTopicCount={topics.length}
+            initialPatternCount={displayPatternTotal}
+            initialQuestionCount={questionCount}
+          />
         </div>
 
         <div className="min-w-0 lg:col-span-7">
@@ -210,8 +195,8 @@ export default async function LandingPage() {
               <h3 className="mt-1.5 text-xl text-[var(--text)] sm:mt-2 sm:text-2xl">Drill one technique to fluency</h3>
               <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-3 sm:text-[15px]">
                 Open any Topic-Pattern tutorial, step through its interactive algorithm visualiser
-                and C++ template, then work through an ordered progression of LeetCode and
-                Codeforces problems with personal notes and mistake logs.
+                and C++ template, then work through an ordered progression of LeetCode, Codeforces,
+                and GeeksforGeeks problems with personal notes and mistake logs.
               </p>
             </div>
             <Link

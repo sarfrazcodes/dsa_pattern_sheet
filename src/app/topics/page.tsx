@@ -47,7 +47,7 @@ export default async function TopicsPage() {
         <h1 className="text-2xl text-[var(--text)] sm:text-4xl">Explore Topics</h1>
         <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-base">
           Topics represent core Data Structures and Algorithmic Domains. Open any topic to inspect
-          its associated pattern modules and curated LeetCode &amp; Codeforces progression.
+          its associated pattern modules and curated LeetCode, Codeforces, and GeeksforGeeks progression.
         </p>
       </header>
 

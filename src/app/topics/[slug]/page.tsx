@@ -27,7 +27,7 @@ export async function generateMetadata({
 
   const count = topicPatterns.filter((tp) => tp.topicId === topic.id).length;
   const title = `${topic.name} DSA Guide: Patterns, C++ & Practice`;
-  const description = `${topic.summary} Explore ${count > 0 ? `${count} structured pattern guides, ` : ""}C++17 templates, visualizers, and curated LeetCode & Codeforces practice for ${topic.name}.`;
+  const description = `${topic.summary} Explore ${count > 0 ? `${count} structured pattern guides, ` : ""}C++17 templates, visualizers, and curated LeetCode, Codeforces & GeeksforGeeks practice for ${topic.name}.`;
 
   return {
     title,

@@ -159,7 +159,7 @@ export function LearningMapLazy({
         <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--accent)]">
           <Layers className="h-3.5 w-3.5 shrink-0" />
           <span className="leading-snug">
-            3D DSA Pattern Network ({topicCount} Topics · {patternCount} Patterns)
+            3D DSA Pattern Network ({topicCount} Main Areas · {patternCount} Patterns)
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] sm:justify-end sm:gap-4">

@@ -20,19 +20,23 @@ export function TopicsDirectoryClient({
 }: {
   initialCurriculum?: PublicCurriculumData;
 } = {}) {
-  const { snapshot, loadState, loadError, retryLoad } = useDsa();
+  const { snapshot, loadState, loadError, retryLoad, isHydrated } = useDsa();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<"all" | TopicCategory>("all");
   const [sortBy, setSortBy] = useState<SortMode>("order");
 
-  const activeTopics =
-    loadState === "loading" && initialCurriculum ? initialCurriculum.topics : snapshot.topics;
-  const activePatterns =
-    loadState === "loading" && initialCurriculum ? initialCurriculum.patterns : snapshot.patterns;
-  const activeTopicPatterns =
-    loadState === "loading" && initialCurriculum
-      ? initialCurriculum.topicPatterns
-      : snapshot.topicPatterns;
+  const useInitial = Boolean(initialCurriculum && (!isHydrated || loadState !== "success"));
+  const activeTopics = useInitial ? initialCurriculum!.topics : snapshot.topics;
+  const activePatterns = useInitial ? initialCurriculum!.patterns : snapshot.patterns;
+  const activeTopicPatterns = useInitial
+    ? initialCurriculum!.topicPatterns
+    : snapshot.topicPatterns;
+  const activeAssignments = useInitial
+    ? initialCurriculum!.assignments
+    : snapshot.assignments;
+  const activeQuestions = useInitial
+    ? initialCurriculum!.questions
+    : snapshot.questions;
 
   const nineGroups = useMemo(
     () =>
@@ -40,11 +44,11 @@ export function TopicsDirectoryClient({
         topics: activeTopics,
         patterns: activePatterns,
         topicPatterns: activeTopicPatterns,
-        assignments: snapshot.assignments,
-        questions: snapshot.questions,
+        assignments: activeAssignments,
+        questions: activeQuestions,
         progressByQuestionId: snapshot.progressByQuestionId,
       }),
-    [activeTopics, activePatterns, activeTopicPatterns, snapshot.assignments, snapshot.questions, snapshot.progressByQuestionId]
+    [activeTopics, activePatterns, activeTopicPatterns, activeAssignments, activeQuestions, snapshot.progressByQuestionId]
   );
 
   const enrichedTopics = useMemo(() => {
@@ -61,8 +65,8 @@ export function TopicsDirectoryClient({
         const stats = calculateTopicProgress(
           topic.id,
           activeTopicPatterns,
-          snapshot.assignments,
-          snapshot.questions,
+          activeAssignments,
+          activeQuestions,
           snapshot.progressByQuestionId
         );
         const topicPatternNames = activeTopicPatterns
@@ -83,7 +87,7 @@ export function TopicsDirectoryClient({
         if (sortBy === "name") return a.topic.name.localeCompare(b.topic.name);
         return a.topic.displayOrder - b.topic.displayOrder;
       });
-  }, [activeTopics, activePatterns, activeTopicPatterns, snapshot.assignments, snapshot.questions, snapshot.progressByQuestionId, search, categoryFilter, sortBy]);
+  }, [activeTopics, activePatterns, activeTopicPatterns, activeAssignments, activeQuestions, snapshot.progressByQuestionId, search, categoryFilter, sortBy]);
 
   if (loadState === "loading" && !initialCurriculum) {
     return <DsaLoadingState label="Preparing pattern library..." variant="cards" count={9} />;
@@ -263,9 +267,9 @@ export function TopicsDirectoryClient({
                   {advGroup.topics.map((topic) => {
                     const stats = calculateTopicProgress(
                       topic.id,
-                      snapshot.topicPatterns,
-                      snapshot.assignments,
-                      snapshot.questions,
+                      activeTopicPatterns,
+                      activeAssignments,
+                      activeQuestions,
                       snapshot.progressByQuestionId
                     );
                     return (

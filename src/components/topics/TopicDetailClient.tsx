@@ -34,7 +34,7 @@ export function TopicDetailClient({
   topicSlug: string;
   initialCurriculum?: PublicCurriculumData;
 }) {
-  const { snapshot, loadState, loadError, retryLoad } = useDsa();
+  const { snapshot, loadState, loadError, retryLoad, isHydrated } = useDsa();
 
   if (loadState === "loading" && !initialCurriculum) {
     return <DsaLoadingState label={`Loading ${topicSlug} patterns and questions...`} variant="cards" />;
@@ -44,14 +44,18 @@ export function TopicDetailClient({
     return <DsaErrorState message={loadError} onRetry={retryLoad} />;
   }
 
-  const activeTopics =
-    loadState === "loading" && initialCurriculum ? initialCurriculum.topics : snapshot.topics;
-  const activePatterns =
-    loadState === "loading" && initialCurriculum ? initialCurriculum.patterns : snapshot.patterns;
-  const activeTopicPatterns =
-    loadState === "loading" && initialCurriculum
-      ? initialCurriculum.topicPatterns
-      : snapshot.topicPatterns;
+  const useInitial = Boolean(initialCurriculum && (!isHydrated || loadState !== "success"));
+  const activeTopics = useInitial ? initialCurriculum!.topics : snapshot.topics;
+  const activePatterns = useInitial ? initialCurriculum!.patterns : snapshot.patterns;
+  const activeTopicPatterns = useInitial
+    ? initialCurriculum!.topicPatterns
+    : snapshot.topicPatterns;
+  const activeAssignments = useInitial
+    ? initialCurriculum!.assignments
+    : snapshot.assignments;
+  const activeQuestions = useInitial
+    ? initialCurriculum!.questions
+    : snapshot.questions;
 
   const resolvedTopicId =
     activeTopics.find((t) => t.slug === topicSlug)?.id ?? topicId;
@@ -59,8 +63,8 @@ export function TopicDetailClient({
   const topicStats = calculateTopicProgress(
     resolvedTopicId,
     activeTopicPatterns,
-    snapshot.assignments,
-    snapshot.questions,
+    activeAssignments,
+    activeQuestions,
     snapshot.progressByQuestionId
   );
 
@@ -68,13 +72,19 @@ export function TopicDetailClient({
     .filter((tp) => tp.topicId === resolvedTopicId)
     .sort((a, b) => a.displayOrder - b.displayOrder);
 
+  const questionById = new Map(
+    activeQuestions.filter((q) => q.isPublished).map((q) => [q.id, q])
+  );
+
   const tpIds = new Set(topicPatterns.map((tp) => tp.id));
   const distinctQuestionIds = new Set(
-    snapshot.assignments
+    activeAssignments
       .filter((a) => tpIds.has(a.topicPatternId))
       .map((a) => a.questionId)
   );
-  const topicQuestions = snapshot.questions.filter((q) => distinctQuestionIds.has(q.id));
+  const topicQuestions = useInitial
+    ? []
+    : snapshot.questions.filter((q) => distinctQuestionIds.has(q.id));
   const hasRecognitionChallenges = snapshot.patternRecognitionQuestions.some(
     (q) => q.topicSlug === topicSlug
   );
@@ -171,10 +181,27 @@ export function TopicDetailClient({
               const pattern = activePatterns.find((p) => p.id === tp.patternId);
               const tpStats = calculateTopicPatternProgress(
                 tp.id,
-                snapshot.assignments,
-                snapshot.questions,
+                activeAssignments,
+                activeQuestions,
                 snapshot.progressByQuestionId
               );
+              const distinctTpQIds = Array.from(
+                new Set(
+                  activeAssignments
+                    .filter((a) => a.topicPatternId === tp.id)
+                    .map((a) => a.questionId)
+                )
+              );
+              let lcCount = 0;
+              let cfCount = 0;
+              let gfgCount = 0;
+              for (const qid of distinctTpQIds) {
+                const q = questionById.get(qid);
+                if (!q) continue;
+                if (q.platform === "leetcode") lcCount++;
+                else if (q.platform === "codeforces") cfCount++;
+                else if (q.platform === "geeksforgeeks") gfgCount++;
+              }
 
               return (
                 <div
@@ -229,7 +256,7 @@ export function TopicDetailClient({
                         {tpStats.solved}/{tpStats.total} solved ({tpStats.completionPercent}%)
                       </span>
                       <span className="font-mono">
-                        {tp.targetLeetcodeCount} LC · {tp.targetCodeforcesCount} CF
+                        {lcCount} LC · {cfCount} CF{gfgCount > 0 ? ` · ${gfgCount} GFG` : ""}
                       </span>
                     </div>
                     <ProgressBar percent={tpStats.completionPercent} />
@@ -273,7 +300,14 @@ export function TopicDetailClient({
         </section>
       ) : null}
 
-      {topicQuestions.length > 0 ? (
+      {useInitial ? (
+        <section className="space-y-4">
+          <h2 className="text-2xl text-[var(--text)]">
+            Recommended Questions ({topicStats.total})
+          </h2>
+          <DsaLoadingState label="Loading topic problems..." variant="rows" count={4} />
+        </section>
+      ) : topicQuestions.length > 0 ? (
         <section className="space-y-4">
           <h2 className="text-2xl text-[var(--text)]">
             Recommended Questions ({topicQuestions.length})
