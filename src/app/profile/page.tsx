@@ -40,6 +40,7 @@ export default function ProfilePage() {
   } = useDsa();
 
   const [patternFilter, setPatternFilter] = useState<FilterTab>("all");
+  const [selectedDayDate, setSelectedDayDate] = useState<string | null>(null);
 
   const localTimeZone = useMemo(
     () =>
@@ -374,29 +375,78 @@ export default function ProfilePage() {
               <Flame className="h-5 w-5 text-[var(--accent-secondary)]" />
               <span>Activity &amp; Consistency (28 Days)</span>
             </h2>
-            <div className="flex items-center gap-4 font-mono text-xs text-[var(--text-secondary)]">
+            <div className="flex items-center gap-3 font-mono text-xs text-[var(--text-secondary)] sm:gap-4">
               <span>This week: {activity.weeklySolvedCount} solved</span>
               <span>Streak: {activity.currentStreakDays}d</span>
             </div>
           </div>
 
           <div className="grid grid-cols-14 gap-1 sm:gap-1.5">
-            {activity.heatmapDays.map((day) => {
+            {activity.heatmapDays.map((day, idx) => {
+              const isToday = idx === activity.heatmapDays.length - 1;
+              const activeDay =
+                selectedDayDate !== null
+                  ? activity.heatmapDays.find((d) => d.date === selectedDayDate)
+                  : activity.heatmapDays[activity.heatmapDays.length - 1];
+              const isSelected = activeDay?.date === day.date;
               const intensity =
-                day.solvedCount === 0
-                  ? "bg-[var(--surface-2)]"
-                  : day.solvedCount === 1
+                day.totalActivity === 0
+                  ? "bg-[var(--surface-2)] border border-[var(--border)]/50"
+                  : day.totalActivity === 1
                   ? "bg-[var(--accent-soft)] border border-[var(--accent)]/40"
-                  : "bg-[var(--accent)]";
+                  : day.totalActivity <= 3
+                  ? "bg-[var(--accent)]/70 border border-[var(--accent)]"
+                  : "bg-[var(--accent)] border border-[var(--accent)]";
               return (
-                <div
+                <button
                   key={day.date}
-                  title={`${day.date}: ${day.solvedCount} solved`}
-                  className={`h-5 rounded-[4px] ${intensity}`}
+                  type="button"
+                  onClick={() => setSelectedDayDate(day.date)}
+                  aria-label={`${day.date}${isToday ? " (Today)" : ""}: ${day.solvedCount} solved, ${day.recognitionCount} recognition`}
+                  aria-pressed={isSelected}
+                  title={`${day.date}${isToday ? " (Today)" : ""}: ${day.solvedCount} solved · ${day.recognitionCount} recognition`}
+                  className={`h-6 w-full rounded-[4px] transition-transform focus-visible:outline-none sm:h-6 ${intensity} ${
+                    isSelected
+                      ? "ring-2 ring-[var(--accent-secondary)] ring-offset-1 ring-offset-[var(--surface)]"
+                      : isToday
+                      ? "ring-1 ring-[var(--text-secondary)]/40"
+                      : ""
+                  }`}
                 />
               );
             })}
           </div>
+
+          {(() => {
+            const todayKey = activity.heatmapDays[activity.heatmapDays.length - 1]?.date;
+            const inspected =
+              (selectedDayDate
+                ? activity.heatmapDays.find((d) => d.date === selectedDayDate)
+                : null) ?? activity.heatmapDays[activity.heatmapDays.length - 1];
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                <div className="font-mono">
+                  {inspected ? (
+                    <span>
+                      <strong className="text-[var(--text)]">
+                        {inspected.date}
+                        {inspected.date === todayKey ? " (Today)" : ""}
+                      </strong>
+                      {`: ${inspected.solvedCount} solved · ${inspected.recognitionCount} recognition`}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex items-center gap-1.5 font-mono">
+                  <span>Less</span>
+                  <span className="h-3 w-3 rounded-[2px] border border-[var(--border)]/50 bg-[var(--surface-2)]" />
+                  <span className="h-3 w-3 rounded-[2px] border border-[var(--accent)]/40 bg-[var(--accent-soft)]" />
+                  <span className="h-3 w-3 rounded-[2px] bg-[var(--accent)]/70" />
+                  <span className="h-3 w-3 rounded-[2px] bg-[var(--accent)]" />
+                  <span>More</span>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
             <div>

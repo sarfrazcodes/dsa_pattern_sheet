@@ -9,7 +9,10 @@ import {
   calculateRecognitionStats,
   calculateTopicProgress,
 } from "@/domain/progress";
-import { calculateProfileOverview } from "@/domain/profileMetrics";
+import {
+  calculateActivitySummary,
+  calculateProfileOverview,
+} from "@/domain/profileMetrics";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { LearningMapLazy } from "@/components/three/LearningMapLazy";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
@@ -18,24 +21,37 @@ export default function DashboardPage() {
   const { snapshot, loadState, loadError, retryLoad } = useDsa();
   const overview = useMemo(() => calculateProfileOverview(snapshot), [snapshot]);
 
+  const localTimeZone = useMemo(
+    () =>
+      typeof Intl !== "undefined"
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone
+        : undefined,
+    []
+  );
+
+  const activity = useMemo(
+    () => calculateActivitySummary(snapshot, { timeZone: localTimeZone }),
+    [snapshot, localTimeZone]
+  );
+
   const weeklyActivity = useMemo(() => {
-    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    const counts = [0, 0, 0, 0, 0, 0, 0];
-    for (const prog of Object.values(snapshot.progressByQuestionId)) {
-      if (prog.status === "not_started") continue;
-      const d = new Date(prog.solvedAt ?? prog.updatedAt);
-      if (!Number.isNaN(d.getTime())) {
-        const dayIdx = (d.getDay() + 6) % 7;
-        counts[dayIdx] += 1;
-      }
-    }
-    const maxCount = Math.max(1, ...counts);
-    return days.map((label, idx) => ({
-      label,
-      count: counts[idx],
-      heightPct: Math.round((counts[idx] / maxCount) * 100),
-    }));
-  }, [snapshot.progressByQuestionId]);
+    const last7 = activity.heatmapDays.slice(-7);
+    const maxCount = Math.max(1, ...last7.map((d) => d.totalActivity));
+    return last7.map((day, idx) => {
+      const labelDate = new Date(`${day.date}T12:00:00Z`);
+      const label = Number.isNaN(labelDate.getTime())
+        ? day.date.slice(5)
+        : labelDate.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+      return {
+        date: day.date,
+        label: idx === last7.length - 1 ? "Today" : label,
+        count: day.totalActivity,
+        solvedCount: day.solvedCount,
+        recognitionCount: day.recognitionCount,
+        heightPct: Math.round((day.totalActivity / maxCount) * 100),
+      };
+    });
+  }, [activity.heatmapDays]);
 
   if (loadState === "loading") {
     return <DsaLoadingState label="Loading your DSA progress dashboard..." variant="cards" count={4} />;
@@ -78,8 +94,10 @@ export default function DashboardPage() {
   const recentlySolved = snapshot.questions
     .filter((q) => snapshot.progressByQuestionId[q.id]?.status === "solved")
     .sort((a, b) => {
-      const da = snapshot.progressByQuestionId[a.id]?.updatedAt ?? "";
-      const db = snapshot.progressByQuestionId[b.id]?.updatedAt ?? "";
+      const pa = snapshot.progressByQuestionId[a.id];
+      const pb = snapshot.progressByQuestionId[b.id];
+      const da = pa?.solvedAt ?? pa?.updatedAt ?? "";
+      const db = pb?.solvedAt ?? pb?.updatedAt ?? "";
       return db.localeCompare(da);
     })
     .slice(0, 5);
@@ -288,22 +306,22 @@ export default function DashboardPage() {
         </div>
 
         <div className="surface-panel rounded-[12px] p-4 sm:p-6 lg:col-span-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[var(--text)] sm:text-base">
-              Weekly Activity
+              Last 7 Days Activity
             </h2>
             <span className="font-mono text-xs text-[var(--text-secondary)]">
-              {globalStats.solved + globalStats.attempted + globalStats.needsRevision} touched
+              {activity.weeklyActivityCount} this week · {activity.currentStreakDays}d streak
             </span>
           </div>
           <div className="mt-3 flex h-16 items-end justify-between gap-2 sm:mt-4 sm:h-20">
             {weeklyActivity.map((day) => (
-              <div key={day.label} className="flex flex-1 flex-col items-center gap-1">
+              <div key={day.date} className="flex flex-1 flex-col items-center gap-1">
                 <div className="flex h-11 w-full items-end rounded bg-[var(--surface-2)] p-0.5 sm:h-14">
                   <div
                     className="w-full rounded-sm bg-[var(--accent)] transition-all duration-300"
                     style={{ height: `${Math.max(day.count > 0 ? 18 : 4, day.heightPct)}%` }}
-                    title={`${day.label}: ${day.count} problems`}
+                    title={`${day.date} (${day.label}): ${day.solvedCount} solved · ${day.recognitionCount} recognition`}
                   />
                 </div>
                 <span className="font-mono text-[10px] text-[var(--text-secondary)]">

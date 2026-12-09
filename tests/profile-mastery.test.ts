@@ -223,7 +223,31 @@ describe("Profile Metrics & User Pattern Mastery", () => {
       timeZone: "UTC",
     });
     expect(activity.weeklySolvedCount).toBe(4);
+    expect(activity.weeklyActivityCount).toBe(4);
     expect(activity.currentStreakDays).toBe(1);
     expect(activity.revisionWorkload).toBe(1);
+
+    // Recognition attempts on another day dynamically extend contribution & streak
+    snap.recognitionAttempts.push({
+      id: "ra-today",
+      userId: "u1",
+      questionId: "q1",
+      expectedTopicPatternId: "tp1",
+      guessedTopicId: "t1",
+      guessedPatternId: "p1",
+      isCorrect: true,
+      attemptedAt: "2026-12-02T09:00:00Z",
+    });
+    const nextDayActivity = calculateActivitySummary(snap, {
+      now: new Date("2026-12-02T12:00:00Z"),
+      timeZone: "UTC",
+    });
+    expect(nextDayActivity.weeklySolvedCount).toBe(4);
+    expect(nextDayActivity.weeklyActivityCount).toBe(5);
+    expect(nextDayActivity.currentStreakDays).toBe(2);
+    const dec2 = nextDayActivity.heatmapDays.find((d) => d.date === "2026-12-02");
+    expect(dec2?.solvedCount).toBe(0);
+    expect(dec2?.recognitionCount).toBe(1);
+    expect(dec2?.totalActivity).toBe(1);
   });
 });

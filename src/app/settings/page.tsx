@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Cloud, HardDrive, RotateCcw, Save } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import { useAuth } from "@/context/AuthContext";
@@ -12,6 +12,14 @@ export default function SettingsPage() {
   const [lcTarget, setLcTarget] = useState(snapshot.curationTargets.leetcodePerPattern);
   const [cfTarget, setCfTarget] = useState(snapshot.curationTargets.codeforcesPerPattern);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLcTarget(snapshot.curationTargets.leetcodePerPattern);
+    setCfTarget(snapshot.curationTargets.codeforcesPerPattern);
+  }, [
+    snapshot.curationTargets.leetcodePerPattern,
+    snapshot.curationTargets.codeforcesPerPattern,
+  ]);
 
   const handleSaveTargets = (e: React.FormEvent) => {
     e.preventDefault();

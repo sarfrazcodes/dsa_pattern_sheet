@@ -412,6 +412,7 @@ export class SupabaseRepository implements DsaRepository {
           attempts: 0,
           personalNotes: cq.personal_notes,
           mistakes: "",
+          solvedAt: cq.status === "solved" ? cq.updated_at : null,
           updatedAt: cq.updated_at,
         };
       }

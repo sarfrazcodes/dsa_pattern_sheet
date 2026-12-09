@@ -47,10 +47,13 @@ export interface PlatformBreakdownRow {
 export interface ActivityDayBucket {
   date: string; // YYYY-MM-DD in local/selected timezone
   solvedCount: number;
+  recognitionCount: number;
+  totalActivity: number;
 }
 
 export interface ProfileActivitySummary {
   weeklySolvedCount: number;
+  weeklyActivityCount: number;
   currentStreakDays: number;
   heatmapDays: ActivityDayBucket[];
   recentSolved: Array<{ question: Question; solvedAt: string }>;
@@ -234,6 +237,7 @@ export function calculateActivitySummary(
   const qMap = new Map(snapshot.questions.map((q) => [q.id, q]));
 
   const solvedPerDay = new Map<string, number>();
+  const recognitionPerDay = new Map<string, number>();
   const recentSolved: Array<{ question: Question; solvedAt: string }> = [];
   let revisionWorkload = 0;
 
@@ -254,18 +258,34 @@ export function calculateActivitySummary(
     }
   }
 
+  for (const attempt of snapshot.recognitionAttempts) {
+    const dayKey = attempt.attemptedAt ? toLocalDateKey(attempt.attemptedAt, timeZone) : null;
+    if (dayKey) {
+      recognitionPerDay.set(dayKey, (recognitionPerDay.get(dayKey) ?? 0) + 1);
+    }
+  }
+
   recentSolved.sort((a, b) => b.solvedAt.localeCompare(a.solvedAt));
 
   // Build 28-day heatmap ending today
   const heatmapDays: ActivityDayBucket[] = [];
   let weeklySolvedCount = 0;
+  let weeklyActivityCount = 0;
   for (let i = 27; i >= 0; i--) {
     const d = new Date(now.getTime() - i * 86400_000);
     const key = toLocalDateKey(d.toISOString(), timeZone) ?? d.toISOString().slice(0, 10);
     const count = solvedPerDay.get(key) ?? 0;
-    heatmapDays.push({ date: key, solvedCount: count });
+    const recCount = recognitionPerDay.get(key) ?? 0;
+    const totalActivity = count + recCount;
+    heatmapDays.push({
+      date: key,
+      solvedCount: count,
+      recognitionCount: recCount,
+      totalActivity,
+    });
     if (i < 7) {
       weeklySolvedCount += count;
+      weeklyActivityCount += totalActivity;
     }
   }
 
@@ -274,11 +294,11 @@ export function calculateActivitySummary(
   for (let i = 0; i < 365; i++) {
     const d = new Date(now.getTime() - i * 86400_000);
     const key = toLocalDateKey(d.toISOString(), timeZone) ?? d.toISOString().slice(0, 10);
-    const count = solvedPerDay.get(key) ?? 0;
+    const count = (solvedPerDay.get(key) ?? 0) + (recognitionPerDay.get(key) ?? 0);
     if (count > 0) {
       currentStreakDays += 1;
     } else if (i === 0) {
-      // Allow streak to continue if user hasn't solved one yet today
+      // Allow streak to continue if user hasn't recorded activity yet today
       continue;
     } else {
       break;
@@ -292,6 +312,7 @@ export function calculateActivitySummary(
 
   return {
     weeklySolvedCount,
+    weeklyActivityCount,
     currentStreakDays,
     heatmapDays,
     recentSolved: recentSolved.slice(0, 8),

@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, Info, Link2 } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import { PLATFORM_ADAPTERS } from "@/lib/integrations/types";
 
 export default function ConnectedAccountsPage() {
-  const { snapshot, saveExternalProfile } = useDsa();
+  const { snapshot, storageMode, isGuest, openAuthPrompt, saveExternalProfile } = useDsa();
 
   const existingCf = snapshot.externalProfiles.find((p) => p.platform === "codeforces");
   const existingLc = snapshot.externalProfiles.find((p) => p.platform === "leetcode");
@@ -16,8 +16,20 @@ export default function ConnectedAccountsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (existingCf?.handle !== undefined) setCfHandle(existingCf.handle);
+  }, [existingCf?.handle]);
+
+  useEffect(() => {
+    if (existingLc?.handle !== undefined) setLcHandle(existingLc.handle);
+  }, [existingLc?.handle]);
+
   const handleSaveCodeforces = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isGuest) {
+      openAuthPrompt("save your Codeforces profile link");
+      return;
+    }
     setMessage(null);
     setError(null);
     const adapter = PLATFORM_ADAPTERS.codeforces;
@@ -25,20 +37,30 @@ export default function ConnectedAccountsPage() {
       setError("Codeforces handle must be 3–24 characters (letters, digits, _, ., -).");
       return;
     }
+    const cloudSaved = storageMode === "supabase_cloud";
     saveExternalProfile({
       platform: "codeforces",
       handle: cfHandle.trim(),
       profileUrl: adapter.buildProfileUrl(cfHandle),
       isVerified: false,
       lastSyncedAt: null,
-      lastSyncMessage:
-        "Handle saved locally. Official Codeforces API sync (user.info & user.status) connects in Milestone 4.",
+      lastSyncMessage: cloudSaved
+        ? "Profile link saved to your GrabDSA account. Manual problem status tracking is active."
+        : "Profile link saved in browser demo storage.",
     });
-    setMessage("Codeforces handle saved locally. Automatic API sync will be enabled in Milestone 4.");
+    setMessage(
+      cloudSaved
+        ? "Codeforces handle saved to your account."
+        : "Codeforces handle saved in local browser storage."
+    );
   };
 
   const handleSaveLeetCode = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isGuest) {
+      openAuthPrompt("save your LeetCode profile link");
+      return;
+    }
     setMessage(null);
     setError(null);
     const adapter = PLATFORM_ADAPTERS.leetcode;
@@ -46,15 +68,22 @@ export default function ConnectedAccountsPage() {
       setError("LeetCode username must be 2–30 characters (letters, digits, _, -).");
       return;
     }
+    const cloudSaved = storageMode === "supabase_cloud";
     saveExternalProfile({
       platform: "leetcode",
       handle: lcHandle.trim(),
       profileUrl: adapter.buildProfileUrl(lcHandle),
       isVerified: false,
       lastSyncedAt: null,
-      lastSyncMessage: "Public profile linked. Manual completion tracking is active.",
+      lastSyncMessage: cloudSaved
+        ? "Public profile linked to your GrabDSA account. Manual completion tracking is active."
+        : "Public profile saved in browser demo storage.",
     });
-    setMessage("LeetCode public username saved locally.");
+    setMessage(
+      cloudSaved
+        ? "LeetCode public username saved to your account."
+        : "LeetCode public username saved in local browser storage."
+    );
   };
 
   return (
