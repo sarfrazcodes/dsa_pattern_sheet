@@ -6,7 +6,7 @@ import { useDsa } from "@/context/DsaContext";
 import { PLATFORM_ADAPTERS } from "@/lib/integrations/types";
 
 export default function ConnectedAccountsPage() {
-  const { snapshot, storageMode, isGuest, openAuthPrompt, saveExternalProfile } = useDsa();
+  const { snapshot, storageMode, isGuest, openAuthPrompt, syncError, saveExternalProfile } = useDsa();
 
   const existingCf = snapshot.externalProfiles.find((p) => p.platform === "codeforces");
   const existingLc = snapshot.externalProfiles.find((p) => p.platform === "leetcode");
@@ -101,6 +101,12 @@ export default function ConnectedAccountsPage() {
         <div className="flex items-center gap-2 rounded-[8px] border border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] px-4 py-3 text-sm text-[var(--status-solved-fg)]">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{message}</span>
+        </div>
+      ) : null}
+
+      {syncError ? (
+        <div className="rounded-[8px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-4 py-3 text-sm text-[var(--status-revision-fg)]">
+          Database error: {syncError}
         </div>
       ) : null}
 

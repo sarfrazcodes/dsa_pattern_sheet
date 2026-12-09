@@ -87,6 +87,62 @@ export function prepareDemoImportCandidates(params: {
   return candidates;
 }
 
+const CUSTOM_META_PREFIX = "\n\n<!--grabdsa_meta:";
+const CUSTOM_META_SUFFIX = "-->";
+
+function packCustomNotes(
+  personalNotes: string,
+  mistakes: string,
+  revisionDueAt: string | null | undefined
+): string {
+  const cleanNotes = personalNotes.trimEnd();
+  if (!mistakes.trim() && !revisionDueAt) {
+    return personalNotes;
+  }
+  const meta = JSON.stringify({
+    mistakes: mistakes || "",
+    revisionDueAt: revisionDueAt || null,
+  });
+  return `${cleanNotes}${CUSTOM_META_PREFIX}${meta}${CUSTOM_META_SUFFIX}`;
+}
+
+export function unpackCustomNotes(raw: string | null | undefined): {
+  personalNotes: string;
+  mistakes: string;
+  revisionDueAt: string | null;
+} {
+  const text = raw ?? "";
+  const start = text.lastIndexOf(CUSTOM_META_PREFIX);
+  const end = text.endsWith(CUSTOM_META_SUFFIX) ? text.length - CUSTOM_META_SUFFIX.length : -1;
+  if (start === -1 || end === -1 || end <= start) {
+    return { personalNotes: text, mistakes: "", revisionDueAt: null };
+  }
+  const jsonPart = text.slice(start + CUSTOM_META_PREFIX.length, end);
+  try {
+    const parsed = JSON.parse(jsonPart) as { mistakes?: string; revisionDueAt?: string | null };
+    return {
+      personalNotes: text.slice(0, start),
+      mistakes: typeof parsed.mistakes === "string" ? parsed.mistakes : "",
+      revisionDueAt:
+        typeof parsed.revisionDueAt === "string" && parsed.revisionDueAt
+          ? parsed.revisionDueAt.slice(0, 10)
+          : null,
+    };
+  } catch {
+    return { personalNotes: text, mistakes: "", revisionDueAt: null };
+  }
+}
+
+function normalizeRevisionTimestamp(dateValue: string | null | undefined): string | null {
+  if (!dateValue) return null;
+  const trimmed = dateValue.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed}T00:00:00.000Z`;
+  }
+  return trimmed;
+}
+
 /**
  * Milestone 2 Cloud Repository backed by Supabase PostgreSQL + RLS.
  * Preserves the synchronous DsaRepository interface for UI reactivity while
@@ -98,6 +154,10 @@ export class SupabaseRepository implements DsaRepository {
   private readonly userId: string | null;
   private readonly isAdmin: boolean;
   private readonly onAsyncError?: (msg: string) => void;
+  private readonly onSyncStart?: () => void;
+  private readonly onSyncSuccess?: () => void;
+  private readonly activeProgressWrites = new Set<string>();
+  private readonly queuedProgressWrites = new Map<string, UserQuestionProgress>();
 
   constructor(options: {
     supabase: SupabaseClient;
@@ -105,11 +165,15 @@ export class SupabaseRepository implements DsaRepository {
     isAdmin?: boolean;
     initialSnapshot?: DsaSnapshot;
     onAsyncError?: (msg: string) => void;
+    onSyncStart?: () => void;
+    onSyncSuccess?: () => void;
   }) {
     this.supabase = options.supabase;
     this.userId = options.userId;
     this.isAdmin = Boolean(options.isAdmin);
     this.onAsyncError = options.onAsyncError;
+    this.onSyncStart = options.onSyncStart;
+    this.onSyncSuccess = options.onSyncSuccess;
     this.snapshot = options.initialSnapshot ?? {
       ...createInitialSeedSnapshot(),
       progressByQuestionId: {},
@@ -405,13 +469,15 @@ export class SupabaseRepository implements DsaRepository {
           isPrimary: true,
           progressionOrder: 999,
         });
+        const unpacked = unpackCustomNotes(cq.personal_notes);
         progressByQuestionId[cq.id] = {
           userId: cq.user_id,
           questionId: cq.id,
           status: cq.status,
           attempts: 0,
-          personalNotes: cq.personal_notes,
-          mistakes: "",
+          personalNotes: unpacked.personalNotes,
+          mistakes: unpacked.mistakes,
+          revisionDueAt: unpacked.revisionDueAt,
           solvedAt: cq.status === "solved" ? cq.updated_at : null,
           updatedAt: cq.updated_at,
         };
@@ -508,41 +574,74 @@ export class SupabaseRepository implements DsaRepository {
       },
     };
 
-    const targetQuestion = this.snapshot.questions.find((q) => q.id === questionId);
-    if (targetQuestion?.isCustom) {
-      void this.supabase
-        .from("user_custom_questions")
-        .update({
-          status: updated.status,
-          personal_notes: updated.personalNotes,
-        })
-        .eq("id", questionId)
-        .eq("user_id", this.userId)
-        .then(({ error }) => {
-          if (error) this.onAsyncError?.(error.message);
-        });
-    } else {
-      void this.supabase
-        .from("user_question_progress")
-        .upsert(
-          {
-            user_id: this.userId,
-            question_id: questionId,
-            status: updated.status,
-            attempts: updated.attempts,
-            personal_notes: updated.personalNotes,
-            mistakes: updated.mistakes,
-            solved_at: updated.solvedAt,
-            revision_due_at: updated.revisionDueAt || null,
-          },
-          { onConflict: "user_id,question_id" }
-        )
-        .then(({ error }) => {
-          if (error) this.onAsyncError?.(error.message);
-        });
+    this.persistProgressWrite(questionId, updated);
+    return this.snapshot;
+  }
+
+  private persistProgressWrite(questionId: string, updated: UserQuestionProgress): void {
+    if (!this.userId) return;
+
+    if (this.activeProgressWrites.has(questionId)) {
+      this.queuedProgressWrites.set(questionId, updated);
+      return;
     }
 
-    return this.snapshot;
+    this.activeProgressWrites.add(questionId);
+    this.onSyncStart?.();
+
+    const targetQuestion = this.snapshot.questions.find((q) => q.id === questionId);
+    const request = targetQuestion?.isCustom
+      ? Promise.resolve(
+          this.supabase
+            .from("user_custom_questions")
+            .update({
+              status: updated.status,
+              personal_notes: packCustomNotes(
+                updated.personalNotes,
+                updated.mistakes,
+                updated.revisionDueAt
+              ),
+            })
+            .eq("id", questionId)
+            .eq("user_id", this.userId)
+        )
+      : Promise.resolve(
+          this.supabase.from("user_question_progress").upsert(
+            {
+              user_id: this.userId,
+              question_id: questionId,
+              status: updated.status,
+              attempts: updated.attempts,
+              personal_notes: updated.personalNotes,
+              mistakes: updated.mistakes,
+              solved_at: updated.solvedAt,
+              revision_due_at: normalizeRevisionTimestamp(updated.revisionDueAt),
+            },
+            { onConflict: "user_id,question_id" }
+          )
+        );
+
+    void request.then(
+      ({ error }) => {
+        this.activeProgressWrites.delete(questionId);
+        const queued = this.queuedProgressWrites.get(questionId);
+        if (queued) {
+          this.queuedProgressWrites.delete(questionId);
+          this.persistProgressWrite(questionId, queued);
+          return;
+        }
+        if (error) {
+          this.onAsyncError?.(error.message);
+        } else {
+          this.onSyncSuccess?.();
+        }
+      },
+      (err: unknown) => {
+        this.activeProgressWrites.delete(questionId);
+        this.queuedProgressWrites.delete(questionId);
+        this.onAsyncError?.(err instanceof Error ? err.message : "Failed to save progress.");
+      }
+    );
   }
 
   addQuestion(input: NewQuestionInput): { snapshot: DsaSnapshot; error?: string } {
@@ -763,6 +862,7 @@ export class SupabaseRepository implements DsaRepository {
       externalProfiles: [...filtered, profile],
     };
 
+    this.onSyncStart?.();
     void this.supabase
       .from("external_platform_profiles")
       .upsert(
@@ -779,6 +879,7 @@ export class SupabaseRepository implements DsaRepository {
       )
       .then(({ error }) => {
         if (error) this.onAsyncError?.(error.message);
+        else this.onSyncSuccess?.();
       });
 
     return this.snapshot;
@@ -795,6 +896,7 @@ export class SupabaseRepository implements DsaRepository {
     };
 
     if (this.userId) {
+      this.onSyncStart?.();
       void this.supabase
         .from("profiles")
         .update({
@@ -804,6 +906,7 @@ export class SupabaseRepository implements DsaRepository {
         .eq("id", this.userId)
         .then(({ error }) => {
           if (error) this.onAsyncError?.(error.message);
+          else this.onSyncSuccess?.();
         });
     }
 

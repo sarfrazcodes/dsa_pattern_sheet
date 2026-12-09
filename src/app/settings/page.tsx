@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 
 export default function SettingsPage() {
-  const { snapshot, storageMode, updateCurationTargets, resetDemoState } = useDsa();
+  const { snapshot, storageMode, isGuest, openAuthPrompt, syncError, updateCurationTargets, resetDemoState } = useDsa();
   const { user, profile } = useAuth();
   const [lcTarget, setLcTarget] = useState(snapshot.curationTargets.leetcodePerPattern);
   const [cfTarget, setCfTarget] = useState(snapshot.curationTargets.codeforcesPerPattern);
@@ -23,11 +23,19 @@ export default function SettingsPage() {
 
   const handleSaveTargets = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isGuest) {
+      openAuthPrompt("save your curation targets");
+      return;
+    }
     updateCurationTargets({
       leetcodePerPattern: lcTarget,
       codeforcesPerPattern: cfTarget,
     });
-    setSavedNotice("Curation targets updated.");
+    setSavedNotice(
+      storageMode === "supabase_cloud"
+        ? "Curation targets saved to your account."
+        : "Curation targets updated locally."
+    );
   };
 
   return (
@@ -39,6 +47,12 @@ export default function SettingsPage() {
           Configure appearance, pattern curation targets, and account storage preferences.
         </p>
       </header>
+
+      {syncError ? (
+        <div className="rounded-[8px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-4 py-2.5 text-sm text-[var(--status-revision-fg)]">
+          Database error: {syncError}
+        </div>
+      ) : null}
 
       {savedNotice ? (
         <div className="rounded-[8px] border border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] px-4 py-2.5 text-sm text-[var(--status-solved-fg)]">

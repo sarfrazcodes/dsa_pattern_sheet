@@ -38,6 +38,9 @@ interface DsaContextValue {
   isGuest: boolean;
   openAuthPrompt: (actionLabel?: string) => void;
   syncError: string | null;
+  syncStatus: "idle" | "saving" | "saved" | "error";
+  lastSavedAt: string | null;
+  clearSyncError: () => void;
   updateQuestionProgress: (
     questionId: string,
     patch: {
@@ -87,6 +90,12 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const clearSyncError = useCallback(() => {
+    setSyncError(null);
+    setSyncStatus((prev) => (prev === "error" ? "idle" : prev));
+  }, []);
   const [authPrompt, setAuthPrompt] = useState<{ open: boolean; actionLabel: string }>({
     open: false,
     actionLabel: "save your progress",
@@ -127,7 +136,19 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
         supabase,
         userId: user?.id ?? null,
         isAdmin: profile?.role === "admin",
-        onAsyncError: (msg) => setSyncError(msg),
+        onAsyncError: (msg) => {
+          setSyncError(msg);
+          setSyncStatus("error");
+        },
+        onSyncStart: () => {
+          setSyncError(null);
+          setSyncStatus("saving");
+        },
+        onSyncSuccess: () => {
+          setSyncError(null);
+          setSyncStatus("saved");
+          setLastSavedAt(new Date().toISOString());
+        },
       });
 
       cloudRepo
@@ -191,6 +212,9 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
       isGuest,
       openAuthPrompt,
       syncError,
+      syncStatus,
+      lastSavedAt,
+      clearSyncError,
       updateQuestionProgress: (questionId, patch) => {
         if (isGuest) {
           openAuthPrompt("mark problems as solved or save notes");
@@ -198,6 +222,10 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
         }
         if (!repo) return;
         setSyncError(null);
+        if (storageMode === "local_demo") {
+          setSyncStatus("saved");
+          setLastSavedAt(new Date().toISOString());
+        }
         setSnapshot(repo.updateQuestionProgress(questionId, patch));
       },
       addQuestion: (input) => {
@@ -290,6 +318,9 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
       isGuest,
       openAuthPrompt,
       syncError,
+      syncStatus,
+      lastSavedAt,
+      clearSyncError,
     ]
   );
 

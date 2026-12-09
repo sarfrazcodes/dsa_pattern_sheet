@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import type { Difficulty, Platform, SubmissionFormat, VerificationStatus } from "@/domain/types";
@@ -33,6 +33,12 @@ export function AddQuestionModal({
   const [isCustom, setIsCustom] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!primaryTopicPatternId && snapshot.topicPatterns.length > 0) {
+      setPrimaryTopicPatternId(snapshot.topicPatterns[0].id);
+    }
+  }, [primaryTopicPatternId, snapshot.topicPatterns]);
+
   if (!open) return null;
 
   const tpLabel = (tpId: string) => {
@@ -59,11 +65,11 @@ export function AddQuestionModal({
       submissionFormat: platform === "codeforces" ? "full_program_io" : submissionFormat,
       companyAttribution: companyName.trim()
         ? {
-            companyName,
-            evidenceSourceUrl: evidenceSourceUrl || canonicalUrl,
-            evidenceType: "Owner-curated reference",
-            verificationStatus,
-          }
+          companyName,
+          evidenceSourceUrl: evidenceSourceUrl || canonicalUrl,
+          evidenceType: "Owner-curated reference",
+          verificationStatus,
+        }
         : null,
       isCustom,
     });
@@ -251,11 +257,10 @@ export function AddQuestionModal({
                   return (
                     <label
                       key={tp.id}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs ${
-                        checked
-                          ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                          : "bg-[var(--surface)] text-[var(--text)]"
-                      }`}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs ${checked
+                        ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                        : "bg-[var(--surface)] text-[var(--text)]"
+                        }`}
                     >
                       <input
                         type="checkbox"

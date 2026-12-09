@@ -1,22 +1,309 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   ExternalLink,
   FileText,
+  RotateCcw,
+  Save,
   SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
-import type { Difficulty, Platform, ProgressStatus, Question } from "@/domain/types";
+import type {
+  Difficulty,
+  Platform,
+  ProgressStatus,
+  Question,
+  UserQuestionProgress,
+} from "@/domain/types";
 import { DifficultyBadge, PlatformBadge, StatusSelect } from "@/components/ui/Badges";
 
 const PAGE_SIZE = 30;
+const AUTOSAVE_DELAY_MS = 600;
+
+interface QuestionNotesEditorProps {
+  question: Question;
+  progress: UserQuestionProgress | undefined;
+  compact?: boolean;
+  canDelete: boolean;
+  onSavePatch: (patch: {
+    status?: ProgressStatus;
+    personalNotes?: string;
+    mistakes?: string;
+    revisionDueAt?: string | null;
+  }) => void;
+  onDelete: () => void;
+}
+
+function QuestionNotesEditor({
+  question,
+  progress,
+  compact = false,
+  canDelete,
+  onSavePatch,
+  onDelete,
+}: QuestionNotesEditorProps) {
+  const { syncStatus, syncError, storageMode } = useDsa();
+  const [notes, setNotes] = useState(progress?.personalNotes ?? "");
+  const [mistakes, setMistakes] = useState(progress?.mistakes ?? "");
+  const [revisionDueAt, setRevisionDueAt] = useState(progress?.revisionDueAt ?? "");
+  const [localDirty, setLocalDirty] = useState(false);
+  const [recentlySaved, setRecentlySaved] = useState(false);
+
+  const debounceRef = useRef<number | null>(null);
+  const dirtyRef = useRef(false);
+  const latestRef = useRef({
+    notes: progress?.personalNotes ?? "",
+    mistakes: progress?.mistakes ?? "",
+    revisionDueAt: progress?.revisionDueAt ?? "",
+  });
+
+  useEffect(() => {
+    if (dirtyRef.current) return;
+    const nextNotes = progress?.personalNotes ?? "";
+    const nextMistakes = progress?.mistakes ?? "";
+    const nextRev = progress?.revisionDueAt ?? "";
+    setNotes(nextNotes);
+    setMistakes(nextMistakes);
+    setRevisionDueAt(nextRev);
+    latestRef.current = {
+      notes: nextNotes,
+      mistakes: nextMistakes,
+      revisionDueAt: nextRev,
+    };
+  }, [progress?.personalNotes, progress?.mistakes, progress?.revisionDueAt]);
+
+  const clearDebounce = useCallback(() => {
+    if (debounceRef.current !== null) {
+      window.clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+  }, []);
+
+  const flushDraft = useCallback(() => {
+    clearDebounce();
+    if (!dirtyRef.current) return;
+    dirtyRef.current = false;
+    setLocalDirty(false);
+    const current = latestRef.current;
+    onSavePatch({
+      personalNotes: current.notes,
+      mistakes: current.mistakes,
+      revisionDueAt: current.revisionDueAt || null,
+    });
+    setRecentlySaved(true);
+  }, [clearDebounce, onSavePatch]);
+
+  useEffect(() => {
+    if (!recentlySaved) return;
+    const timer = window.setTimeout(() => setRecentlySaved(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [recentlySaved]);
+
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flushDraft();
+    };
+    const onBeforeUnload = () => flushDraft();
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("visibilitychange", onHide);
+      flushDraft();
+    };
+  }, [flushDraft]);
+
+  const scheduleAutosave = useCallback(
+    (next: { notes: string; mistakes: string; revisionDueAt: string }) => {
+      latestRef.current = next;
+      dirtyRef.current = true;
+      setLocalDirty(true);
+      setRecentlySaved(false);
+      clearDebounce();
+      debounceRef.current = window.setTimeout(() => {
+        flushDraft();
+      }, AUTOSAVE_DELAY_MS);
+    },
+    [clearDebounce, flushDraft]
+  );
+
+  const handleRevisionChange = (nextDate: string) => {
+    setRevisionDueAt(nextDate);
+    latestRef.current = { ...latestRef.current, revisionDueAt: nextDate };
+    clearDebounce();
+    dirtyRef.current = false;
+    setLocalDirty(false);
+    onSavePatch({
+      personalNotes: latestRef.current.notes,
+      mistakes: latestRef.current.mistakes,
+      revisionDueAt: nextDate || null,
+    });
+    setRecentlySaved(true);
+  };
+
+  const isFlaggedRevision = progress?.status === "needs_revision";
+
+  const statusIndicator = syncError ? (
+    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--status-revision-fg)]">
+      <AlertTriangle className="h-3 w-3 shrink-0" />
+      <span>Save error: {syncError}</span>
+    </span>
+  ) : localDirty ? (
+    <span className="text-[11px] font-mono text-[var(--accent-secondary)]">
+      Autosaving...
+    </span>
+  ) : syncStatus === "saving" ? (
+    <span className="text-[11px] font-mono text-[var(--text-secondary)]">
+      Saving to database...
+    </span>
+  ) : recentlySaved || syncStatus === "saved" ? (
+    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)]">
+      <Check className="h-3 w-3" />
+      <span>{storageMode === "supabase_cloud" ? "Saved to database" : "Saved locally"}</span>
+    </span>
+  ) : (
+    <span className="text-[11px] text-[var(--text-secondary)]">
+      Autosaves as you type
+    </span>
+  );
+
+  return (
+    <div className="space-y-2.5">
+      <div className={compact ? "space-y-2.5" : "grid gap-4 md:grid-cols-2"}>
+        <div>
+          <label
+            htmlFor={`notes-${question.id}-${compact ? "m" : "d"}`}
+            className="mb-1 block text-xs font-medium text-[var(--text)]"
+          >
+            Personal Notes
+          </label>
+          <textarea
+            id={`notes-${question.id}-${compact ? "m" : "d"}`}
+            rows={compact ? 2 : 3}
+            value={notes}
+            onChange={(e) => {
+              const next = e.target.value;
+              setNotes(next);
+              scheduleAutosave({ ...latestRef.current, notes: next });
+            }}
+            onBlur={flushDraft}
+            placeholder="Key invariant, edge cases, or complexity takeaway..."
+            className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor={`mistakes-${question.id}-${compact ? "m" : "d"}`}
+            className="mb-1 block text-xs font-medium text-[var(--text)]"
+          >
+            Mistake Log
+          </label>
+          <textarea
+            id={`mistakes-${question.id}-${compact ? "m" : "d"}`}
+            rows={compact ? 2 : 3}
+            value={mistakes}
+            onChange={(e) => {
+              const next = e.target.value;
+              setMistakes(next);
+              scheduleAutosave({ ...latestRef.current, mistakes: next });
+            }}
+            onBlur={flushDraft}
+            placeholder="What caused WA/TLE on earlier attempts?"
+            className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border)] pt-2.5 text-xs text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-3">
+          <span>
+            Attempts:{" "}
+            <strong className="font-mono text-[var(--text)]">{progress?.attempts ?? 0}</strong>
+          </span>
+          {progress?.solvedAt ? (
+            <span>Solved: {new Date(progress.solvedAt).toLocaleDateString()}</span>
+          ) : null}
+          <label className="inline-flex items-center gap-1.5">
+            <span>Revision date:</span>
+            <input
+              type="date"
+              value={revisionDueAt}
+              onChange={(e) => handleRevisionChange(e.target.value)}
+              className="min-h-[34px] rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--text)]"
+            />
+          </label>
+          {revisionDueAt ? (
+            <button
+              type="button"
+              onClick={() => handleRevisionChange("")}
+              className="rounded px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            >
+              Clear date
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() =>
+              onSavePatch({
+                status: isFlaggedRevision ? "attempted" : "needs_revision",
+              })
+            }
+            className={`inline-flex min-h-[32px] items-center gap-1 rounded-[6px] border px-2.5 text-[11px] font-medium transition-colors ${
+              isFlaggedRevision
+                ? "border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] text-[var(--status-revision-fg)]"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--accent)]"
+            }`}
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>{isFlaggedRevision ? "Flagged for Revision" : "Flag Needs Revision"}</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {statusIndicator}
+          <button
+            type="button"
+            onClick={() => {
+              flushDraft();
+              if (!dirtyRef.current) {
+                onSavePatch({
+                  personalNotes: latestRef.current.notes,
+                  mistakes: latestRef.current.mistakes,
+                  revisionDueAt: latestRef.current.revisionDueAt || null,
+                });
+                setRecentlySaved(true);
+              }
+            }}
+            className="btn-3d btn-3d-primary min-h-[34px] px-3 py-1 text-xs"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>Save</span>
+          </button>
+          {canDelete ? (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-[6px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-2.5 text-xs font-medium text-[var(--status-revision-fg)]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Remove Question</span>
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface QuestionTableProps {
   questions: Question[];
@@ -156,8 +443,8 @@ export function QuestionTable({
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
                 className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-semibold transition-colors ${activeFilterCount > 0
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
                   }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -464,7 +751,11 @@ export function QuestionTable({
               const patternLabels = getPatternLabels(q.id);
               const isExpanded = expandedId === q.id;
               const descExpanded = Boolean(expandedDescIds[q.id]);
-              const hasNotes = Boolean(prog?.personalNotes?.trim() || prog?.mistakes?.trim());
+              const hasNotes = Boolean(
+                prog?.personalNotes?.trim() ||
+                  prog?.mistakes?.trim() ||
+                  prog?.revisionDueAt
+              );
               return (
                 <div key={q.id} className="surface-panel rounded-[10px] p-3.5">
                   <a
@@ -539,8 +830,8 @@ export function QuestionTable({
                           : setExpandedId(isExpanded ? null : q.id)
                       }
                       className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[6px] border px-3 text-xs font-medium ${hasNotes
-                          ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                          : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                        : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
                         }`}
                     >
                       <FileText className="h-3.5 w-3.5" />
@@ -554,56 +845,15 @@ export function QuestionTable({
                   </div>
 
                   {isExpanded ? (
-                    <div className="mt-2.5 space-y-2.5 border-t border-[var(--border)] pt-2.5">
-                      <textarea
-                        rows={2}
-                        value={prog?.personalNotes ?? ""}
-                        onChange={(e) =>
-                          updateQuestionProgress(q.id, { personalNotes: e.target.value })
-                        }
-                        placeholder="Personal notes..."
-                        className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2.5 text-xs text-[var(--text)]"
+                    <div className="mt-2.5 border-t border-[var(--border)] pt-2.5">
+                      <QuestionNotesEditor
+                        question={q}
+                        progress={prog}
+                        compact
+                        canDelete={!allowDeleteCustomOnly || Boolean(q.isCustom)}
+                        onSavePatch={(patch) => updateQuestionProgress(q.id, patch)}
+                        onDelete={() => deleteQuestion(q.id)}
                       />
-                      <textarea
-                        rows={2}
-                        value={prog?.mistakes ?? ""}
-                        onChange={(e) =>
-                          updateQuestionProgress(q.id, { mistakes: e.target.value })
-                        }
-                        placeholder="Mistake log..."
-                        className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] p-2.5 text-xs text-[var(--text)]"
-                      />
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-                        <span>
-                          Attempts:{" "}
-                          <strong className="font-mono text-[var(--text)]">
-                            {prog?.attempts ?? 0}
-                          </strong>
-                        </span>
-                        <label className="inline-flex items-center gap-1.5">
-                          <span>Revision:</span>
-                          <input
-                            type="date"
-                            value={prog?.revisionDueAt ?? ""}
-                            onChange={(e) =>
-                              updateQuestionProgress(q.id, {
-                                revisionDueAt: e.target.value || null,
-                              })
-                            }
-                            className="min-h-[36px] rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs text-[var(--text)]"
-                          />
-                        </label>
-                      </div>
-                      {(!allowDeleteCustomOnly || q.isCustom) && (
-                        <button
-                          type="button"
-                          onClick={() => deleteQuestion(q.id)}
-                          className="inline-flex min-h-[38px] items-center gap-1 rounded-[6px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-3 text-xs font-medium text-[var(--status-revision-fg)]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          <span>Remove Question</span>
-                        </button>
-                      )}
                     </div>
                   ) : null}
                 </div>
@@ -709,7 +959,11 @@ export function QuestionTable({
                               className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)]"
                             >
                               <FileText className="h-3.5 w-3.5" />
-                              <span>{prog?.personalNotes || prog?.mistakes ? "Edit" : "Add"}</span>
+                              <span>
+                                {prog?.personalNotes || prog?.mistakes || prog?.revisionDueAt
+                                  ? "Edit"
+                                  : "Add"}
+                              </span>
                               {isExpanded ? (
                                 <ChevronUp className="h-3 w-3" />
                               ) : (
@@ -722,74 +976,13 @@ export function QuestionTable({
                         {isExpanded ? (
                           <tr className="bg-[var(--surface-2)]/40">
                             <td colSpan={6} className="px-4 py-4">
-                              <div className="grid gap-4 md:grid-cols-2">
-                                <div>
-                                  <label className="mb-1 block text-xs font-medium text-[var(--text)]">
-                                    Personal Notes
-                                  </label>
-                                  <textarea
-                                    rows={3}
-                                    value={prog?.personalNotes ?? ""}
-                                    onChange={(e) =>
-                                      updateQuestionProgress(q.id, { personalNotes: e.target.value })
-                                    }
-                                    placeholder="Key invariant, edge cases, or complexity takeaway..."
-                                    className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="mb-1 block text-xs font-medium text-[var(--text)]">
-                                    Mistake Log
-                                  </label>
-                                  <textarea
-                                    rows={3}
-                                    value={prog?.mistakes ?? ""}
-                                    onChange={(e) =>
-                                      updateQuestionProgress(q.id, { mistakes: e.target.value })
-                                    }
-                                    placeholder="What caused WA/TLE on earlier attempts?"
-                                    className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                                  />
-                                </div>
-                              </div>
-                              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-secondary)]">
-                                <div className="flex flex-wrap items-center gap-4">
-                                  <span>
-                                    Attempts:{" "}
-                                    <strong className="font-mono text-[var(--text)]">
-                                      {prog?.attempts ?? 0}
-                                    </strong>
-                                  </span>
-                                  {prog?.solvedAt ? (
-                                    <span>
-                                      Solved: {new Date(prog.solvedAt).toLocaleDateString()}
-                                    </span>
-                                  ) : null}
-                                  <label className="inline-flex items-center gap-2">
-                                    <span>Revision date:</span>
-                                    <input
-                                      type="date"
-                                      value={prog?.revisionDueAt ?? ""}
-                                      onChange={(e) =>
-                                        updateQuestionProgress(q.id, {
-                                          revisionDueAt: e.target.value || null,
-                                        })
-                                      }
-                                      className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--text)]"
-                                    />
-                                  </label>
-                                </div>
-                                {(!allowDeleteCustomOnly || q.isCustom) && (
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteQuestion(q.id)}
-                                    className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-revision-fg)]"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                    <span>Remove Question</span>
-                                  </button>
-                                )}
-                              </div>
+                              <QuestionNotesEditor
+                                question={q}
+                                progress={prog}
+                                canDelete={!allowDeleteCustomOnly || Boolean(q.isCustom)}
+                                onSavePatch={(patch) => updateQuestionProgress(q.id, patch)}
+                                onDelete={() => deleteQuestion(q.id)}
+                              />
                             </td>
                           </tr>
                         ) : null}

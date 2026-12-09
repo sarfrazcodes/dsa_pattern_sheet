@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   prepareDemoImportCandidates,
   SupabaseRepository,
+  unpackCustomNotes,
 } from "@/lib/repositories/supabaseRepository";
 import { createInitialSeedSnapshot } from "@/lib/repositories/localDemoRepository";
 import { calculateGlobalProgress } from "@/domain/progress";
@@ -140,5 +141,101 @@ describe("Local Demo Progress Import Validation", () => {
     expect(candidates.some((c) => c.platformProblemId === "381A")).toBe(true);
     expect(candidates.some((c) => c.platformProblemId === "15")).toBe(true);
     expect(candidates.every((c) => c.cloudQuestionId.startsWith("cloud-uuid-"))).toBe(true);
+  });
+
+  it("serializes concurrent question writes and persists notes/mistakes/revision for custom questions", async () => {
+    const recorder: Array<{ table: string; op: string; payload?: unknown }> = [];
+    let resolveFirst!: () => void;
+    let firstPending = true;
+
+    const customMock = {
+      from: (table: string) => ({
+        upsert: (payload: unknown) => {
+          recorder.push({ table, op: "upsert", payload });
+          if (firstPending) {
+            firstPending = false;
+            return new Promise((res) => {
+              resolveFirst = () => res({ data: null, error: null });
+            });
+          }
+          return Promise.resolve({ data: null, error: null });
+        },
+        insert: (payload: unknown) => {
+          recorder.push({ table, op: "insert", payload });
+          return Promise.resolve({ data: null, error: null });
+        },
+        update: (payload: unknown) => ({
+          eq: () => ({
+            eq: () => {
+              recorder.push({ table, op: "update", payload });
+              return Promise.resolve({ data: null, error: null });
+            },
+          }),
+        }),
+      }),
+    } as unknown as SupabaseClient;
+
+    let syncSuccessCount = 0;
+    const repo = new SupabaseRepository({
+      supabase: customMock,
+      userId: "user-uuid",
+      onSyncSuccess: () => {
+        syncSuccessCount += 1;
+      },
+    });
+
+    // Rapid sequential edits while first DB write is still in-flight
+    repo.updateQuestionProgress("q-lc-167", { personalNotes: "Draft 1" });
+    repo.updateQuestionProgress("q-lc-167", { personalNotes: "Draft 2" });
+    repo.updateQuestionProgress("q-lc-167", {
+      personalNotes: "Final note",
+      mistakes: "Off-by-one",
+      revisionDueAt: "2026-12-20",
+    });
+
+    // Only 1 in-flight write initially
+    expect(recorder.filter((r) => r.table === "user_question_progress")).toHaveLength(1);
+    resolveFirst();
+    await new Promise((r) => setTimeout(r, 15));
+
+    // Coalesced final write runs immediately after first completes
+    const progressWrites = recorder.filter((r) => r.table === "user_question_progress");
+    expect(progressWrites).toHaveLength(2);
+    const lastPayload = progressWrites[1].payload as {
+      personal_notes: string;
+      mistakes: string;
+      revision_due_at: string;
+    };
+    expect(lastPayload.personal_notes).toBe("Final note");
+    expect(lastPayload.mistakes).toBe("Off-by-one");
+    expect(lastPayload.revision_due_at).toBe("2026-12-20T00:00:00.000Z");
+    expect(syncSuccessCount).toBe(1);
+
+    // Custom question packs mistakes + revisionDueAt cleanly into personal_notes
+    repo.addQuestion({
+      title: "My Custom Q",
+      platform: "leetcode",
+      platformProblemId: "custom-77",
+      canonicalUrl: "https://leetcode.com/problems/test/",
+      difficulty: "medium",
+      primaryTopicPatternId: "tp-arrays-two-pointers",
+      secondaryTopicPatternIds: [],
+      learningObjective: "Test custom notes",
+      submissionFormat: "function_based",
+      isCustom: true,
+    });
+    const customQ = repo.getSnapshot().questions.find((q) => q.platformProblemId === "custom-77");
+    expect(customQ).toBeDefined();
+    repo.updateQuestionProgress(customQ!.id, {
+      personalNotes: "Watch overflow",
+      mistakes: "Used int instead of long long",
+      revisionDueAt: "2026-12-25",
+    });
+    const customUpdate = recorder.find((r) => r.table === "user_custom_questions" && r.op === "update");
+    expect(customUpdate).toBeDefined();
+    const unpacked = unpackCustomNotes((customUpdate!.payload as { personal_notes: string }).personal_notes);
+    expect(unpacked.personalNotes).toBe("Watch overflow");
+    expect(unpacked.mistakes).toBe("Used int instead of long long");
+    expect(unpacked.revisionDueAt).toBe("2026-12-25");
   });
 });

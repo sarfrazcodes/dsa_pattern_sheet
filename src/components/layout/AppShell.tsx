@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  AlertTriangle,
   BookOpen,
   Compass,
   Home,
@@ -26,6 +27,7 @@ import { CommandSearchModal } from "./CommandSearchModal";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { LinkPendingDot, NavigationProgressBar } from "@/components/ui/NavigationProgressBar";
 import { useAuth } from "@/context/AuthContext";
+import { useDsa } from "@/context/DsaContext";
 
 const NAV_SECTIONS = [
   {
@@ -64,6 +66,7 @@ const MOBILE_BOTTOM_NAV = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isConfigured, user, profile, signOut } = useAuth();
+  const { syncError, clearSyncError } = useDsa();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -554,6 +557,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     Sign Up
                   </Link>
                 </div>
+              </div>
+            ) : null}
+            {syncError ? (
+              <div
+                role="alert"
+                className="mb-4 flex items-start justify-between gap-3 rounded-[10px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-3.5 py-2.5 text-xs text-[var(--status-revision-fg)] sm:items-center sm:px-4 sm:text-sm"
+              >
+                <div className="flex items-start gap-2 sm:items-center">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" />
+                  <span>
+                    <strong className="font-semibold">Database save error:</strong> {syncError}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={clearSyncError}
+                  aria-label="Dismiss sync error"
+                  className="shrink-0 rounded-[6px] border border-[var(--status-revision-border)] px-2 py-1 text-[11px] font-medium hover:opacity-80"
+                >
+                  Dismiss
+                </button>
               </div>
             ) : null}
             {children}
