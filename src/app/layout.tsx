@@ -87,7 +87,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var k="dsa_nexus_theme";var p=localStorage.getItem(k)||"system";var d=p==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.theme=d==="dark"?"dark":"light";}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var k="dsa_nexus_theme";var p=localStorage.getItem(k)||"light";var d=p==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.theme=d==="dark"?"dark":"light";document.documentElement.classList.toggle("dark",d==="dark");}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

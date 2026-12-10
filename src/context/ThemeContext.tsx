@@ -30,12 +30,12 @@ function applyDomTheme(resolved: ResolvedTheme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [preference, setPreference] = useState<ThemePreference>("system");
+  const [preference, setPreference] = useState<ThemePreference>("light");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
 
   // Hydrate preference from localStorage once on mount
   useEffect(() => {
-    let initialPref: ThemePreference = "system";
+    let initialPref: ThemePreference = "light";
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved === "light" || saved === "dark" || saved === "system") {
