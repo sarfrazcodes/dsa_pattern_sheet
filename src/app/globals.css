@@ -252,16 +252,51 @@
 
 @keyframes navProgressSlide {
   0% {
-    transform: translateX(-100%);
+    transform: translateX(-60%);
+  }
+  50% {
+    transform: translateX(40%);
   }
   100% {
-    transform: translateX(220%);
+    transform: translateX(210%);
   }
 }
 
-.dsa-nav-progress-bar {
-  animation: navProgressSlide 1.15s ease-in-out infinite;
+@keyframes navNodePulse {
+  0%, 100% {
+    transform: translateY(0) scale(0.92);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-2.5px) scale(1.12);
+    opacity: 1;
+  }
 }
+
+.dsa-nav-progress-track {
+  background-color: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.dsa-nav-progress-bar {
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    var(--accent-secondary) 52%,
+    var(--accent) 100%
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 65%, transparent),
+    0 1px 6px color-mix(in srgb, var(--accent-secondary) 45%, transparent);
+  animation: navProgressSlide 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dsa-nav-node {
+  animation: navNodePulse 0.9s ease-in-out infinite;
+}
+.dsa-nav-node-1 { animation-delay: 0ms; }
+.dsa-nav-node-2 { animation-delay: 140ms; }
+.dsa-nav-node-3 { animation-delay: 280ms; }
+.dsa-nav-node-4 { animation-delay: 420ms; }
 
 @media (prefers-reduced-motion: reduce) {
   html {
