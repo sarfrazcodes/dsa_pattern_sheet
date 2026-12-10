@@ -116,6 +116,7 @@ describe("SEO Config, Robots & Sitemap", () => {
       "src/app/revision/layout.tsx",
       "src/app/connected-accounts/layout.tsx",
       "src/app/settings/layout.tsx",
+      "src/app/settings/integrations/layout.tsx",
       "src/app/profile/layout.tsx",
       "src/app/login/layout.tsx",
       "src/app/register/layout.tsx",

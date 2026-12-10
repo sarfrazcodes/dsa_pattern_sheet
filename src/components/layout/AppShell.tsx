@@ -12,7 +12,6 @@ import {
   Home,
   Info,
   LayoutDashboard,
-  Link2,
   ListChecks,
   Lock,
   LogIn,
@@ -37,17 +36,22 @@ const NAV_SECTIONS = [
     title: "Workspace",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/practice", label: "Practice", icon: Building2 },
       { href: "/pattern-recognition", label: "Pattern Recognition", icon: Compass },
-      { href: "/revision", label: "Revision", icon: RotateCcw },
       { href: "/my-learning/solved", label: "My Solved Questions", icon: BookmarkCheck },
+      { href: "/revision", label: "Revision", icon: RotateCcw },
     ],
   },
   {
     title: "Curriculum",
     items: [
       { href: "/topics", label: "Explore Topics", icon: BookOpen },
-      { href: "/practice", label: "Practice", icon: Building2 },
       { href: "/questions", label: "Question Bank", icon: ListChecks },
+    ],
+  },
+  {
+    title: "More",
+    items: [
       { href: "/about", label: "About GrabDSA", icon: Info },
     ],
   },
@@ -55,7 +59,6 @@ const NAV_SECTIONS = [
     title: "Account",
     items: [
       { href: "/profile", label: "Profile", icon: User },
-      { href: "/connected-accounts", label: "Connected Accounts", icon: Link2 },
       { href: "/settings", label: "Settings", icon: Settings },
     ],
   },

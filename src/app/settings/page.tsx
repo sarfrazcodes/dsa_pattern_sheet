@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Cloud, HardDrive, RotateCcw, Save } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Cloud, HardDrive, Link2, RotateCcw, Save } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import { useAuth } from "@/context/AuthContext";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import { SettingsNav } from "@/components/settings/SettingsNav";
 
 export default function SettingsPage() {
   const { snapshot, storageMode, isGuest, openAuthPrompt, syncError, updateCurationTargets, resetDemoState } = useDsa();
@@ -44,9 +46,12 @@ export default function SettingsPage() {
         <p className="font-mono text-xs text-[var(--accent)]">Configuration</p>
         <h1 className="mt-1 text-2xl text-[var(--text)] sm:text-4xl">Settings</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)] sm:mt-1.5 sm:text-base">
-          Configure appearance, pattern curation targets, and account storage preferences.
+          Configure appearance, pattern curation targets, coding platform integrations, and account
+          storage preferences.
         </p>
       </header>
+
+      <SettingsNav />
 
       {syncError ? (
         <div className="rounded-[8px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-4 py-2.5 text-sm text-[var(--status-revision-fg)]">
@@ -161,6 +166,31 @@ export default function SettingsPage() {
               </button>
             </div>
           </form>
+        </section>
+
+        <section className="surface-panel rounded-[10px] p-4 sm:p-6 md:col-span-2">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="inline-flex items-center gap-2 font-mono text-xs text-[var(--accent)]">
+                <Link2 className="h-3.5 w-3.5" />
+                <span>Integrations</span>
+              </div>
+              <h2 className="mt-1 text-lg text-[var(--text)] sm:text-xl">
+                Coding Platform Integrations
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                Connect your public Codeforces handle and LeetCode username. GrabDSA never asks for
+                passwords, session cookies, or CSRF tokens.
+              </p>
+            </div>
+            <Link
+              href="/settings/integrations"
+              className="btn-3d btn-3d-secondary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-4 py-2 text-xs sm:min-h-0"
+            >
+              <span>Manage Integrations</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </section>
       </div>
     </div>
