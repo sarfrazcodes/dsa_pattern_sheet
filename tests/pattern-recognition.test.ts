@@ -39,23 +39,27 @@ describe("Pattern Recognition Challenges", () => {
       "computational-geometry",
       "advanced-range-query-algorithms",
     ];
-    expect(RAW_PATTERN_RECOGNITION_CHALLENGES.length).toBeGreaterThanOrEqual(
-      majorTopics.length * 25 + advancedTopics.length * 2
-    );
+    expect(RAW_PATTERN_RECOGNITION_CHALLENGES.length).toBeGreaterThanOrEqual(472);
 
     const countByTopic: Record<string, number> = {};
+    const seenTopicTitle = new Set<string>();
     for (const c of RAW_PATTERN_RECOGNITION_CHALLENGES) {
       countByTopic[c.topicSlug] = (countByTopic[c.topicSlug] ?? 0) + 1;
+      const key = `${c.topicSlug}::${c.title.toLowerCase()}`;
+      expect(seenTopicTitle.has(key)).toBe(false);
+      seenTopicTitle.add(key);
     }
     for (const expectedTopic of majorTopics) {
-      expect(countByTopic[expectedTopic]).toBeGreaterThanOrEqual(25);
+      expect(countByTopic[expectedTopic]).toBeGreaterThanOrEqual(
+        expectedTopic === "dynamic-programming" ? 54 : 50
+      );
     }
     for (const advTopic of advancedTopics) {
-      expect(countByTopic[advTopic]).toBeGreaterThanOrEqual(2);
+      expect(countByTopic[advTopic]).toBeGreaterThanOrEqual(4);
     }
 
     for (const challenge of RAW_PATTERN_RECOGNITION_CHALLENGES) {
-      expect(["medium", "hard"]).toContain(challenge.difficulty);
+      expect(["easy", "medium", "hard"]).toContain(challenge.difficulty);
       expect(challenge.promptScenario.trim().length).toBeGreaterThan(40);
       expect(challenge.completeApproach.trim().length).toBeGreaterThan(60);
       expect(challenge.keySignals.length).toBeGreaterThanOrEqual(1);
@@ -68,6 +72,25 @@ describe("Pattern Recognition Challenges", () => {
       expect(slugs.size).toBe(4);
       expect(slugs.has(challenge.correctPatternSlug)).toBe(true);
     }
+  });
+
+  it("includes migration 010 and expanded 472-challenge seed SQL", () => {
+    const mig010Path = path.resolve(
+      __dirname,
+      "../supabase/migrations/010_recognition_expansion_and_solved_library.sql"
+    );
+    const expandedSeedPath = path.resolve(
+      __dirname,
+      "../supabase/seed/pattern_recognition_expanded_seed.sql"
+    );
+    const mig010Sql = fs.readFileSync(mig010Path, "utf-8");
+    const expandedSql = fs.readFileSync(expandedSeedPath, "utf-8");
+
+    expect(mig010Sql).toContain("CHECK (difficulty IN ('easy', 'medium', 'hard'))");
+    expect(mig010Sql).toContain("ADD COLUMN IF NOT EXISTS personal_approach TEXT");
+    expect(mig010Sql).toContain("ADD COLUMN IF NOT EXISTS personal_solution TEXT");
+    expect(expandedSql).toContain("INSERT INTO public.pattern_recognition_questions");
+    expect(expandedSql).toContain("ON CONFLICT (topic_id, title) DO UPDATE SET");
   });
 
   it("resolves challenges cleanly against seed curriculum and LocalDemoRepository", () => {

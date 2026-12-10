@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Compass } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import { calculateRecognitionStats } from "@/domain/progress";
+import { calculateDetailedRecognitionBreakdown } from "@/domain/recognitionQuiz";
 import { PatternRecognitionQuiz } from "@/components/patterns/PatternRecognitionQuiz";
 
 function PatternRecognitionContent() {
@@ -18,6 +19,11 @@ function PatternRecognitionContent() {
     snapshot.topics,
     snapshot.patterns
   );
+  const breakdown = calculateDetailedRecognitionBreakdown(
+    snapshot.recognitionAttempts,
+    snapshot.patternRecognitionQuestions,
+    snapshot.topics
+  );
 
   return (
     <div className="space-y-5 pb-8 sm:space-y-8 sm:pb-12">
@@ -25,7 +31,9 @@ function PatternRecognitionContent() {
         <div className="min-w-0">
           <div className="mb-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--accent-secondary)] sm:mb-1.5 sm:text-xs">
             <Compass className="h-3.5 w-3.5" />
-            <span>Mode A · Medium &amp; Hard Assessment</span>
+            <span>
+              Mode A · {snapshot.patternRecognitionQuestions.length}-Challenge Assessment
+            </span>
           </div>
           <h1 className="text-[26px] leading-tight text-[var(--text)] sm:text-4xl">
             Pattern Recognition
@@ -61,6 +69,49 @@ function PatternRecognitionContent() {
         </div>
 
         <aside className="space-y-4 lg:col-span-4">
+          <div className="surface-panel rounded-[10px] p-5">
+            <h2 className="text-lg text-[var(--text)]">Accuracy by Difficulty</h2>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {breakdown.byDifficulty.map((row) => (
+                <div
+                  key={row.difficulty}
+                  className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-2 py-2.5"
+                >
+                  <div className="text-[11px] font-medium capitalize text-[var(--text-secondary)]">
+                    {row.difficulty}
+                  </div>
+                  <div className="mt-0.5 font-serif text-lg text-[var(--text)]">
+                    {row.attempts > 0 ? `${row.accuracyPercent}%` : "—"}
+                  </div>
+                  <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+                    {row.correct}/{row.attempts}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="surface-panel rounded-[10px] p-5">
+            <h2 className="text-lg text-[var(--text)]">Topic Coverage &amp; Accuracy</h2>
+            <ul className="mt-3 divide-y divide-[var(--border)] text-xs">
+              {breakdown.byMainArea.map((grp) => (
+                <li key={grp.groupKey} className="flex items-center justify-between py-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-[var(--text)]">
+                      {grp.groupTitle}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-secondary)]">
+                      {grp.totalQuestions} MCQs available
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] text-[var(--text-secondary)]">
+                    {grp.attempts > 0 ? `${grp.correct}/${grp.attempts} (${grp.accuracyPercent}%)` : "Unattempted"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
           <div className="surface-panel rounded-[10px] p-5">
             <h2 className="text-lg text-[var(--text)]">Weak Patterns to Review</h2>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">

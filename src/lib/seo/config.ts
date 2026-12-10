@@ -69,6 +69,7 @@ export const PRIVATE_DISALLOW_PATHS = [
   "/api/",
   "/auth/",
   "/dashboard",
+  "/my-learning",
   "/revision",
   "/connected-accounts",
   "/settings",
@@ -81,6 +82,7 @@ export const NOINDEX_FOLLOW_PREFIXES = [
 
 export const NOINDEX_ROUTE_PREFIXES = [
   "/dashboard",
+  "/my-learning",
   "/revision",
   "/connected-accounts",
   "/settings",

@@ -139,6 +139,10 @@ export interface UserQuestionProgress {
   attempts: number;
   personalNotes: string;
   mistakes: string;
+  personalApproach?: string;
+  personalSolution?: string;
+  solutionLanguage?: string;
+  keyTakeaways?: string;
   solvedAt?: string | null;
   revisionDueAt?: string | null;
   updatedAt: string;
@@ -231,12 +235,16 @@ export interface PatternRecognitionQuestion {
   title: string;
   platform: Platform;
   canonicalUrl: string;
-  difficulty: "medium" | "hard";
+  difficulty: "easy" | "medium" | "hard";
   codeforcesRating?: number | null;
   promptScenario: string;
   keySignals: string[];
   options: PatternRecognitionOption[];
   completeApproach: string;
+  whyCorrect?: string | null;
+  distractorNotes?: Record<string, string>;
+  relatedConcepts?: string[];
+  questionStyle?: string | null;
   timeComplexity: string;
   spaceComplexity: string;
   commonTrap: string;

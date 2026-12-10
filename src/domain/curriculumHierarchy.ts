@@ -115,6 +115,10 @@ const CORE_TOPIC_SLUGS = new Set(
   NINE_MAIN_CURRICULUM_GROUPS.filter((g) => g.isCoreTopic).map((g) => g.slug)
 );
 
+export function getMainGroupSlugForTopicSlug(topicSlug: string): string {
+  return CORE_TOPIC_SLUGS.has(topicSlug) ? topicSlug : "algorithms-advanced";
+}
+
 export interface EnrichedCurriculumGroup {
   def: MainCurriculumGroupDef;
   topics: Topic[];

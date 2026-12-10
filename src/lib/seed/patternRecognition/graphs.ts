@@ -2,17 +2,18 @@ import type { RawPatternRecognitionChallenge } from "../patternRecognition";
 
 const GRAPH_OPTIONS = {
   bfs: { slug: "breadth-first-search", name: "BFS & Level-Order Traversal" },
-  dfs: { slug: "depth-first-search", name: "Depth-First Search (DFS)" },
-  topo: { slug: "topological-sort", name: "Topological Sort (Kahn's / DAG)" },
-  dijkstra: { slug: "shortest-path-dijkstra", name: "Shortest Path (Dijkstra / Bellman-Ford)" },
-  dsu: { slug: "union-find-dsu", name: "Union-Find (Disjoint Set Union)" },
+  dfs: { slug: "depth-first-search", name: "DFS Traversals & Subtree Processing" },
+  cycle: { slug: "graph-cycle-detection-bipartite", name: "Cycle Detection and Bipartite Graphs" },
+  topo: { slug: "graph-topological-sorting-dag", name: "Topological Sorting and DAG" },
+  dijkstra: { slug: "graph-weighted-shortest-paths", name: "Weighted Shortest Path Algorithms" },
+  dsu: { slug: "graph-dsu-union-find-mst", name: "DSU, Union Find and Minimum Spanning Tree" },
 };
 
 export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-1",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-bfs-multisource-shortest-path",
     correctPatternSlug: "breadth-first-search",
     correctPatternName: GRAPH_OPTIONS.bfs.name,
     title: "Word Ladder",
@@ -36,7 +37,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-2",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-bfs-multisource-shortest-path",
     correctPatternSlug: "breadth-first-search",
     correctPatternName: GRAPH_OPTIONS.bfs.name,
     title: "Course Schedule",
@@ -60,8 +61,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-3",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "topological-sort",
+    topicPatternSlug: "graph-topological-sorting-dag",
+    correctPatternSlug: "graph-topological-sorting-dag",
     correctPatternName: GRAPH_OPTIONS.topo.name,
     title: "Course Schedule II",
     platform: "leetcode",
@@ -83,8 +84,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-4",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "topological-sort",
+    topicPatternSlug: "graph-topological-sorting-dag",
+    correctPatternSlug: "graph-topological-sorting-dag",
     correctPatternName: GRAPH_OPTIONS.topo.name,
     title: "Alien Dictionary",
     platform: "leetcode",
@@ -107,7 +108,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-5",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-dfs-connected-components",
     correctPatternSlug: "depth-first-search",
     correctPatternName: GRAPH_OPTIONS.dfs.name,
     title: "Number of Islands",
@@ -131,7 +132,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-6",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-dfs-connected-components",
     correctPatternSlug: "depth-first-search",
     correctPatternName: GRAPH_OPTIONS.dfs.name,
     title: "Clone Graph",
@@ -154,7 +155,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-7",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-dfs-connected-components",
     correctPatternSlug: "depth-first-search",
     correctPatternName: GRAPH_OPTIONS.dfs.name,
     title: "Pacific Atlantic Water Flow",
@@ -178,7 +179,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-8",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-dfs-connected-components",
     correctPatternSlug: "depth-first-search",
     correctPatternName: GRAPH_OPTIONS.dfs.name,
     title: "Surrounded Regions",
@@ -201,9 +202,9 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-9",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "breadth-first-search",
-    correctPatternName: GRAPH_OPTIONS.bfs.name,
+    topicPatternSlug: "graph-cycle-detection-bipartite",
+    correctPatternSlug: "graph-cycle-detection-bipartite",
+    correctPatternName: GRAPH_OPTIONS.cycle.name,
     title: "Is Graph Bipartite?",
     platform: "leetcode",
     canonicalUrl: "https://leetcode.com/problems/is-graph-bipartite/",
@@ -214,7 +215,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
       "2-coloring problem: graph is bipartite iff it contains no odd-length cycle.",
       "Must iterate over ALL nodes `0..n-1` to handle disconnected components.",
     ],
-    optionSpecs: [GRAPH_OPTIONS.bfs, GRAPH_OPTIONS.topo, GRAPH_OPTIONS.dijkstra, GRAPH_OPTIONS.dsu],
+    optionSpecs: [GRAPH_OPTIONS.cycle, GRAPH_OPTIONS.topo, GRAPH_OPTIONS.dijkstra, GRAPH_OPTIONS.dsu],
     completeApproach:
       "1. Initialize `color[0..n-1] = -1`.\n2. For each uncolored node `i`, BFS/DFS assigning `0` and `1` alternately; if any neighbor has the same color, return `false`.",
     timeComplexity: "O(V + E)",
@@ -225,8 +226,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-10",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "shortest-path-dijkstra",
+    topicPatternSlug: "graph-weighted-shortest-paths",
+    correctPatternSlug: "graph-weighted-shortest-paths",
     correctPatternName: GRAPH_OPTIONS.dijkstra.name,
     title: "Network Delay Time",
     platform: "leetcode",
@@ -249,8 +250,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-11",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "shortest-path-dijkstra",
+    topicPatternSlug: "graph-weighted-shortest-paths",
+    correctPatternSlug: "graph-weighted-shortest-paths",
     correctPatternName: GRAPH_OPTIONS.dijkstra.name,
     title: "Cheapest Flights Within K Stops",
     platform: "leetcode",
@@ -273,8 +274,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-12",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "shortest-path-dijkstra",
+    topicPatternSlug: "graph-weighted-shortest-paths",
+    correctPatternSlug: "graph-weighted-shortest-paths",
     correctPatternName: GRAPH_OPTIONS.dijkstra.name,
     title: "Path With Minimum Effort",
     platform: "leetcode",
@@ -297,8 +298,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-13",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "shortest-path-dijkstra",
+    topicPatternSlug: "graph-weighted-shortest-paths",
+    correctPatternSlug: "graph-weighted-shortest-paths",
     correctPatternName: GRAPH_OPTIONS.dijkstra.name,
     title: "Swim in Rising Water",
     platform: "leetcode",
@@ -321,8 +322,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-14",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "union-find-dsu",
+    topicPatternSlug: "graph-dsu-union-find-mst",
+    correctPatternSlug: "graph-dsu-union-find-mst",
     correctPatternName: GRAPH_OPTIONS.dsu.name,
     title: "Redundant Connection",
     platform: "leetcode",
@@ -344,8 +345,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-15",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "union-find-dsu",
+    topicPatternSlug: "graph-dsu-union-find-mst",
+    correctPatternSlug: "graph-dsu-union-find-mst",
     correctPatternName: GRAPH_OPTIONS.dsu.name,
     title: "Accounts Merge",
     platform: "leetcode",
@@ -367,8 +368,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-16",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "union-find-dsu",
+    topicPatternSlug: "graph-dsu-union-find-mst",
+    correctPatternSlug: "graph-dsu-union-find-mst",
     correctPatternName: GRAPH_OPTIONS.dsu.name,
     title: "Min Cost to Connect All Points",
     platform: "leetcode",
@@ -391,8 +392,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-17",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "union-find-dsu",
+    topicPatternSlug: "graph-dsu-union-find-mst",
+    correctPatternSlug: "graph-dsu-union-find-mst",
     correctPatternName: GRAPH_OPTIONS.dsu.name,
     title: "Number of Operations to Make Network Connected",
     platform: "leetcode",
@@ -415,8 +416,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-18",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "topological-sort",
+    topicPatternSlug: "graph-topological-sorting-dag",
+    correctPatternSlug: "graph-topological-sorting-dag",
     correctPatternName: GRAPH_OPTIONS.topo.name,
     title: "Find Eventual Safe States",
     platform: "leetcode",
@@ -438,8 +439,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-19",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "topological-sort",
+    topicPatternSlug: "graph-topological-sorting-dag",
+    correctPatternSlug: "graph-topological-sorting-dag",
     correctPatternName: GRAPH_OPTIONS.topo.name,
     title: "Parallel Courses III",
     platform: "leetcode",
@@ -462,7 +463,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-20",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-bfs-multisource-shortest-path",
     correctPatternSlug: "breadth-first-search",
     correctPatternName: GRAPH_OPTIONS.bfs.name,
     title: "Shortest Path Visiting All Nodes",
@@ -486,8 +487,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-21",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "shortest-path-dijkstra",
+    topicPatternSlug: "graph-weighted-shortest-paths",
+    correctPatternSlug: "graph-weighted-shortest-paths",
     correctPatternName: GRAPH_OPTIONS.dijkstra.name,
     title: "Path with Maximum Probability",
     platform: "leetcode",
@@ -510,7 +511,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-22",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-dfs-connected-components",
     correctPatternSlug: "depth-first-search",
     correctPatternName: GRAPH_OPTIONS.dfs.name,
     title: "Critical Connections in a Network (Tarjan's Bridges)",
@@ -534,7 +535,7 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-23",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
+    topicPatternSlug: "graph-dfs-connected-components",
     correctPatternSlug: "depth-first-search",
     correctPatternName: GRAPH_OPTIONS.dfs.name,
     title: "Reconstruct Itinerary",
@@ -558,8 +559,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-24",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "shortest-path-dijkstra",
+    topicPatternSlug: "graph-weighted-shortest-paths",
+    correctPatternSlug: "graph-weighted-shortest-paths",
     correctPatternName: GRAPH_OPTIONS.dijkstra.name,
     title: "Minimum Cost to Make at Least One Valid Path in a Grid",
     platform: "leetcode",
@@ -581,8 +582,8 @@ export const GRAPHS_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   {
     id: "pr-graphs-25",
     topicSlug: "graphs",
-    topicPatternSlug: "bfs-level-order-traversal",
-    correctPatternSlug: "union-find-dsu",
+    topicPatternSlug: "graph-dsu-union-find-mst",
+    correctPatternSlug: "graph-dsu-union-find-mst",
     correctPatternName: GRAPH_OPTIONS.dsu.name,
     title: "Making A Large Island",
     platform: "leetcode",

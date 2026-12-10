@@ -112,6 +112,10 @@ export class LocalDemoRepository implements DsaRepository {
       status?: ProgressStatus;
       personalNotes?: string;
       mistakes?: string;
+      personalApproach?: string;
+      personalSolution?: string;
+      solutionLanguage?: string;
+      keyTakeaways?: string;
       revisionDueAt?: string | null;
       incrementAttempt?: boolean;
     }
@@ -123,6 +127,10 @@ export class LocalDemoRepository implements DsaRepository {
       attempts: 0,
       personalNotes: "",
       mistakes: "",
+      personalApproach: "",
+      personalSolution: "",
+      solutionLanguage: "cpp",
+      keyTakeaways: "",
       solvedAt: null,
       revisionDueAt: null,
       updatedAt: new Date().toISOString(),
@@ -144,6 +152,10 @@ export class LocalDemoRepository implements DsaRepository {
       attempts: patch.incrementAttempt ? existing.attempts + 1 : existing.attempts,
       personalNotes: patch.personalNotes ?? existing.personalNotes,
       mistakes: patch.mistakes ?? existing.mistakes,
+      personalApproach: patch.personalApproach ?? existing.personalApproach ?? "",
+      personalSolution: patch.personalSolution ?? existing.personalSolution ?? "",
+      solutionLanguage: patch.solutionLanguage ?? existing.solutionLanguage ?? "cpp",
+      keyTakeaways: patch.keyTakeaways ?? existing.keyTakeaways ?? "",
       revisionDueAt:
         patch.revisionDueAt !== undefined ? patch.revisionDueAt : existing.revisionDueAt,
       solvedAt,

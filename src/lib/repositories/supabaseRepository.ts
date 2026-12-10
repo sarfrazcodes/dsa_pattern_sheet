@@ -24,6 +24,7 @@ import {
 import { buildPatternRecognitionQuestions } from "@/lib/seed/patternRecognition";
 import { fetchAllSupabaseRows } from "@/lib/supabase/paginate";
 import { createInitialSeedSnapshot } from "./localDemoRepository";
+import { packSolvedMeta, unpackSolvedMeta } from "./notesMeta";
 import type { DsaRepository, DsaSnapshot } from "./types";
 
 export interface DemoImportCandidate {
@@ -270,78 +271,78 @@ export class SupabaseRepository implements DsaRepository {
 
     const topics: Topic[] = dbHasCurriculum
       ? (topicsRes.data ?? []).map((r) => ({
-          id: r.id,
-          slug: r.slug,
-          name: r.name,
-          category: r.category,
-          summary: r.summary,
-          displayOrder: r.display_order,
-        }))
+        id: r.id,
+        slug: r.slug,
+        name: r.name,
+        category: r.category,
+        summary: r.summary,
+        displayOrder: r.display_order,
+      }))
       : seed.topics;
 
     const patterns: Pattern[] = dbHasCurriculum
       ? (patternsRes.data ?? []).map((r) => ({
-          id: r.id,
-          slug: r.slug,
-          name: r.name,
-          shortDescription: r.short_description,
-        }))
+        id: r.id,
+        slug: r.slug,
+        name: r.name,
+        shortDescription: r.short_description,
+      }))
       : seed.patterns;
 
     const topicPatterns: TopicPattern[] = dbHasCurriculum
       ? (tpRes.data ?? []).map((r) => ({
-          id: r.id,
-          topicId: r.topic_id,
-          patternId: r.pattern_id,
-          slug: r.slug,
-          introduction: r.introduction,
-          detailedExplanation: r.detailed_explanation,
-          howItWorks: r.how_it_works,
-          whenToUse: r.when_to_use,
-          recognitionClues: r.recognition_clues ?? [],
-          problemKeywords: r.problem_keywords ?? [],
-          visualDryRun: r.visual_dry_run,
-          stepByStepAlgorithm: r.step_by_step_algorithm ?? [],
-          cppTemplate: r.cpp_template,
-          timeComplexity: r.time_complexity,
-          spaceComplexity: r.space_complexity,
-          commonMistakes: r.common_mistakes ?? [],
-          relatedPatternIds: r.related_pattern_ids ?? [],
-          targetLeetcodeCount: r.target_leetcode_count,
-          targetCodeforcesCount: r.target_codeforces_count,
-          displayOrder: r.display_order,
-        }))
+        id: r.id,
+        topicId: r.topic_id,
+        patternId: r.pattern_id,
+        slug: r.slug,
+        introduction: r.introduction,
+        detailedExplanation: r.detailed_explanation,
+        howItWorks: r.how_it_works,
+        whenToUse: r.when_to_use,
+        recognitionClues: r.recognition_clues ?? [],
+        problemKeywords: r.problem_keywords ?? [],
+        visualDryRun: r.visual_dry_run,
+        stepByStepAlgorithm: r.step_by_step_algorithm ?? [],
+        cppTemplate: r.cpp_template,
+        timeComplexity: r.time_complexity,
+        spaceComplexity: r.space_complexity,
+        commonMistakes: r.common_mistakes ?? [],
+        relatedPatternIds: r.related_pattern_ids ?? [],
+        targetLeetcodeCount: r.target_leetcode_count,
+        targetCodeforcesCount: r.target_codeforces_count,
+        displayOrder: r.display_order,
+      }))
       : seed.topicPatterns;
 
     const rawQuestions: Question[] = dbHasCurriculum
       ? (questionsRes.data ?? []).map((r) => ({
-          id: r.id,
-          questionNumber: typeof r.question_number === "number" ? r.question_number : undefined,
-          title: r.title,
-          platform: r.platform,
-          platformProblemId: r.platform_problem_id,
-          canonicalUrl: r.canonical_url,
-          difficulty: r.difficulty,
-          codeforcesRating: r.codeforces_rating,
-          learningObjective: r.learning_objective,
-          estimatedMinutes: r.estimated_minutes,
-          submissionFormat: r.submission_format,
-          tags: Array.isArray(r.tags) ? r.tags : undefined,
-          isPremium: typeof r.is_premium === "boolean" ? r.is_premium : undefined,
-          verificationStatus: r.verification_status ?? undefined,
-          companies: [],
-          isPublished: r.is_published,
-        }))
+        id: r.id,
+        questionNumber: typeof r.question_number === "number" ? r.question_number : undefined,
+        title: r.title,
+        platform: r.platform,
+        platformProblemId: r.platform_problem_id,
+        canonicalUrl: r.canonical_url,
+        difficulty: r.difficulty,
+        codeforcesRating: r.codeforces_rating,
+        learningObjective: r.learning_objective,
+        estimatedMinutes: r.estimated_minutes,
+        submissionFormat: r.submission_format,
+        tags: Array.isArray(r.tags) ? r.tags : undefined,
+        isPremium: typeof r.is_premium === "boolean" ? r.is_premium : undefined,
+        verificationStatus: r.verification_status ?? undefined,
+        companies: [],
+        isPublished: r.is_published,
+      }))
       : seed.questions;
     const questions = [...rawQuestions];
 
     const assignments: QuestionPatternAssignment[] = dbHasCurriculum
       ? (assignRes.data ?? []).map((r) => ({
-          questionId: r.question_id,
-          topicPatternId: r.topic_pattern_id,
-          isPrimary: r.is_primary,
-          progressionOrder: r.progression_order,
-        }))
+        questionId: r.question_id,
+        topicPatternId: r.topic_pattern_id,
+        isPrimary: r.is_primary,
+        progressionOrder: r.progression_order,
+      }))
       : seed.assignments;
 
     const topicById = new Map(topics.map((t) => [t.id, t]));
@@ -349,12 +350,26 @@ export class SupabaseRepository implements DsaRepository {
     const patternById = new Map(patterns.map((p) => [p.id, p]));
     const questionByUrl = new Map(questions.map((q) => [q.canonicalUrl, q]));
 
+    const allSeedChallenges = buildPatternRecognitionQuestions({
+      topics,
+      patterns,
+      topicPatterns,
+    }).map((item) => ({
+      ...item,
+      questionId: item.questionId ?? questionByUrl.get(item.canonicalUrl)?.id ?? null,
+    }));
+    const richSeedByKey = new Map(
+      allSeedChallenges.map((q) => [`${q.topicSlug}::${q.title.toLowerCase()}`, q])
+    );
+
     let patternRecognitionQuestions: PatternRecognitionQuestion[] = [];
     if (!prqRes.error && (prqRes.data?.length ?? 0) > 0) {
       patternRecognitionQuestions = prqRes.data.map((r) => {
         const topic = topicById.get(r.topic_id);
         const tp = tpById.get(r.topic_pattern_id);
         const correctPattern = tp ? patternById.get(tp.patternId) : undefined;
+        const topicSlug = topic?.slug ?? "";
+        const rich = richSeedByKey.get(`${topicSlug}::${String(r.title).toLowerCase()}`);
         const optionIds: string[] = Array.isArray(r.option_pattern_ids) ? r.option_pattern_ids : [];
         const options = optionIds
           .map((pid) => patternById.get(pid))
@@ -367,7 +382,7 @@ export class SupabaseRepository implements DsaRepository {
         return {
           id: r.id,
           topicId: r.topic_id,
-          topicSlug: topic?.slug ?? "",
+          topicSlug,
           topicName: topic?.name ?? "",
           topicPatternId: r.topic_pattern_id,
           topicPatternSlug: tp?.slug ?? "",
@@ -377,12 +392,27 @@ export class SupabaseRepository implements DsaRepository {
           title: r.title,
           platform: r.platform,
           canonicalUrl: r.canonical_url,
-          difficulty: r.difficulty === "hard" ? "hard" : "medium",
+          difficulty:
+            r.difficulty === "hard"
+              ? "hard"
+              : r.difficulty === "easy"
+                ? "easy"
+                : "medium",
           codeforcesRating: r.codeforces_rating,
           promptScenario: r.prompt_scenario,
           keySignals: r.key_signals ?? [],
           options,
           completeApproach: r.complete_approach,
+          whyCorrect: r.why_correct ?? rich?.whyCorrect ?? r.key_signals?.[0] ?? null,
+          distractorNotes:
+            r.distractor_notes && typeof r.distractor_notes === "object"
+              ? r.distractor_notes
+              : (rich?.distractorNotes ?? {}),
+          relatedConcepts:
+            Array.isArray(r.related_concepts) && r.related_concepts.length > 0
+              ? r.related_concepts
+              : (rich?.relatedConcepts ?? []),
+          questionStyle: r.question_style ?? rich?.questionStyle ?? null,
           timeComplexity: r.time_complexity,
           spaceComplexity: r.space_complexity,
           commonTrap: r.common_trap,
@@ -390,29 +420,17 @@ export class SupabaseRepository implements DsaRepository {
         };
       });
 
-      const dbTopicSlugs = new Set(patternRecognitionQuestions.map((q) => q.topicSlug));
-      const fallbackExtras = buildPatternRecognitionQuestions({
-        topics,
-        patterns,
-        topicPatterns,
-      })
-        .filter((item) => !dbTopicSlugs.has(item.topicSlug))
-        .map((item) => ({
-          ...item,
-          questionId: item.questionId ?? questionByUrl.get(item.canonicalUrl)?.id ?? null,
-        }));
+      const dbChallengeKeys = new Set(
+        patternRecognitionQuestions.map((q) => `${q.topicSlug}::${q.title.toLowerCase()}`)
+      );
+      const fallbackExtras = allSeedChallenges.filter(
+        (item) => !dbChallengeKeys.has(`${item.topicSlug}::${item.title.toLowerCase()}`)
+      );
       if (fallbackExtras.length > 0) {
         patternRecognitionQuestions = [...patternRecognitionQuestions, ...fallbackExtras];
       }
     } else {
-      patternRecognitionQuestions = buildPatternRecognitionQuestions({
-        topics,
-        patterns,
-        topicPatterns,
-      }).map((item) => ({
-        ...item,
-        questionId: item.questionId ?? questionByUrl.get(item.canonicalUrl)?.id ?? null,
-      }));
+      patternRecognitionQuestions = allSeedChallenges;
     }
 
     const progressByQuestionId: Record<string, UserQuestionProgress> = {};
@@ -451,13 +469,30 @@ export class SupabaseRepository implements DsaRepository {
       ]);
 
       for (const row of progRes.data ?? []) {
+        const metaUnpacked = unpackSolvedMeta(row.personal_notes);
         progressByQuestionId[row.question_id] = {
           userId: row.user_id,
           questionId: row.question_id,
           status: row.status,
           attempts: row.attempts,
-          personalNotes: row.personal_notes,
+          personalNotes: metaUnpacked.personalNotes,
           mistakes: row.mistakes,
+          personalApproach:
+            typeof row.personal_approach === "string" && row.personal_approach.length > 0
+              ? row.personal_approach
+              : (metaUnpacked.extra.personalApproach ?? ""),
+          personalSolution:
+            typeof row.personal_solution === "string" && row.personal_solution.length > 0
+              ? row.personal_solution
+              : (metaUnpacked.extra.personalSolution ?? ""),
+          solutionLanguage:
+            typeof row.solution_language === "string" && row.solution_language.length > 0
+              ? row.solution_language
+              : (metaUnpacked.extra.solutionLanguage ?? "cpp"),
+          keyTakeaways:
+            typeof row.key_takeaways === "string" && row.key_takeaways.length > 0
+              ? row.key_takeaways
+              : (metaUnpacked.extra.keyTakeaways ?? ""),
           solvedAt: row.solved_at,
           revisionDueAt: row.revision_due_at ? String(row.revision_due_at).slice(0, 10) : null,
           updatedAt: row.updated_at,
@@ -514,13 +549,18 @@ export class SupabaseRepository implements DsaRepository {
           progressionOrder: 999,
         });
         const unpacked = unpackCustomNotes(cq.personal_notes);
+        const solvedMeta = unpackSolvedMeta(unpacked.personalNotes);
         progressByQuestionId[cq.id] = {
           userId: cq.user_id,
           questionId: cq.id,
           status: cq.status,
           attempts: 0,
-          personalNotes: unpacked.personalNotes,
+          personalNotes: solvedMeta.personalNotes,
           mistakes: unpacked.mistakes,
+          personalApproach: solvedMeta.extra.personalApproach ?? "",
+          personalSolution: solvedMeta.extra.personalSolution ?? "",
+          solutionLanguage: solvedMeta.extra.solutionLanguage ?? "cpp",
+          keyTakeaways: solvedMeta.extra.keyTakeaways ?? "",
           revisionDueAt: unpacked.revisionDueAt,
           solvedAt: cq.status === "solved" ? cq.updated_at : null,
           updatedAt: cq.updated_at,
@@ -579,6 +619,10 @@ export class SupabaseRepository implements DsaRepository {
       status?: ProgressStatus;
       personalNotes?: string;
       mistakes?: string;
+      personalApproach?: string;
+      personalSolution?: string;
+      solutionLanguage?: string;
+      keyTakeaways?: string;
       revisionDueAt?: string | null;
       incrementAttempt?: boolean;
     }
@@ -595,6 +639,10 @@ export class SupabaseRepository implements DsaRepository {
       attempts: 0,
       personalNotes: "",
       mistakes: "",
+      personalApproach: "",
+      personalSolution: "",
+      solutionLanguage: "cpp",
+      keyTakeaways: "",
       solvedAt: null,
       revisionDueAt: null,
       updatedAt: new Date().toISOString(),
@@ -613,6 +661,10 @@ export class SupabaseRepository implements DsaRepository {
       attempts: patch.incrementAttempt ? existing.attempts + 1 : existing.attempts,
       personalNotes: patch.personalNotes ?? existing.personalNotes,
       mistakes: patch.mistakes ?? existing.mistakes,
+      personalApproach: patch.personalApproach ?? existing.personalApproach ?? "",
+      personalSolution: patch.personalSolution ?? existing.personalSolution ?? "",
+      solutionLanguage: patch.solutionLanguage ?? existing.solutionLanguage ?? "cpp",
+      keyTakeaways: patch.keyTakeaways ?? existing.keyTakeaways ?? "",
       revisionDueAt:
         patch.revisionDueAt !== undefined ? patch.revisionDueAt : existing.revisionDueAt,
       solvedAt,
@@ -643,38 +695,77 @@ export class SupabaseRepository implements DsaRepository {
     this.onSyncStart?.();
 
     const targetQuestion = this.snapshot.questions.find((q) => q.id === questionId);
-    const request = targetQuestion?.isCustom
-      ? Promise.resolve(
-          this.supabase
-            .from("user_custom_questions")
-            .update({
-              status: updated.status,
-              personal_notes: packCustomNotes(
-                updated.personalNotes,
-                updated.mistakes,
-                updated.revisionDueAt
-              ),
-            })
-            .eq("id", questionId)
-            .eq("user_id", this.userId)
-        )
-      : Promise.resolve(
-          this.supabase.from("user_question_progress").upsert(
-            {
-              user_id: this.userId,
-              question_id: questionId,
-              status: updated.status,
-              attempts: updated.attempts,
-              personal_notes: updated.personalNotes,
-              mistakes: updated.mistakes,
-              solved_at: updated.solvedAt,
-              revision_due_at: normalizeRevisionTimestamp(updated.revisionDueAt),
-            },
-            { onConflict: "user_id,question_id" }
-          )
-        );
+    const executeWrite = async (): Promise<{ error: { message: string; code?: string } | null }> => {
+      if (targetQuestion?.isCustom) {
+        const packedNotes = packSolvedMeta(updated.personalNotes, {
+          personalApproach: updated.personalApproach,
+          personalSolution: updated.personalSolution,
+          solutionLanguage: updated.solutionLanguage,
+          keyTakeaways: updated.keyTakeaways,
+        });
+        const res = await this.supabase
+          .from("user_custom_questions")
+          .update({
+            status: updated.status,
+            personal_notes: packCustomNotes(packedNotes, updated.mistakes, updated.revisionDueAt),
+          })
+          .eq("id", questionId)
+          .eq("user_id", this.userId);
+        return { error: res.error };
+      }
 
-    void request.then(
+      const fullPayload = {
+        user_id: this.userId,
+        question_id: questionId,
+        status: updated.status,
+        attempts: updated.attempts,
+        personal_notes: unpackSolvedMeta(updated.personalNotes).personalNotes,
+        mistakes: updated.mistakes,
+        personal_approach: updated.personalApproach ?? "",
+        personal_solution: updated.personalSolution ?? "",
+        solution_language: updated.solutionLanguage ?? "cpp",
+        key_takeaways: updated.keyTakeaways ?? "",
+        solved_at: updated.solvedAt,
+        revision_due_at: normalizeRevisionTimestamp(updated.revisionDueAt),
+      };
+
+      const primary = await this.supabase
+        .from("user_question_progress")
+        .upsert(fullPayload, { onConflict: "user_id,question_id" });
+
+      if (
+        primary.error &&
+        (primary.error.code === "42703" ||
+          primary.error.code === "PGRST204" ||
+          /personal_approach|personal_solution|solution_language|key_takeaways/i.test(
+            primary.error.message
+          ))
+      ) {
+        const fallbackRes = await this.supabase.from("user_question_progress").upsert(
+          {
+            user_id: this.userId,
+            question_id: questionId,
+            status: updated.status,
+            attempts: updated.attempts,
+            personal_notes: packSolvedMeta(updated.personalNotes, {
+              personalApproach: updated.personalApproach,
+              personalSolution: updated.personalSolution,
+              solutionLanguage: updated.solutionLanguage,
+              keyTakeaways: updated.keyTakeaways,
+            }),
+            mistakes: updated.mistakes,
+            solved_at: updated.solvedAt,
+            revision_due_at: normalizeRevisionTimestamp(updated.revisionDueAt),
+          },
+          { onConflict: "user_id,question_id" }
+        );
+        return { error: fallbackRes.error };
+      }
+
+      return { error: primary.error };
+    };
+
+    void executeWrite().then(
       ({ error }) => {
         this.activeProgressWrites.delete(questionId);
         const queued = this.queuedProgressWrites.get(questionId);
@@ -851,8 +942,8 @@ export class SupabaseRepository implements DsaRepository {
     );
     const isCorrect = Boolean(
       expectedTp &&
-        expectedTp.topicId === params.guessedTopicId &&
-        expectedTp.patternId === params.guessedPatternId
+      expectedTp.topicId === params.guessedTopicId &&
+      expectedTp.patternId === params.guessedPatternId
     );
 
     const attempt: RecognitionAttempt = {

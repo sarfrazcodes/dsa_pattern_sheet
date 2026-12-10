@@ -38,6 +38,10 @@ export interface DsaRepository {
       status?: ProgressStatus;
       personalNotes?: string;
       mistakes?: string;
+      personalApproach?: string;
+      personalSolution?: string;
+      solutionLanguage?: string;
+      keyTakeaways?: string;
       revisionDueAt?: string | null;
       incrementAttempt?: boolean;
     }

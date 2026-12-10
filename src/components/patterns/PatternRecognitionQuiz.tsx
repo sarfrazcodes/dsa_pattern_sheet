@@ -12,11 +12,16 @@ import {
   Lightbulb,
   RefreshCw,
   RotateCcw,
+  Shuffle,
   Sparkles,
   XCircle,
 } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import type { PatternRecognitionQuestion } from "@/domain/types";
+import {
+  shuffleChallengeDeck,
+  shuffleOptionsForChallenge,
+} from "@/domain/recognitionQuiz";
 import { DifficultyBadge, PlatformBadge } from "@/components/ui/Badges";
 import { ExpandableText } from "@/components/ui/ExpandableText";
 
@@ -44,7 +49,9 @@ export function PatternRecognitionQuiz({
   const [selectedTopicSlug, setSelectedTopicSlug] = useState<string>(
     topicSlug ?? initialTopicSlug
   );
-  const [difficultyFilter, setDifficultyFilter] = useState<"all" | "medium" | "hard">("all");
+  const [difficultyFilter, setDifficultyFilter] = useState<"all" | "easy" | "medium" | "hard">("all");
+  const [shuffleMode, setShuffleMode] = useState<boolean>(true);
+  const [shuffleSeed, setShuffleSeed] = useState<number>(2026);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedPatternId, setSelectedPatternId] = useState<string>("");
   const [phase, setPhase] = useState<QuizPhase>("unanswered");
@@ -66,16 +73,31 @@ export function PatternRecognitionQuiz({
 
   const deck = useMemo<PatternRecognitionQuestion[]>(() => {
     const activeTopic = topicSlug ?? selectedTopicSlug;
-    return snapshot.patternRecognitionQuestions.filter((q) => {
-      if (q.difficulty !== "medium" && q.difficulty !== "hard") return false;
+    const filtered = snapshot.patternRecognitionQuestions.filter((q) => {
       if (activeTopic && activeTopic !== "all" && q.topicSlug !== activeTopic) return false;
       if (difficultyFilter !== "all" && q.difficulty !== difficultyFilter) return false;
       return true;
     });
-  }, [snapshot.patternRecognitionQuestions, topicSlug, selectedTopicSlug, difficultyFilter]);
+    return shuffleMode ? shuffleChallengeDeck(filtered, shuffleSeed) : filtered;
+  }, [
+    snapshot.patternRecognitionQuestions,
+    topicSlug,
+    selectedTopicSlug,
+    difficultyFilter,
+    shuffleMode,
+    shuffleSeed,
+  ]);
 
   const safeIndex = deck.length > 0 ? currentIndex % deck.length : 0;
   const current = deck[safeIndex] ?? null;
+
+  const displayOptions = useMemo(() => {
+    if (!current) return [];
+    return shuffleOptionsForChallenge(
+      current.options,
+      `${current.id}:${shuffleMode ? shuffleSeed : 1}`
+    );
+  }, [current, shuffleMode, shuffleSeed]);
 
   const resetQuestionState = () => {
     setSelectedPatternId("");
@@ -90,8 +112,15 @@ export function PatternRecognitionQuiz({
     resetQuestionState();
   };
 
-  const handleDifficultyChange = (diff: "all" | "medium" | "hard") => {
+  const handleDifficultyChange = (diff: "all" | "easy" | "medium" | "hard") => {
     setDifficultyFilter(diff);
+    setCurrentIndex(0);
+    resetQuestionState();
+  };
+
+  const handleReshuffle = () => {
+    setShuffleMode(true);
+    setShuffleSeed((s) => s + 97);
     setCurrentIndex(0);
     resetQuestionState();
   };
@@ -213,20 +242,40 @@ export function PatternRecognitionQuiz({
             </select>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 self-start rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-1 text-xs lg:self-auto">
-            {(["all", "medium", "hard"] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => handleDifficultyChange(d)}
-                className={`rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors ${difficultyFilter === d
-                  ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text)]"
-                  }`}
-              >
-                {d === "all" ? "Medium & Hard" : d}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+            <div className="flex shrink-0 flex-wrap items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-1 text-xs">
+              {(["all", "easy", "medium", "hard"] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => handleDifficultyChange(d)}
+                  className={`rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors ${difficultyFilter === d
+                    ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text)]"
+                    }`}
+                >
+                  {d === "all" ? `All (${snapshot.patternRecognitionQuestions.length})` : d}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (shuffleMode) {
+                  handleReshuffle();
+                } else {
+                  setShuffleMode(true);
+                  setCurrentIndex(0);
+                  resetQuestionState();
+                }
+              }}
+              title="Randomize question & option order"
+              className="btn-3d btn-3d-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>Shuffle</span>
+            </button>
           </div>
         </div>
       ) : null}
@@ -288,7 +337,7 @@ export function PatternRecognitionQuiz({
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
-                  {current.options.map((opt, idx) => {
+                  {displayOptions.map((opt, idx) => {
                     const isSelected = selectedPatternId === opt.patternId;
                     const letter = String.fromCharCode(65 + idx);
                     return (
@@ -390,7 +439,7 @@ export function PatternRecognitionQuiz({
                   ) : (
                     <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
                   )}
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-sm font-semibold">
                       {isCorrect
                         ? "Accurate diagnosis!"
@@ -402,6 +451,11 @@ export function PatternRecognitionQuiz({
                         {current.topicName} → {current.correctPatternName}
                       </strong>
                     </div>
+                    {current.whyCorrect ? (
+                      <p className="mt-2 text-xs leading-relaxed opacity-90">
+                        {current.whyCorrect}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
 
@@ -426,7 +480,40 @@ export function PatternRecognitionQuiz({
                     clampClass="line-clamp-5 sm:line-clamp-none"
                     className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text)]"
                   />
+                  {current.relatedConcepts && current.relatedConcepts.length > 0 ? (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {current.relatedConcepts.map((concept) => (
+                        <span
+                          key={concept}
+                          className="rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                        >
+                          {concept}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
+
+                {current.distractorNotes && Object.keys(current.distractorNotes).length > 0 ? (
+                  <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                      Why Other Patterns Fall Short
+                    </div>
+                    <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-[var(--text)]">
+                      {Object.entries(current.distractorNotes).map(([slug, reason]) => {
+                        const matchedOpt = current.options.find((o) => o.patternSlug === slug);
+                        return (
+                          <li key={slug} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
+                            <span className="shrink-0 font-semibold text-[var(--accent-secondary)]">
+                              {matchedOpt?.patternName ?? slug}:
+                            </span>
+                            <span className="text-[var(--text-secondary)]">{reason}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
                   <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">

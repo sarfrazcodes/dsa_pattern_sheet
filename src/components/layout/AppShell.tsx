@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
+  BookmarkCheck,
   BookOpen,
   Compass,
   Home,
@@ -36,6 +37,7 @@ const NAV_SECTIONS = [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/pattern-recognition", label: "Pattern Recognition", icon: Compass },
       { href: "/revision", label: "Revision", icon: RotateCcw },
+      { href: "/my-learning/solved", label: "My Solved Questions", icon: BookmarkCheck },
     ],
   },
   {

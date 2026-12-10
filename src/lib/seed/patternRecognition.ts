@@ -15,6 +15,15 @@ import { TREES_RECOGNITION_CHALLENGES } from "./patternRecognition/trees";
 import { GRAPHS_RECOGNITION_CHALLENGES } from "./patternRecognition/graphs";
 import { DP_RECOGNITION_CHALLENGES } from "./patternRecognition/dynamicProgramming";
 import { ALGO_ADVANCED_RECOGNITION_CHALLENGES } from "./patternRecognition/algorithmsAdvanced";
+import { ARRAYS_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/arrays";
+import { STACKS_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/stacks";
+import { QUEUES_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/queues";
+import { LINKED_LISTS_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/linkedLists";
+import { STRINGS_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/strings";
+import { TREES_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/trees";
+import { GRAPHS_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/graphs";
+import { DP_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/dynamicProgramming";
+import { ALGO_ADVANCED_EXPANSION_CHALLENGES } from "./patternRecognitionExpansion/algorithmsAdvanced";
 
 export interface RawPatternRecognitionChallenge {
   id: string;
@@ -25,12 +34,16 @@ export interface RawPatternRecognitionChallenge {
   title: string;
   platform: Platform;
   canonicalUrl: string;
-  difficulty: "medium" | "hard";
+  difficulty: "easy" | "medium" | "hard";
   codeforcesRating?: number | null;
   promptScenario: string;
   keySignals: string[];
   optionSpecs: Array<{ slug: string; name: string }>;
   completeApproach: string;
+  whyCorrect?: string;
+  distractorNotes?: Record<string, string>;
+  relatedConcepts?: string[];
+  questionStyle?: string;
   timeComplexity: string;
   spaceComplexity: string;
   commonTrap: string;
@@ -39,14 +52,23 @@ export interface RawPatternRecognitionChallenge {
 
 export const RAW_PATTERN_RECOGNITION_CHALLENGES: RawPatternRecognitionChallenge[] = [
   ...ARRAYS_RECOGNITION_CHALLENGES,
+  ...ARRAYS_EXPANSION_CHALLENGES,
   ...STACKS_RECOGNITION_CHALLENGES,
+  ...STACKS_EXPANSION_CHALLENGES,
   ...QUEUES_RECOGNITION_CHALLENGES,
+  ...QUEUES_EXPANSION_CHALLENGES,
   ...LINKED_LISTS_RECOGNITION_CHALLENGES,
+  ...LINKED_LISTS_EXPANSION_CHALLENGES,
   ...STRINGS_RECOGNITION_CHALLENGES,
+  ...STRINGS_EXPANSION_CHALLENGES,
   ...TREES_RECOGNITION_CHALLENGES,
+  ...TREES_EXPANSION_CHALLENGES,
   ...GRAPHS_RECOGNITION_CHALLENGES,
+  ...GRAPHS_EXPANSION_CHALLENGES,
   ...DP_RECOGNITION_CHALLENGES,
+  ...DP_EXPANSION_CHALLENGES,
   ...ALGO_ADVANCED_RECOGNITION_CHALLENGES,
+  ...ALGO_ADVANCED_EXPANSION_CHALLENGES,
 ];
 
 export function buildPatternRecognitionQuestions(params: {
@@ -109,6 +131,10 @@ export function buildPatternRecognitionQuestions(params: {
       keySignals: raw.keySignals,
       options,
       completeApproach: raw.completeApproach,
+      whyCorrect: raw.whyCorrect ?? raw.keySignals[0] ?? null,
+      distractorNotes: raw.distractorNotes ?? {},
+      relatedConcepts: raw.relatedConcepts ?? [],
+      questionStyle: raw.questionStyle ?? null,
       timeComplexity: raw.timeComplexity,
       spaceComplexity: raw.spaceComplexity,
       commonTrap: raw.commonTrap,
