@@ -8,14 +8,10 @@ import {
   Building2,
   Compass,
   Eye,
-  Globe,
-  Instagram,
   Layers,
-  Linkedin,
   ListChecks,
   Quote,
   Sparkles,
-  Youtube,
 } from "lucide-react";
 import { FOUNDER_PROFILE } from "@/config/founder";
 import { toAbsoluteUrl } from "@/lib/seo/config";
@@ -90,19 +86,76 @@ const CORE_FEATURES = [
   },
 ];
 
+function PortfolioColorIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none">
+      <defs>
+        <linearGradient id="portfolio-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#166534" />
+          <stop offset="55%" stopColor="#0D9488" />
+          <stop offset="100%" stopColor="#C26D2D" />
+        </linearGradient>
+      </defs>
+      <circle cx="12" cy="12" r="10" fill="url(#portfolio-grad)" />
+      <ellipse cx="12" cy="12" rx="4.2" ry="9.5" stroke="#FFFFFF" strokeWidth="1.5" />
+      <path d="M2.6 9.5h18.8M2.6 14.5h18.8" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function LinkedInColorIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <rect width="24" height="24" rx="5" fill="#0A66C2" />
+      <path
+        fill="#FFFFFF"
+        d="M7.6 9.6H5.2v9.2h2.4V9.6zm-1.2-3.9a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zM18.8 13.4c0-2.5-1.3-4.1-3.5-4.1-1.5 0-2.3.8-2.7 1.5V9.6h-2.4v9.2h2.4v-4.8c0-1.3.7-2.2 1.8-2.2 1 0 1.6.7 1.6 2.2v4.8h2.8v-5.4z"
+      />
+    </svg>
+  );
+}
+
+function InstagramColorIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <defs>
+        <linearGradient id="ig-grad" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F58529" />
+          <stop offset="35%" stopColor="#DD2A7B" />
+          <stop offset="70%" stopColor="#8134AF" />
+          <stop offset="100%" stopColor="#515BD4" />
+        </linearGradient>
+      </defs>
+      <rect width="24" height="24" rx="6" fill="url(#ig-grad)" />
+      <rect x="5" y="5" width="14" height="14" rx="4" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="3.4" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+      <circle cx="16.4" cy="7.6" r="1.1" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+function YouTubeColorIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <rect x="1.5" y="4.5" width="21" height="15" rx="4.2" fill="#FF0000" />
+      <path d="M10 9.1l5.6 2.9-5.6 2.9V9.1z" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
 export default function AboutPage() {
   const socialLinks = [
     FOUNDER_PROFILE.portfolioUrl
-      ? { label: `${FOUNDER_PROFILE.name} Portfolio`, href: FOUNDER_PROFILE.portfolioUrl, Icon: Globe, name: "Portfolio" }
+      ? { label: `${FOUNDER_PROFILE.name} Portfolio`, href: FOUNDER_PROFILE.portfolioUrl, Icon: PortfolioColorIcon, name: "Portfolio" }
       : null,
     FOUNDER_PROFILE.linkedinUrl
-      ? { label: `${FOUNDER_PROFILE.name} on LinkedIn`, href: FOUNDER_PROFILE.linkedinUrl, Icon: Linkedin, name: "LinkedIn" }
+      ? { label: `${FOUNDER_PROFILE.name} on LinkedIn`, href: FOUNDER_PROFILE.linkedinUrl, Icon: LinkedInColorIcon, name: "LinkedIn" }
       : null,
     FOUNDER_PROFILE.instagramUrl
-      ? { label: `${FOUNDER_PROFILE.name} on Instagram`, href: FOUNDER_PROFILE.instagramUrl, Icon: Instagram, name: "Instagram" }
+      ? { label: `${FOUNDER_PROFILE.name} on Instagram`, href: FOUNDER_PROFILE.instagramUrl, Icon: InstagramColorIcon, name: "Instagram" }
       : null,
     FOUNDER_PROFILE.youtubeUrl
-      ? { label: `${FOUNDER_PROFILE.name} on YouTube`, href: FOUNDER_PROFILE.youtubeUrl, Icon: Youtube, name: "YouTube" }
+      ? { label: `${FOUNDER_PROFILE.name} on YouTube`, href: FOUNDER_PROFILE.youtubeUrl, Icon: YouTubeColorIcon, name: "YouTube" }
       : null,
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
 
@@ -329,7 +382,7 @@ export default function AboutPage() {
                     aria-label={label}
                     className="btn-3d btn-3d-secondary inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-xs font-medium"
                   >
-                    <Icon className="h-4 w-4 text-[var(--accent)]" />
+                    <Icon className="h-[18px] w-[18px] shrink-0" />
                     <span>{name}</span>
                   </a>
                 ))}
