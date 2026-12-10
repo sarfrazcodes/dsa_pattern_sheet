@@ -78,7 +78,7 @@ export default async function LandingPage() {
             <span>Interactive DSA Laboratory</span>
           </div>
 
-          <h1 className="text-3xl leading-[1.1] text-[var(--text)] sm:text-5xl xl:text-[56px]">
+          <h1 className="text-3xl leading-[1.1] text-[var(--text)] sm:text-5xl xl:text-[60px]">
             Understand the pattern. Master the problem.
           </h1>
 

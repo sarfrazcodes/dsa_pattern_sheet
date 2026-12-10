@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Compass,
   ExternalLink,
+  Flame,
   Layers,
   Lock,
   RotateCcw,
@@ -18,14 +19,21 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useDsa } from "@/context/DsaContext";
+import { buildNineMainCurriculumGroups } from "@/domain/curriculumHierarchy";
 import {
   calculateGlobalProgress,
   calculateRecognitionStats,
   calculateTopicProgress,
 } from "@/domain/progress";
-import { calculateProfileOverview } from "@/domain/profileMetrics";
+import {
+  calculateActivitySummary,
+  calculatePatternProgressRows,
+  calculatePlatformBreakdown,
+  calculateProfileOverview,
+} from "@/domain/profileMetrics";
 import { calculateDetailedRecognitionBreakdown } from "@/domain/recognitionQuiz";
 import { buildCompanyDirectoryFromQuestions } from "@/domain/practiceSession";
+import { ProgressBar } from "@/components/ui/Badges";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 
 export default function DashboardPage() {
@@ -33,8 +41,58 @@ export default function DashboardPage() {
   const { profile } = useAuth();
   const { snapshot, isGuest, loadState, loadError, retryLoad } = useDsa();
   const [selectedCompanySlug, setSelectedCompanySlug] = useState<string>("");
+  const [selectedDayDate, setSelectedDayDate] = useState<string | null>(null);
 
-  const overview = useMemo(() => calculateProfileOverview(snapshot), [snapshot]);
+  const localTimeZone = useMemo(
+    () =>
+      typeof Intl !== "undefined"
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone
+        : undefined,
+    []
+  );
+
+  const effectiveSnapshot = useMemo(
+    () =>
+      isGuest
+        ? {
+            ...snapshot,
+            progressByQuestionId: {},
+            recognitionAttempts: [],
+            recognitionProgressByChallengeId: {},
+            patternMasteryByTopicPatternId: {},
+          }
+        : snapshot,
+    [isGuest, snapshot]
+  );
+
+  const overview = useMemo(
+    () => calculateProfileOverview(effectiveSnapshot),
+    [effectiveSnapshot]
+  );
+  const platformRows = useMemo(
+    () => calculatePlatformBreakdown(effectiveSnapshot),
+    [effectiveSnapshot]
+  );
+  const patternRows = useMemo(
+    () => calculatePatternProgressRows(effectiveSnapshot),
+    [effectiveSnapshot]
+  );
+  const nineGroups = useMemo(
+    () =>
+      buildNineMainCurriculumGroups({
+        topics: effectiveSnapshot.topics,
+        patterns: effectiveSnapshot.patterns,
+        topicPatterns: effectiveSnapshot.topicPatterns,
+        assignments: effectiveSnapshot.assignments,
+        questions: effectiveSnapshot.questions,
+        progressByQuestionId: effectiveSnapshot.progressByQuestionId,
+      }),
+    [effectiveSnapshot]
+  );
+  const activity = useMemo(
+    () => calculateActivitySummary(effectiveSnapshot, { timeZone: localTimeZone }),
+    [effectiveSnapshot, localTimeZone]
+  );
 
   const companyDirectory = useMemo(
     () =>
@@ -78,19 +136,6 @@ export default function DashboardPage() {
     recognitionProgress,
     snapshot.patterns
   );
-
-  const topicsExplored = isGuest
-    ? 0
-    : snapshot.topics.filter((t) => {
-        const s = calculateTopicProgress(
-          t.id,
-          snapshot.topicPatterns,
-          snapshot.assignments,
-          snapshot.questions,
-          snapshot.progressByQuestionId
-        );
-        return s.solved + s.attempted + s.needsRevision > 0;
-      }).length;
 
   const patternsPractised = isGuest ? 0 : overview.patternsPractised;
 
@@ -216,23 +261,35 @@ export default function DashboardPage() {
         ) : null}
       </section>
 
-      {/* 3. Simple Progress Overview (4 Clean Metrics, Zero Clutter) */}
-      <section aria-label="Progress Overview" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* 3. Progress Overview (Core Metrics) */}
+      <section aria-label="Progress Overview" className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <div className="surface-panel rounded-[10px] p-3.5 sm:p-4">
           <div className="text-[11px] font-medium text-[var(--text-secondary)]">
             Questions Solved
           </div>
-          <div className="mt-1 flex items-baseline gap-1 font-serif text-2xl text-[var(--text)]">
-            <span>{isGuest ? 0 : globalStats.solved}</span>
+          <div className="mt-1 flex items-baseline gap-1 font-serif text-2xl text-[var(--accent)]">
+            <span>{overview.totalSolved}</span>
             <span className="font-mono text-xs text-[var(--text-secondary)]">
-              /{globalStats.total}
+              /{overview.totalQuestions}
             </span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
             <div
               className="h-full rounded-full bg-[var(--accent)]"
-              style={{ width: `${isGuest ? 0 : globalStats.completionPercent}%` }}
+              style={{ width: `${overview.overallCompletionPercent}%` }}
             />
+          </div>
+        </div>
+
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-4">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            Attempted
+          </div>
+          <div className="mt-1 font-serif text-2xl text-[var(--text)]">
+            {overview.totalAttempted}
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-[var(--text-secondary)]">
+            distinct engaged
           </div>
         </div>
 
@@ -260,23 +317,25 @@ export default function DashboardPage() {
 
         <div className="surface-panel rounded-[10px] p-3.5 sm:p-4">
           <div className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Topics Explored
+            Patterns Mastered
           </div>
-          <div className="mt-1 flex items-baseline gap-1 font-serif text-2xl text-[var(--text)]">
-            <span>{topicsExplored}</span>
-            <span className="font-mono text-xs text-[var(--text-secondary)]">
-              /{snapshot.topics.length}
-            </span>
+          <div className="mt-1 font-serif text-2xl text-[var(--accent)]">
+            {overview.patternsMastered}
           </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
-            <div
-              className="h-full rounded-full bg-[var(--accent-secondary)]"
-              style={{
-                width: `${Math.round(
-                  (topicsExplored / Math.max(1, snapshot.topics.length)) * 100
-                )}%`,
-              }}
-            />
+          <div className="mt-1 font-mono text-[10px] text-[var(--text-secondary)]">
+            {overview.masteryEligibleCount} awaiting confirm
+          </div>
+        </div>
+
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-4">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            Needs Revision
+          </div>
+          <div className="mt-1 font-serif text-2xl text-[var(--accent-secondary)]">
+            {overview.questionsRequiringRevision}
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-[var(--text-secondary)]">
+            queued for review
           </div>
         </div>
 
@@ -512,6 +571,211 @@ export default function DashboardPage() {
               </div>
             </Link>
           ))}
+        </div>
+      </section>
+
+      {/* 7. Platform Breakdown & Activity Contribution Graph */}
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+        <section className="surface-panel min-w-0 space-y-4 rounded-[12px] p-4 sm:p-6 lg:col-span-5">
+          <h2 className="flex items-center gap-2 text-lg text-[var(--text)] sm:text-xl">
+            <Target className="h-5 w-5 text-[var(--accent)]" />
+            <span>Platform Breakdown</span>
+          </h2>
+          <div className="space-y-4">
+            {platformRows.map((p) => (
+              <div key={p.key} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-[var(--text)]">{p.label}</span>
+                  <span className="font-mono text-[var(--text-secondary)]">
+                    {p.solved}/{p.total} solved ({p.completionPercent}%)
+                  </span>
+                </div>
+                <ProgressBar percent={p.completionPercent} />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="surface-panel min-w-0 space-y-4 rounded-[12px] p-4 sm:p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg text-[var(--text)] sm:text-xl">
+              <Flame className="h-5 w-5 text-[var(--accent-secondary)]" />
+              <span>Activity &amp; Consistency (28 Days)</span>
+            </h2>
+            <div className="flex items-center gap-3 font-mono text-xs text-[var(--text-secondary)] sm:gap-4">
+              <span>This week: {activity.weeklySolvedCount} solved</span>
+              <span>Streak: {activity.currentStreakDays}d</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-14 gap-1 sm:gap-1.5">
+            {activity.heatmapDays.map((day, idx) => {
+              const isToday = idx === activity.heatmapDays.length - 1;
+              const activeDay =
+                selectedDayDate !== null
+                  ? activity.heatmapDays.find((d) => d.date === selectedDayDate)
+                  : activity.heatmapDays[activity.heatmapDays.length - 1];
+              const isSelected = activeDay?.date === day.date;
+              const intensity =
+                day.totalActivity === 0
+                  ? "bg-[var(--surface-2)] border border-[var(--border)]/50"
+                  : day.totalActivity === 1
+                  ? "bg-[var(--accent-soft)] border border-[var(--accent)]/40"
+                  : day.totalActivity <= 3
+                  ? "bg-[var(--accent)]/70 border border-[var(--accent)]"
+                  : "bg-[var(--accent)] border border-[var(--accent)]";
+              return (
+                <button
+                  key={day.date}
+                  type="button"
+                  onClick={() => setSelectedDayDate(day.date)}
+                  aria-label={`${day.date}${isToday ? " (Today)" : ""}: ${day.solvedCount} solved, ${day.recognitionCount} recognition`}
+                  aria-pressed={isSelected}
+                  title={`${day.date}${isToday ? " (Today)" : ""}: ${day.solvedCount} solved · ${day.recognitionCount} recognition`}
+                  className={`h-6 w-full rounded-[4px] transition-transform focus-visible:outline-none sm:h-6 ${intensity} ${
+                    isSelected
+                      ? "ring-2 ring-[var(--accent-secondary)] ring-offset-1 ring-offset-[var(--surface)]"
+                      : isToday
+                      ? "ring-1 ring-[var(--text-secondary)]/40"
+                      : ""
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          {(() => {
+            const todayKey = activity.heatmapDays[activity.heatmapDays.length - 1]?.date;
+            const inspected =
+              (selectedDayDate
+                ? activity.heatmapDays.find((d) => d.date === selectedDayDate)
+                : null) ?? activity.heatmapDays[activity.heatmapDays.length - 1];
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                <div className="font-mono">
+                  {inspected ? (
+                    <span>
+                      <strong className="text-[var(--text)]">
+                        {inspected.date}
+                        {inspected.date === todayKey ? " (Today)" : ""}
+                      </strong>
+                      {`: ${inspected.solvedCount} solved · ${inspected.recognitionCount} recognition`}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex items-center gap-1.5 font-mono">
+                  <span>Less</span>
+                  <span className="h-3 w-3 rounded-[2px] border border-[var(--border)]/50 bg-[var(--surface-2)]" />
+                  <span className="h-3 w-3 rounded-[2px] border border-[var(--accent)]/40 bg-[var(--accent-soft)]" />
+                  <span className="h-3 w-3 rounded-[2px] bg-[var(--accent)]/70" />
+                  <span className="h-3 w-3 rounded-[2px] bg-[var(--accent)]" />
+                  <span>More</span>
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
+            <div>
+              <div className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
+                Recent Solved
+              </div>
+              {activity.recentSolved.length === 0 ? (
+                <p className="text-xs text-[var(--text-secondary)]">
+                  No solved questions recorded yet.
+                </p>
+              ) : (
+                <ul className="space-y-1.5 text-xs">
+                  {activity.recentSolved.slice(0, 5).map(({ question, solvedAt }) => (
+                    <li key={question.id} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[var(--text)]">{question.title}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-[var(--text-secondary)]">
+                        {solvedAt.slice(0, 10)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)]">
+                <span>Recent Recognition Attempts</span>
+                <span className="inline-flex items-center gap-1 font-mono">
+                  <RotateCcw className="h-3 w-3" />
+                  {activity.revisionWorkload} due
+                </span>
+              </div>
+              {activity.recentAttempts.length === 0 ? (
+                <p className="text-xs text-[var(--text-secondary)]">
+                  No recognition attempts yet.
+                </p>
+              ) : (
+                <ul className="space-y-1.5 text-xs">
+                  {activity.recentAttempts.slice(0, 5).map(({ attempt, questionTitle }) => (
+                    <li key={attempt.id} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[var(--text)]">{questionTitle}</span>
+                      <span
+                        className={`shrink-0 font-mono text-[11px] ${
+                          attempt.isCorrect
+                            ? "text-[var(--accent)]"
+                            : "text-[var(--accent-secondary)]"
+                        }`}
+                      >
+                        {attempt.isCorrect ? "Correct" : "Review"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* 8. Topic-Wise Progress (9 Main Areas) */}
+      <section className="space-y-3 sm:space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg text-[var(--text)] sm:text-2xl">
+            <Layers className="h-4 w-4 text-[var(--accent)] sm:h-5 sm:w-5" />
+            <span>Topic-Wise Progress (9 Main Areas)</span>
+          </h2>
+          <span className="font-mono text-[11px] text-[var(--text-secondary)] sm:text-xs">
+            Distinct counts
+          </span>
+        </div>
+
+        <div className="grid gap-2.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {nineGroups.map((group) => {
+            const memberTopicIds = new Set(group.topics.map((t) => t.id));
+            const areaPatterns = patternRows.filter((r) => memberTopicIds.has(r.topicId));
+            const areaPractised = areaPatterns.filter(
+              (r) => r.stats.solved + r.stats.attempted + r.stats.needsRevision > 0
+            ).length;
+            const areaMastered = areaPatterns.filter((r) => r.isMastered).length;
+
+            return (
+              <div key={group.def.slug} className="surface-panel space-y-2 rounded-[10px] p-3.5 sm:space-y-3 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="truncate text-sm font-semibold text-[var(--text)] sm:text-base">
+                    {group.def.numberLabel}. {group.def.name}
+                  </div>
+                  <span className="shrink-0 font-mono text-xs text-[var(--accent)]">
+                    {group.stats.completionPercent}%
+                  </span>
+                </div>
+                <ProgressBar percent={group.stats.completionPercent} />
+                <div className="flex flex-wrap justify-between gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
+                  <span>
+                    {group.stats.solved}/{group.stats.total} solved
+                  </span>
+                  <span>
+                    {areaPractised} practised · {areaMastered} mastered
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>

@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
+  --font-mono: var(--font-code);
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.6875rem;
+  --text-3xl: 2.125rem;
+  --text-4xl: 2.625rem;
+  --text-5xl: 3.375rem;
+}
+
 @layer base {
   html {
     background-color: var(--bg);
@@ -15,24 +27,41 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-body);
-    font-size: 15px;
-    line-height: 1.58;
+    font-size: 15.5px;
+    line-height: 1.6;
     overflow-x: clip;
     transition: background-color 220ms ease, color 220ms ease;
   }
 
   @media (min-width: 1024px) {
     body {
-      font-size: 16px;
-      line-height: 1.6;
+      font-size: 16.5px;
+      line-height: 1.62;
     }
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     letter-spacing: -0.015em;
+    line-height: 1.18;
     color: var(--text);
     overflow-wrap: break-word;
+  }
+
+  h1 {
+    font-size: 2.25rem;
+  }
+
+  h2 {
+    font-size: 1.65rem;
+  }
+
+  h3 {
+    font-size: 1.3rem;
+  }
+
+  h4 {
+    font-size: 1.125rem;
   }
 
   code, pre {
