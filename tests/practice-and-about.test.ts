@@ -107,13 +107,14 @@ describe("Company-Wise Practice & Founder Profile", () => {
     expect(capped.length).toBe(Math.min(10, verifiedOnly.items.length));
   });
 
-  it("keeps founder details accurate without fabricated social URLs", () => {
+  it("keeps founder details accurate with user-provided verified profile URLs", () => {
     expect(FOUNDER_PROFILE.name).toBe("Mohd Sarfraz Saifi");
     expect(FOUNDER_PROFILE.role).toContain("Computer Science Engineering Student");
     expect(FOUNDER_PROFILE.photo).toBe("/images/founder/mohd-sarfraz-saifi.jpg");
-    expect(FOUNDER_PROFILE.linkedinUrl).toBeNull();
-    expect(FOUNDER_PROFILE.instagramUrl).toBeNull();
-    expect(FOUNDER_PROFILE.youtubeUrl).toBeNull();
+    expect(FOUNDER_PROFILE.portfolioUrl).toBe("https://sarfrazcodes.vercel.app");
+    expect(FOUNDER_PROFILE.linkedinUrl).toBe("https://www.linkedin.com/in/sarfrazcodes");
+    expect(FOUNDER_PROFILE.instagramUrl).toBe("https://www.instagram.com/sarfrazcodes");
+    expect(FOUNDER_PROFILE.youtubeUrl).toBe("https://www.youtube.com/@sarfrazcodes");
   });
 
   it("exposes /practice and /about publicly while keeping /dashboard public-previewable yet noindexed", () => {

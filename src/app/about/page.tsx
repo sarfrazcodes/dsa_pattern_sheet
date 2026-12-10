@@ -8,6 +8,7 @@ import {
   Building2,
   Compass,
   Eye,
+  Globe,
   Instagram,
   Layers,
   Linkedin,
@@ -91,6 +92,9 @@ const CORE_FEATURES = [
 
 export default function AboutPage() {
   const socialLinks = [
+    FOUNDER_PROFILE.portfolioUrl
+      ? { label: `${FOUNDER_PROFILE.name} Portfolio`, href: FOUNDER_PROFILE.portfolioUrl, Icon: Globe, name: "Portfolio" }
+      : null,
     FOUNDER_PROFILE.linkedinUrl
       ? { label: `${FOUNDER_PROFILE.name} on LinkedIn`, href: FOUNDER_PROFILE.linkedinUrl, Icon: Linkedin, name: "LinkedIn" }
       : null,

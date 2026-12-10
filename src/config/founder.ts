@@ -8,6 +8,7 @@ export interface FounderProfile {
   photo: string;
   photoAlt: string;
   /** Populate with genuine verified profile URLs only. Empty/null links stay hidden in UI. */
+  portfolioUrl: string | null;
   linkedinUrl: string | null;
   instagramUrl: string | null;
   youtubeUrl: string | null;
@@ -25,7 +26,8 @@ export const FOUNDER_PROFILE: FounderProfile = {
     "I wanted to build a platform that helps students understand how to approach problems, not just collect solutions. The idea behind GrabDSA is to bring learning, pattern recognition, practice, and personal improvement together in one place.",
   photo: "/images/founder/mohd-sarfraz-saifi.jpg",
   photoAlt: "Mohd Sarfraz Saifi, founder and creator of GrabDSA.",
-  linkedinUrl: null,
-  instagramUrl: null,
-  youtubeUrl: null,
+  portfolioUrl: "https://sarfrazcodes.vercel.app",
+  linkedinUrl: "https://www.linkedin.com/in/sarfrazcodes",
+  instagramUrl: "https://www.instagram.com/sarfrazcodes",
+  youtubeUrl: "https://www.youtube.com/@sarfrazcodes",
 };
