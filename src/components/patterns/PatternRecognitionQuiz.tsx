@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -9,7 +9,10 @@ import {
   Compass,
   ExternalLink,
   Eye,
+  FilterX,
   Lightbulb,
+  Lock,
+  Play,
   RefreshCw,
   RotateCcw,
   Shuffle,
@@ -17,20 +20,28 @@ import {
   XCircle,
 } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
-import type { PatternRecognitionQuestion } from "@/domain/types";
+import type { PatternRecognitionQuestion, RecognitionStatusFilter } from "@/domain/types";
+import { NINE_MAIN_CURRICULUM_GROUPS } from "@/domain/curriculumHierarchy";
 import {
+  buildChallengeStatusMap,
+  calculateRecognitionStatusCounts,
+  filterRecognitionChallenges,
+  matchesRecognitionTopicFilter,
+  pickResumeDeckIndex,
   shuffleChallengeDeck,
   shuffleOptionsForChallenge,
 } from "@/domain/recognitionQuiz";
 import { DifficultyBadge, PlatformBadge } from "@/components/ui/Badges";
 import { ExpandableText } from "@/components/ui/ExpandableText";
+import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
+import { RecognitionHistoryList } from "@/components/patterns/RecognitionHistoryList";
 
 interface PatternRecognitionQuizProps {
   /** Lock the quiz to a specific topic/data structure slug (e.g. "arrays"). */
   topicSlug?: string;
   /** Optional initial topic filter when showFilters is true. */
   initialTopicSlug?: string;
-  /** Show topic & difficulty filter controls (used on /pattern-recognition). */
+  /** Show topic, pattern, status & history controls (used on /pattern-recognition). */
   showFilters?: boolean;
   /** Compact heading when embedded inside a topic page. */
   embedded?: boolean;
@@ -38,25 +49,90 @@ interface PatternRecognitionQuizProps {
 
 type QuizPhase = "unanswered" | "wrong_choice" | "revealed";
 
+const STATUS_LABELS: Array<{ id: RecognitionStatusFilter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "unattempted", label: "Unattempted" },
+  { id: "attempted", label: "Attempted" },
+  { id: "correct", label: "Correct" },
+  { id: "incorrect", label: "Incorrect" },
+  { id: "solved", label: "Solved" },
+];
+
 export function PatternRecognitionQuiz({
   topicSlug,
   initialTopicSlug = "all",
   showFilters = false,
   embedded = false,
 }: PatternRecognitionQuizProps) {
-  const { snapshot, isGuest, openAuthPrompt, recordRecognitionAttempt } = useDsa();
+  const {
+    snapshot,
+    isGuest,
+    loadState,
+    loadError,
+    retryLoad,
+    openAuthPrompt,
+    recordRecognitionAttemptAsync,
+    toggleRecognitionSolved,
+    saveRecognitionSession,
+  } = useDsa();
+
+  const scopeKey = embedded && topicSlug ? `topic:${topicSlug}` : "main";
+  const progressByChallengeId = useMemo(
+    () => snapshot.recognitionProgressByChallengeId ?? {},
+    [snapshot.recognitionProgressByChallengeId]
+  );
+  const sessionsByScope = useMemo(
+    () => snapshot.recognitionSessionsByScope ?? {},
+    [snapshot.recognitionSessionsByScope]
+  );
+  const patternNameById = useMemo(
+    () => new Map(snapshot.patterns.map((p) => [p.id, p.name])),
+    [snapshot.patterns]
+  );
 
   const [selectedTopicSlug, setSelectedTopicSlug] = useState<string>(
     topicSlug ?? initialTopicSlug
   );
-  const [difficultyFilter, setDifficultyFilter] = useState<"all" | "easy" | "medium" | "hard">("all");
+  const [selectedPatternId, setSelectedPatternId] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<RecognitionStatusFilter>(
+    isGuest ? "all" : "unattempted"
+  );
+  const [difficultyFilter, setDifficultyFilter] = useState<"all" | "easy" | "medium" | "hard">(
+    "all"
+  );
+  const [includeAttempted, setIncludeAttempted] = useState<boolean>(false);
   const [shuffleMode, setShuffleMode] = useState<boolean>(true);
   const [shuffleSeed, setShuffleSeed] = useState<number>(2026);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedPatternId, setSelectedPatternId] = useState<string>("");
+  const [activeChallengeId, setActiveChallengeId] = useState<string | null>(null);
+  const [pinnedChallengeId, setPinnedChallengeId] = useState<string | null>(null);
+
+  const [selectedPatternIdAnswer, setSelectedPatternIdAnswer] = useState<string>("");
   const [phase, setPhase] = useState<QuizPhase>("unanswered");
   const [isCorrect, setIsCorrect] = useState<boolean>(false);
   const [wrongPatternName, setWrongPatternName] = useState<string>("");
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [persistError, setPersistError] = useState<string | null>(null);
+  const [pendingRetryPayload, setPendingRetryPayload] = useState<{
+    questionId: string;
+    challengeId: string;
+    expectedTopicPatternId: string;
+    guessedTopicId: string;
+    guessedPatternId: string;
+    isCorrectOverride: boolean;
+    sessionId: string;
+    clientRequestId: string;
+  } | null>(null);
+  const [solvedFeedback, setSolvedFeedback] = useState<string | null>(null);
+
+  const hydratedRestoreRef = useRef<string | null>(null);
+  const sessionIdRef = useRef<string>(
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : "00000000-0000-4000-8000-000000000001"
+  );
+  const activeClientRequestIdRef = useRef<string | null>(null);
+  const quizTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (topicSlug) {
@@ -64,32 +140,218 @@ export function PatternRecognitionQuiz({
     }
   }, [topicSlug]);
 
-  const availableTopics = useMemo(() => {
-    const slugsWithQuestions = new Set(
-      snapshot.patternRecognitionQuestions.map((q) => q.topicSlug)
+  const statusMap = useMemo(
+    () =>
+      buildChallengeStatusMap(
+        snapshot.patternRecognitionQuestions,
+        snapshot.recognitionAttempts,
+        progressByChallengeId
+      ),
+    [snapshot.patternRecognitionQuestions, snapshot.recognitionAttempts, progressByChallengeId]
+  );
+
+  // One-time session restoration once Supabase hydration finishes for the active user/guest
+  useEffect(() => {
+    if (loadState !== "success") return;
+    const restoreKey = `${scopeKey}:${isGuest ? "guest" : "auth"}`;
+    if (hydratedRestoreRef.current === restoreKey) return;
+    hydratedRestoreRef.current = restoreKey;
+
+    if (isGuest) {
+      setStatusFilter("all");
+      setIncludeAttempted(true);
+      setCurrentIndex(0);
+      setActiveChallengeId(null);
+      setPinnedChallengeId(null);
+      return;
+    }
+
+    const saved = sessionsByScope[scopeKey];
+    const effectiveTopic =
+      topicSlug ??
+      (initialTopicSlug && initialTopicSlug !== "all"
+        ? initialTopicSlug
+        : saved?.selectedTopicSlug ?? "all");
+    const effectivePattern =
+      saved && effectiveTopic === saved.selectedTopicSlug ? saved.selectedPatternId : "all";
+    const effectiveStatus: RecognitionStatusFilter = saved?.statusFilter ?? "unattempted";
+    const effectiveDifficulty = saved?.difficultyFilter ?? "all";
+    const effectiveShuffle = saved ? saved.shuffleMode : true;
+    const effectiveSeed = saved ? saved.shuffleSeed : 2026;
+    const effectiveInclude =
+      saved ? saved.includeAttempted || effectiveStatus !== "unattempted" : false;
+
+    if (saved?.id) {
+      sessionIdRef.current = saved.id;
+    }
+
+    setSelectedTopicSlug(effectiveTopic);
+    setSelectedPatternId(effectivePattern);
+    setStatusFilter(effectiveStatus);
+    setDifficultyFilter(effectiveDifficulty);
+    setShuffleMode(effectiveShuffle);
+    setShuffleSeed(effectiveSeed);
+    setIncludeAttempted(effectiveInclude);
+    setPinnedChallengeId(null);
+
+    const restoredFiltered = filterRecognitionChallenges({
+      challenges: snapshot.patternRecognitionQuestions,
+      statusMap,
+      topicFilter: effectiveTopic,
+      patternId: effectivePattern,
+      difficulty: effectiveDifficulty,
+      statusFilter: effectiveInclude && effectiveStatus === "unattempted" ? "all" : effectiveStatus,
+    });
+    const restoredDeck = effectiveShuffle
+      ? shuffleChallengeDeck(restoredFiltered, effectiveSeed)
+      : restoredFiltered;
+
+    const resumeIdx = pickResumeDeckIndex(
+      restoredDeck,
+      saved?.currentChallengeId,
+      saved?.currentPosition ?? 0
     );
-    return snapshot.topics.filter((t) => slugsWithQuestions.has(t.slug));
-  }, [snapshot.patternRecognitionQuestions, snapshot.topics]);
+    setCurrentIndex(resumeIdx);
+    setActiveChallengeId(restoredDeck[resumeIdx]?.id ?? null);
+  }, [
+    loadState,
+    scopeKey,
+    isGuest,
+    topicSlug,
+    initialTopicSlug,
+    sessionsByScope,
+    snapshot.patternRecognitionQuestions,
+    statusMap,
+  ]);
+
+  const effectiveStatusFilter: RecognitionStatusFilter =
+    includeAttempted && statusFilter === "unattempted" ? "all" : statusFilter;
+
+  const availableTopics = useMemo(() => {
+    const countsByGroup = new Map<string, number>();
+    for (const c of snapshot.patternRecognitionQuestions) {
+      for (const grp of NINE_MAIN_CURRICULUM_GROUPS) {
+        if (matchesRecognitionTopicFilter(c, grp.slug)) {
+          countsByGroup.set(grp.slug, (countsByGroup.get(grp.slug) ?? 0) + 1);
+        }
+      }
+    }
+    return NINE_MAIN_CURRICULUM_GROUPS.map((grp) => ({
+      slug: grp.slug,
+      name: grp.name,
+      count: countsByGroup.get(grp.slug) ?? 0,
+    })).filter((g) => g.count > 0);
+  }, [snapshot.patternRecognitionQuestions]);
+
+  // Subtopics (e.g., Binary Search, Heaps, Tries) that are grouped under Algorithms & Advanced DSA
+  const specificSubTopics = useMemo(() => {
+    const coreSet = new Set(
+      NINE_MAIN_CURRICULUM_GROUPS.filter((g) => g.isCoreTopic).map((g) => g.slug)
+    );
+    return snapshot.topics
+      .filter(
+        (t) =>
+          !coreSet.has(t.slug) &&
+          snapshot.patternRecognitionQuestions.some((q) => q.topicSlug === t.slug)
+      )
+      .map((t) => ({
+        slug: t.slug,
+        name: t.name,
+        count: snapshot.patternRecognitionQuestions.filter((q) => q.topicSlug === t.slug).length,
+      }));
+  }, [snapshot.topics, snapshot.patternRecognitionQuestions]);
+
+  // Pattern options dynamically scoped to the currently active topic filter
+  const scopedPatternOptions = useMemo(() => {
+    const activeTopic = topicSlug ?? selectedTopicSlug;
+    const map = new Map<string, { id: string; name: string; count: number }>();
+    for (const c of snapshot.patternRecognitionQuestions) {
+      if (!matchesRecognitionTopicFilter(c, activeTopic)) continue;
+      const prev = map.get(c.correctPatternId);
+      if (prev) {
+        prev.count += 1;
+      } else {
+        map.set(c.correctPatternId, {
+          id: c.correctPatternId,
+          name: c.correctPatternName,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [snapshot.patternRecognitionQuestions, topicSlug, selectedTopicSlug]);
+
+  useEffect(() => {
+    if (
+      selectedPatternId !== "all" &&
+      !scopedPatternOptions.some((p) => p.id === selectedPatternId)
+    ) {
+      setSelectedPatternId("all");
+    }
+  }, [selectedPatternId, scopedPatternOptions]);
+
+  const statusCounts = useMemo(
+    () =>
+      calculateRecognitionStatusCounts({
+        challenges: snapshot.patternRecognitionQuestions,
+        statusMap,
+        topicFilter: topicSlug ?? selectedTopicSlug,
+        patternId: selectedPatternId,
+        difficulty: difficultyFilter,
+      }),
+    [
+      snapshot.patternRecognitionQuestions,
+      statusMap,
+      topicSlug,
+      selectedTopicSlug,
+      selectedPatternId,
+      difficultyFilter,
+    ]
+  );
 
   const deck = useMemo<PatternRecognitionQuestion[]>(() => {
     const activeTopic = topicSlug ?? selectedTopicSlug;
-    const filtered = snapshot.patternRecognitionQuestions.filter((q) => {
-      if (activeTopic && activeTopic !== "all" && q.topicSlug !== activeTopic) return false;
-      if (difficultyFilter !== "all" && q.difficulty !== difficultyFilter) return false;
-      return true;
+    const filtered = filterRecognitionChallenges({
+      challenges: snapshot.patternRecognitionQuestions,
+      statusMap,
+      topicFilter: activeTopic,
+      patternId: selectedPatternId,
+      difficulty: difficultyFilter,
+      statusFilter: effectiveStatusFilter,
     });
     return shuffleMode ? shuffleChallengeDeck(filtered, shuffleSeed) : filtered;
   }, [
     snapshot.patternRecognitionQuestions,
+    statusMap,
     topicSlug,
     selectedTopicSlug,
+    selectedPatternId,
     difficultyFilter,
+    effectiveStatusFilter,
     shuffleMode,
     shuffleSeed,
   ]);
 
-  const safeIndex = deck.length > 0 ? currentIndex % deck.length : 0;
-  const current = deck[safeIndex] ?? null;
+  const safeIndex = deck.length > 0 ? Math.min(currentIndex, deck.length - 1) : 0;
+
+  // Resolve active challenge: pinned challenge (stays visible while reviewing answer after submission) ->
+  // explicit activeChallengeId if in current deck -> current index in deck
+  const current = useMemo<PatternRecognitionQuestion | null>(() => {
+    if (pinnedChallengeId) {
+      const pinned = snapshot.patternRecognitionQuestions.find((q) => q.id === pinnedChallengeId);
+      if (pinned) return pinned;
+    }
+    if (activeChallengeId) {
+      const found = deck.find((q) => q.id === activeChallengeId);
+      if (found) return found;
+    }
+    return deck[safeIndex] ?? null;
+  }, [pinnedChallengeId, activeChallengeId, deck, safeIndex, snapshot.patternRecognitionQuestions]);
+
+  const currentStatusRecord = useMemo(
+    () => (current ? statusMap.get(current.id) : undefined),
+    [current, statusMap]
+  );
 
   const displayOptions = useMemo(() => {
     if (!current) return [];
@@ -99,51 +361,266 @@ export function PatternRecognitionQuiz({
     );
   }, [current, shuffleMode, shuffleSeed]);
 
+  const persistSession = useCallback(
+    (overrides?: {
+      topicSlug?: string;
+      patternId?: string;
+      statusFilter?: RecognitionStatusFilter;
+      difficulty?: "all" | "easy" | "medium" | "hard";
+      shuffleMode?: boolean;
+      shuffleSeed?: number;
+      includeAttempted?: boolean;
+      currentChallengeId?: string | null;
+      currentPosition?: number;
+      sequenceIds?: string[];
+      isCompleted?: boolean;
+    }) => {
+      if (isGuest || loadState !== "success") return;
+      void saveRecognitionSession({
+        id: sessionIdRef.current,
+        scopeKey,
+        selectedTopicSlug: overrides?.topicSlug ?? (topicSlug ?? selectedTopicSlug),
+        selectedPatternId: overrides?.patternId ?? selectedPatternId,
+        statusFilter: overrides?.statusFilter ?? statusFilter,
+        difficultyFilter: overrides?.difficulty ?? difficultyFilter,
+        shuffleMode: overrides?.shuffleMode ?? shuffleMode,
+        shuffleSeed: overrides?.shuffleSeed ?? shuffleSeed,
+        includeAttempted: overrides?.includeAttempted ?? includeAttempted,
+        questionSequence: overrides?.sequenceIds ?? deck.slice(0, 600).map((d) => d.id),
+        currentChallengeId: overrides?.currentChallengeId ?? current?.id ?? null,
+        currentPosition: overrides?.currentPosition ?? safeIndex,
+        isCompleted: overrides?.isCompleted ?? (deck.length === 0 && statusCounts.unattempted === 0),
+      });
+    },
+    [
+      isGuest,
+      loadState,
+      saveRecognitionSession,
+      scopeKey,
+      topicSlug,
+      selectedTopicSlug,
+      selectedPatternId,
+      statusFilter,
+      difficultyFilter,
+      shuffleMode,
+      shuffleSeed,
+      includeAttempted,
+      deck,
+      current?.id,
+      safeIndex,
+      statusCounts.unattempted,
+    ]
+  );
+
   const resetQuestionState = () => {
-    setSelectedPatternId("");
+    setSelectedPatternIdAnswer("");
     setPhase("unanswered");
     setIsCorrect(false);
     setWrongPatternName("");
+    setPersistError(null);
+    setPendingRetryPayload(null);
+    setSolvedFeedback(null);
+    activeClientRequestIdRef.current = null;
   };
 
   const handleTopicChange = (slug: string) => {
     setSelectedTopicSlug(slug);
+    setSelectedPatternId("all");
     setCurrentIndex(0);
+    setActiveChallengeId(null);
+    setPinnedChallengeId(null);
     resetQuestionState();
+    persistSession({ topicSlug: slug, patternId: "all", currentChallengeId: null, currentPosition: 0 });
+  };
+
+  const handlePatternChange = (pid: string) => {
+    setSelectedPatternId(pid);
+    setCurrentIndex(0);
+    setActiveChallengeId(null);
+    setPinnedChallengeId(null);
+    resetQuestionState();
+    persistSession({ patternId: pid, currentChallengeId: null, currentPosition: 0 });
+  };
+
+  const handleStatusFilterChange = (nextStatus: RecognitionStatusFilter) => {
+    const nextInclude = nextStatus === "unattempted" ? false : includeAttempted;
+    if (nextStatus === "unattempted") {
+      setIncludeAttempted(false);
+    }
+    setStatusFilter(nextStatus);
+    setCurrentIndex(0);
+    setActiveChallengeId(null);
+    setPinnedChallengeId(null);
+    resetQuestionState();
+    persistSession({
+      statusFilter: nextStatus,
+      includeAttempted: nextInclude,
+      currentChallengeId: null,
+      currentPosition: 0,
+    });
+  };
+
+  const handleToggleIncludeAttempted = (checked: boolean) => {
+    setIncludeAttempted(checked);
+    const nextStatus: RecognitionStatusFilter = checked
+      ? "all"
+      : statusFilter === "all"
+        ? "unattempted"
+        : statusFilter;
+    setStatusFilter(nextStatus);
+    setCurrentIndex(0);
+    setActiveChallengeId(null);
+    setPinnedChallengeId(null);
+    resetQuestionState();
+    persistSession({
+      includeAttempted: checked,
+      statusFilter: nextStatus,
+      currentChallengeId: null,
+      currentPosition: 0,
+    });
   };
 
   const handleDifficultyChange = (diff: "all" | "easy" | "medium" | "hard") => {
     setDifficultyFilter(diff);
     setCurrentIndex(0);
+    setActiveChallengeId(null);
+    setPinnedChallengeId(null);
     resetQuestionState();
+    persistSession({ difficulty: diff, currentChallengeId: null, currentPosition: 0 });
   };
 
   const handleReshuffle = () => {
+    const nextSeed = shuffleSeed + 97;
     setShuffleMode(true);
-    setShuffleSeed((s) => s + 97);
+    setShuffleSeed(nextSeed);
     setCurrentIndex(0);
+    setActiveChallengeId(null);
+    setPinnedChallengeId(null);
     resetQuestionState();
+    persistSession({ shuffleMode: true, shuffleSeed: nextSeed, currentChallengeId: null, currentPosition: 0 });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!current || !selectedPatternId) return;
+  const handleClearFilters = () => {
+    const baseTopic = topicSlug ?? "all";
+    const baseStatus: RecognitionStatusFilter = isGuest ? "all" : "unattempted";
+    setSelectedTopicSlug(baseTopic);
+    setSelectedPatternId("all");
+    setDifficultyFilter("all");
+    setIncludeAttempted(false);
+    setStatusFilter(baseStatus);
+    setCurrentIndex(0);
+    setActiveChallengeId(null);
+    setPinnedChallengeId(null);
+    resetQuestionState();
+    persistSession({
+      topicSlug: baseTopic,
+      patternId: "all",
+      difficulty: "all",
+      includeAttempted: false,
+      statusFilter: baseStatus,
+      currentChallengeId: null,
+      currentPosition: 0,
+    });
+  };
+
+  const handleContinuePractising = () => {
     if (isGuest) {
-      openAuthPrompt("submit pattern recognition answers and track accuracy");
+      openAuthPrompt("resume unattempted recognition challenges");
+      return;
+    }
+    setIncludeAttempted(false);
+    setStatusFilter("unattempted");
+    setPinnedChallengeId(null);
+    resetQuestionState();
+    const unattemptedList = filterRecognitionChallenges({
+      challenges: snapshot.patternRecognitionQuestions,
+      statusMap,
+      topicFilter: topicSlug ?? selectedTopicSlug,
+      patternId: selectedPatternId,
+      difficulty: difficultyFilter,
+      statusFilter: "unattempted",
+    });
+    const ordered = shuffleMode
+      ? shuffleChallengeDeck(unattemptedList, shuffleSeed)
+      : unattemptedList;
+    const first = ordered[0] ?? null;
+    setCurrentIndex(0);
+    setActiveChallengeId(first?.id ?? null);
+    persistSession({
+      statusFilter: "unattempted",
+      includeAttempted: false,
+      currentChallengeId: first?.id ?? null,
+      currentPosition: 0,
+    });
+  };
+
+  const handleSelectChallengeFromHistory = (challengeId: string) => {
+    setPinnedChallengeId(challengeId);
+    setActiveChallengeId(challengeId);
+    resetQuestionState();
+    persistSession({ currentChallengeId: challengeId });
+    quizTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const executeAttemptSave = async (payload: {
+    questionId: string;
+    challengeId: string;
+    expectedTopicPatternId: string;
+    guessedTopicId: string;
+    guessedPatternId: string;
+    isCorrectOverride: boolean;
+    sessionId: string;
+    clientRequestId: string;
+  }) => {
+    setIsSubmitting(true);
+    setPersistError(null);
+    try {
+      const res = await recordRecognitionAttemptAsync(payload);
+      if (!res.ok) {
+        setPendingRetryPayload(payload);
+        setPersistError(res.error ?? "Failed to save attempt to database. Please retry.");
+      } else {
+        setPendingRetryPayload(null);
+      }
+      return res;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!current || !selectedPatternIdAnswer || isSubmitting) return;
+    if (isGuest) {
+      openAuthPrompt("submit pattern recognition answers and save attempt history");
       return;
     }
 
-    const chosenOption = current.options.find((o) => o.patternId === selectedPatternId);
+    const chosenOption = current.options.find((o) => o.patternId === selectedPatternIdAnswer);
     const matched =
-      selectedPatternId === current.correctPatternId ||
+      selectedPatternIdAnswer === current.correctPatternId ||
       chosenOption?.patternName === current.correctPatternName;
 
-    recordRecognitionAttempt({
+    if (!activeClientRequestIdRef.current) {
+      activeClientRequestIdRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    const payload = {
       questionId: current.questionId ?? current.id,
+      challengeId: current.id,
       expectedTopicPatternId: current.topicPatternId,
       guessedTopicId: current.topicId,
-      guessedPatternId: selectedPatternId,
-    });
+      guessedPatternId: selectedPatternIdAnswer,
+      isCorrectOverride: matched,
+      sessionId: sessionIdRef.current,
+      clientRequestId: activeClientRequestIdRef.current,
+    };
+
+    // Pin current challenge so the user sees explanation, Attempt History, and Mark Solved cleanly
+    setPinnedChallengeId(current.id);
 
     if (matched) {
       setIsCorrect(true);
@@ -153,134 +630,380 @@ export function PatternRecognitionQuiz({
       setWrongPatternName(chosenOption?.patternName ?? "Selected pattern");
       setPhase("wrong_choice");
     }
+
+    await executeAttemptSave(payload);
+
+    // Compute what next unattempted question should be queued on reload if they refresh immediately
+    const nextUnattempted = deck.find((item) => item.id !== current.id);
+    persistSession({
+      currentChallengeId: nextUnattempted?.id ?? null,
+      currentPosition: 0,
+    });
   };
 
   const handleNext = () => {
+    const currentId = current?.id ?? null;
+    setPinnedChallengeId(null);
     resetQuestionState();
-    setCurrentIndex((prev) => (prev + 1) % Math.max(1, deck.length));
+
+    if (deck.length === 0) {
+      setActiveChallengeId(null);
+      setCurrentIndex(0);
+      return;
+    }
+
+    // Move cleanly to the next eligible item in current filtered deck
+    const curIdxInDeck = currentId ? deck.findIndex((q) => q.id === currentId) : -1;
+    const nextIdx = curIdxInDeck >= 0 ? (curIdxInDeck + 1) % deck.length : safeIndex % deck.length;
+    const nextQ = deck[nextIdx] ?? null;
+    setCurrentIndex(nextIdx);
+    setActiveChallengeId(nextQ?.id ?? null);
+    persistSession({
+      currentChallengeId: nextQ?.id ?? null,
+      currentPosition: nextIdx,
+    });
   };
 
   const handleTryAgain = () => {
-    setSelectedPatternId("");
+    setSelectedPatternIdAnswer("");
     setPhase("unanswered");
+    setPersistError(null);
+    setPendingRetryPayload(null);
+    setSolvedFeedback(null);
+    activeClientRequestIdRef.current = null;
   };
 
-  if (deck.length === 0) {
+  const handleToggleSolved = async (challengeId: string, nextSolved: boolean) => {
+    if (isGuest) {
+      openAuthPrompt("mark recognition questions as solved");
+      return;
+    }
+    const res = await toggleRecognitionSolved(challengeId, nextSolved);
+    if (res.ok) {
+      setSolvedFeedback(
+        nextSolved
+          ? "Marked as Solved in your recognition history."
+          : "Removed Solved status."
+      );
+    } else {
+      setPersistError(res.error ?? "Failed to update solved status.");
+    }
+  };
+
+  if (loadState === "loading") {
     return (
-      <div className="surface-panel rounded-[12px] border-dashed p-6 text-sm text-[var(--text-secondary)]">
-        No Medium or Hard pattern recognition challenges are available for this filter yet.
-      </div>
+      <DsaLoadingState
+        label="Loading your saved recognition progress..."
+        variant="cards"
+        count={3}
+      />
     );
   }
 
+  if (loadState === "error") {
+    return <DsaErrorState message={loadError} onRetry={retryLoad} />;
+  }
+
+  const hasCustomFilter =
+    (!topicSlug && selectedTopicSlug !== "all") ||
+    selectedPatternId !== "all" ||
+    difficultyFilter !== "all" ||
+    statusFilter !== (isGuest ? "all" : "unattempted");
+
   return (
-    <div className="space-y-5">
-      {showFilters ? (
-        <div className="surface-panel flex flex-col gap-3 rounded-[12px] p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
+    <div ref={quizTopRef} className="space-y-5">
+      {isGuest ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+            <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+            <span>
+              Guest preview active. Sign in to submit answers, resume from unattempted MCQs, and
+              save multi-attempt history &amp; solved status to your account.
+            </span>
+          </div>
+          <Link
+            href="/login?redirect=%2Fpattern-recognition"
+            className="font-semibold text-[var(--accent)] hover:underline"
+          >
+            Sign in →
+          </Link>
+        </div>
+      ) : null}
+
+      {persistError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-4 py-3 text-xs text-[var(--status-revision-fg)]"
+        >
+          <span>Database sync issue: {persistError}</span>
+          {pendingRetryPayload ? (
             <button
               type="button"
-              onClick={() => handleTopicChange("all")}
-              className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${selectedTopicSlug === "all"
-                ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
-                }`}
+              disabled={isSubmitting}
+              onClick={() => void executeAttemptSave(pendingRetryPayload)}
+              className="rounded border border-current px-3 py-1 font-semibold hover:opacity-85 disabled:opacity-50"
             >
-              All Topics ({snapshot.patternRecognitionQuestions.length})
+              {isSubmitting ? "Retrying..." : "Retry Save"}
             </button>
-            {availableTopics
-              .filter((t) =>
-                [
-                  "arrays",
-                  "stacks",
-                  "queues",
-                  "linked-lists",
-                  "strings",
-                  "trees",
-                  "graphs",
-                  "dynamic-programming",
-                ].includes(t.slug)
-              )
-              .map((t) => {
-                const count = snapshot.patternRecognitionQuestions.filter(
-                  (q) => q.topicSlug === t.slug
-                ).length;
+          ) : null}
+        </div>
+      ) : null}
+
+      {showFilters ? (
+        <div className="surface-panel space-y-3 rounded-[12px] p-4">
+          {/* 6 Status Filter Chips with Real User Counts */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-1">
+              {STATUS_LABELS.map(({ id, label }) => {
+                const count = statusCounts[id];
+                const isSelected = effectiveStatusFilter === id;
                 return (
                   <button
-                    key={t.id}
+                    key={id}
                     type="button"
-                    onClick={() => handleTopicChange(t.slug)}
-                    className={`rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors ${selectedTopicSlug === t.slug
-                      ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                      : "bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
-                      }`}
+                    onClick={() => handleStatusFilterChange(id)}
+                    className={`shrink-0 rounded-[8px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      isSelected
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                        : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                    }`}
                   >
-                    {t.name} ({count})
+                    {label} ({count})
                   </button>
                 );
               })}
+            </div>
 
-            <select
-              aria-label="Filter by any curriculum topic"
-              value={selectedTopicSlug}
-              onChange={(e) => handleTopicChange(e.target.value)}
-              className="w-full max-w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text)] sm:w-auto"
-            >
-              <option value="all">
-                All {snapshot.topics.length} Curriculum Topics ({snapshot.patternRecognitionQuestions.length})
-              </option>
-              {availableTopics.map((t) => {
-                const count = snapshot.patternRecognitionQuestions.filter(
-                  (q) => q.topicSlug === t.slug
-                ).length;
-                return (
-                  <option key={t.id} value={t.slug}>
-                    {t.name} ({count})
-                  </option>
-                );
-              })}
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              {!isGuest ? (
+                <button
+                  type="button"
+                  onClick={handleContinuePractising}
+                  className="btn-3d btn-3d-primary min-h-[36px] px-3.5 py-1.5 text-xs"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  <span>Continue Practising</span>
+                </button>
+              ) : null}
+
+              {!isGuest && statusCounts.incorrect > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => handleStatusFilterChange("incorrect")}
+                  className="btn-3d btn-3d-secondary min-h-[36px] px-3 py-1.5 text-xs"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-[var(--status-revision-fg)]" />
+                  <span>Practise Incorrect ({statusCounts.incorrect})</span>
+                </button>
+              ) : null}
+
+              {!isGuest && statusCounts.attempted > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => handleStatusFilterChange("attempted")}
+                  className="btn-3d btn-3d-secondary min-h-[36px] px-3 py-1.5 text-xs"
+                >
+                  <span>Practise Attempted ({statusCounts.attempted})</span>
+                </button>
+              ) : null}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+          {/* Topic + Pattern + Difficulty + Shuffle + Include Attempted */}
+          <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--border)] pt-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+            {!topicSlug ? (
+              <select
+                aria-label="Filter by topic"
+                value={selectedTopicSlug}
+                onChange={(e) => handleTopicChange(e.target.value)}
+                className="min-h-[40px] rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text)]"
+              >
+                <option value="all">
+                  All Topics ({snapshot.patternRecognitionQuestions.length})
+                </option>
+                <optgroup label="Nine Main DSA Areas">
+                  {availableTopics.map((g) => (
+                    <option key={g.slug} value={g.slug}>
+                      {g.name} ({g.count})
+                    </option>
+                  ))}
+                </optgroup>
+                {specificSubTopics.length > 0 ? (
+                  <optgroup label="Specific Subtopics (Algorithms & Advanced)">
+                    {specificSubTopics.map((t) => (
+                      <option key={t.slug} value={t.slug}>
+                        {t.name} ({t.count})
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+              </select>
+            ) : null}
+
+            <select
+              aria-label="Filter by pattern"
+              value={selectedPatternId}
+              onChange={(e) => handlePatternChange(e.target.value)}
+              className="min-h-[40px] rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text)]"
+            >
+              <option value="all">All Patterns ({scopedPatternOptions.length})</option>
+              {scopedPatternOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.count})
+                </option>
+              ))}
+            </select>
+
             <div className="flex shrink-0 flex-wrap items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-1 text-xs">
               {(["all", "easy", "medium", "hard"] as const).map((d) => (
                 <button
                   key={d}
                   type="button"
                   onClick={() => handleDifficultyChange(d)}
-                  className={`rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors ${difficultyFilter === d
-                    ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text)]"
-                    }`}
+                  className={`rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors ${
+                    difficultyFilter === d
+                      ? "bg-[var(--surface)] text-[var(--text)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text)]"
+                  }`}
                 >
-                  {d === "all" ? `All (${snapshot.patternRecognitionQuestions.length})` : d}
+                  {d === "all" ? "All Diff" : d}
                 </button>
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (shuffleMode) {
-                  handleReshuffle();
-                } else {
-                  setShuffleMode(true);
-                  setCurrentIndex(0);
-                  resetQuestionState();
-                }
-              }}
-              title="Randomize question & option order"
-              className="btn-3d btn-3d-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-              <span>Shuffle</span>
-            </button>
+            {!isGuest ? (
+              <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--text)]">
+                <input
+                  type="checkbox"
+                  checked={includeAttempted}
+                  onChange={(e) => handleToggleIncludeAttempted(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--accent)]"
+                />
+                <span>Include Previously Attempted Questions</span>
+              </label>
+            ) : null}
+
+            <div className="flex items-center gap-2 lg:ml-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  if (shuffleMode) {
+                    handleReshuffle();
+                  } else {
+                    setShuffleMode(true);
+                    setCurrentIndex(0);
+                    setActiveChallengeId(null);
+                    setPinnedChallengeId(null);
+                    resetQuestionState();
+                    persistSession({ shuffleMode: true, currentChallengeId: null, currentPosition: 0 });
+                  }
+                }}
+                title="Randomize question & option order"
+                className="btn-3d btn-3d-secondary inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 text-xs"
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>Shuffle</span>
+              </button>
+
+              {hasCustomFilter ? (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-[8px] border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)]"
+                >
+                  <FilterX className="h-3.5 w-3.5" />
+                  <span>Clear</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
-      ) : null}
+      ) : (
+        /* Embedded quick status bar for topic detail pages */
+        !isGuest ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(["unattempted", "incorrect", "all"] as const).map((stId) => (
+                <button
+                  key={stId}
+                  type="button"
+                  onClick={() => handleStatusFilterChange(stId)}
+                  className={`rounded-[6px] px-2.5 py-1 font-medium capitalize transition-colors ${
+                    effectiveStatusFilter === stId
+                      ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text)]"
+                  }`}
+                >
+                  {stId} ({statusCounts[stId]})
+                </button>
+              ))}
+            </div>
+            <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+              Solved: {statusCounts.solved}/{statusCounts.all}
+            </span>
+          </div>
+        ) : null
+      )}
 
-      {current ? (
+      {/* Active Challenge Area or Completion State */}
+      {!current ? (
+        <div className="surface-panel space-y-4 rounded-[12px] p-6 sm:p-8">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[var(--accent)]" />
+            <div>
+              <h3 className="font-serif text-xl text-[var(--text)]">
+                {effectiveStatusFilter === "unattempted" && statusCounts.all > 0
+                  ? "You have attempted all available recognition questions!"
+                  : "No matching pattern recognition questions found."}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                {effectiveStatusFilter === "unattempted" && statusCounts.all > 0
+                  ? `All ${statusCounts.all} MCQs in this filter have at least one recorded attempt. Review missed questions, reattempt solved ones, or switch topics below.`
+                  : "Try adjusting your status, topic, pattern, or difficulty filter to see more challenges."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            {statusCounts.incorrect > 0 ? (
+              <button
+                type="button"
+                onClick={() => handleStatusFilterChange("incorrect")}
+                className="btn-3d btn-3d-primary px-4 py-2 text-xs"
+              >
+                Practise Incorrect Questions ({statusCounts.incorrect})
+              </button>
+            ) : null}
+            {statusCounts.all > 0 ? (
+              <button
+                type="button"
+                onClick={() => handleStatusFilterChange("attempted")}
+                className="btn-3d btn-3d-secondary px-4 py-2 text-xs"
+              >
+                Reattempt All ({statusCounts.attempted})
+              </button>
+            ) : null}
+            {statusCounts.solved > 0 ? (
+              <button
+                type="button"
+                onClick={() => handleStatusFilterChange("solved")}
+                className="btn-3d btn-3d-secondary px-4 py-2 text-xs"
+              >
+                Review Solved Questions ({statusCounts.solved})
+              </button>
+            ) : null}
+            {hasCustomFilter ? (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="btn-3d btn-3d-secondary px-4 py-2 text-xs"
+              >
+                Explore Another Topic
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
         <div className="surface-panel overflow-hidden rounded-[12px]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 sm:px-6 sm:py-3.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -293,10 +1016,34 @@ export function PatternRecognitionQuiz({
                 difficulty={current.difficulty}
                 codeforcesRating={current.codeforcesRating}
               />
+              {currentStatusRecord && currentStatusRecord.attemptCount > 0 ? (
+                <>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[11px] font-medium ${
+                      currentStatusRecord.isLatestCorrect
+                        ? "bg-[var(--status-solved-bg)] text-[var(--status-solved-fg)]"
+                        : "bg-[var(--status-revision-bg)] text-[var(--status-revision-fg)]"
+                    }`}
+                  >
+                    {currentStatusRecord.attemptCount}x ·{" "}
+                    {currentStatusRecord.isLatestCorrect ? "Correct" : "Incorrect"}
+                  </span>
+                  {currentStatusRecord.isSolved ? (
+                    <span className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent)]">
+                      Solved ✓
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                  Unattempted
+                </span>
+              )}
               <span className="font-mono text-[11px] text-[var(--text-secondary)] sm:text-xs">
-                {safeIndex + 1} / {deck.length}
+                {deck.length > 0 ? `${safeIndex + 1} / ${deck.length}` : "Review"}
               </span>
             </div>
+
             <button
               type="button"
               onClick={handleNext}
@@ -309,7 +1056,11 @@ export function PatternRecognitionQuiz({
           <div className="h-1 w-full bg-[var(--surface-2)]">
             <div
               className="h-full bg-[var(--accent)] transition-all duration-300"
-              style={{ width: `${Math.round(((safeIndex + 1) / deck.length) * 100)}%` }}
+              style={{
+                width: `${
+                  deck.length > 0 ? Math.round(((safeIndex + 1) / deck.length) * 100) : 100
+                }%`,
+              }}
             />
           </div>
 
@@ -338,23 +1089,26 @@ export function PatternRecognitionQuiz({
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                   {displayOptions.map((opt, idx) => {
-                    const isSelected = selectedPatternId === opt.patternId;
+                    const isSelected = selectedPatternIdAnswer === opt.patternId;
                     const letter = String.fromCharCode(65 + idx);
                     return (
                       <button
                         key={opt.patternId}
                         type="button"
-                        onClick={() => setSelectedPatternId(opt.patternId)}
-                        className={`flex min-h-[52px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:items-start sm:p-4 ${isSelected
-                          ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
-                          : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--text-secondary)]"
-                          }`}
+                        disabled={isSubmitting}
+                        onClick={() => setSelectedPatternIdAnswer(opt.patternId)}
+                        className={`flex min-h-[52px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:items-start sm:p-4 ${
+                          isSelected
+                            ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
+                            : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--text-secondary)]"
+                        }`}
                       >
                         <span
-                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold sm:mt-0.5 sm:h-6 sm:w-6 ${isSelected
-                            ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                            : "bg-[var(--surface)] text-[var(--text-secondary)]"
-                            }`}
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold sm:mt-0.5 sm:h-6 sm:w-6 ${
+                            isSelected
+                              ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                              : "bg-[var(--surface)] text-[var(--text-secondary)]"
+                          }`}
                         >
                           {letter}
                         </span>
@@ -369,13 +1123,15 @@ export function PatternRecognitionQuiz({
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-2">
                   <button
                     type="submit"
-                    disabled={!selectedPatternId}
+                    disabled={!selectedPatternIdAnswer || isSubmitting}
                     className="btn-3d btn-3d-primary min-h-[46px] w-full px-6 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                   >
-                    Check Diagnosis
+                    {isSubmitting ? "Saving Attempt..." : "Check Diagnosis"}
                   </button>
                   <span className="text-center text-xs text-[var(--text-secondary)] sm:text-left">
-                    Select one option to test your pattern recognition
+                    {isGuest
+                      ? "Sign in to save attempt history and resume progress"
+                      : "Every submitted attempt is saved immediately to your account"}
                   </span>
                 </div>
               </form>
@@ -390,22 +1146,21 @@ export function PatternRecognitionQuiz({
                       Not quite — &ldquo;{wrongPatternName}&rdquo; is not the primary pattern here.
                     </div>
                     <p className="text-xs opacity-90">
-                      Choose your next step: jump straight into attempting the problem yourself, or
-                      reveal the answer with the complete solving approach and learning links.
+                      This attempt has been saved to your history. Reattempt another option or
+                      reveal the full explanation.
                     </p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                  <a
-                    href={current.canonicalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={handleTryAgain}
                     className="btn-3d btn-3d-primary min-h-[44px] px-5 py-2.5 text-xs sm:text-sm"
                   >
-                    <span>Attempt Question</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reattempt Question</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setPhase("revealed")}
@@ -414,14 +1169,15 @@ export function PatternRecognitionQuiz({
                     <Eye className="h-3.5 w-3.5" />
                     <span>Reveal Answer &amp; Approach</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleTryAgain}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[8px] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                  <a
+                    href={current.canonicalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-3d btn-3d-secondary min-h-[44px] px-5 py-2.5 text-xs sm:text-sm"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Try Another Option</span>
-                  </button>
+                    <span>Attempt Problem</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
                 </div>
               </div>
             ) : null}
@@ -429,34 +1185,61 @@ export function PatternRecognitionQuiz({
             {phase === "revealed" ? (
               <div className="animate-editorial-in mt-6 space-y-5 border-t border-[var(--border)] pt-6">
                 <div
-                  className={`flex items-start gap-3 rounded-[10px] border p-4 ${isCorrect
-                    ? "border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] text-[var(--status-solved-fg)]"
-                    : "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--text)]"
-                    }`}
+                  className={`flex flex-wrap items-start justify-between gap-3 rounded-[10px] border p-4 ${
+                    isCorrect
+                      ? "border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] text-[var(--status-solved-fg)]"
+                      : "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--text)]"
+                  }`}
                 >
-                  {isCorrect ? (
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-                  ) : (
-                    <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
-                  )}
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold">
-                      {isCorrect
-                        ? "Accurate diagnosis!"
-                        : "Pattern & Complete Approach Revealed"}
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    {isCorrect ? (
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+                    ) : (
+                      <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold">
+                        {isCorrect
+                          ? "Accurate diagnosis!"
+                          : "Pattern & Complete Approach Revealed"}
+                      </div>
+                      <div className="mt-1 text-sm">
+                        Pattern:{" "}
+                        <strong>
+                          {current.topicName} → {current.correctPatternName}
+                        </strong>
+                      </div>
+                      {current.whyCorrect ? (
+                        <p className="mt-2 text-xs leading-relaxed opacity-90">
+                          {current.whyCorrect}
+                        </p>
+                      ) : null}
+                      {solvedFeedback ? (
+                        <p className="mt-1.5 font-mono text-[11px] font-semibold">
+                          {solvedFeedback}
+                        </p>
+                      ) : null}
                     </div>
-                    <div className="mt-1 text-sm">
-                      Pattern:{" "}
-                      <strong>
-                        {current.topicName} → {current.correctPatternName}
-                      </strong>
-                    </div>
-                    {current.whyCorrect ? (
-                      <p className="mt-2 text-xs leading-relaxed opacity-90">
-                        {current.whyCorrect}
-                      </p>
-                    ) : null}
                   </div>
+
+                  {!isGuest && (isCorrect || currentStatusRecord?.isSolved) ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleToggleSolved(current.id, !currentStatusRecord?.isSolved)
+                      }
+                      className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-[8px] border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                        currentStatusRecord?.isSolved
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                          : "border-current bg-[var(--surface)] text-[var(--text)] hover:opacity-90"
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>
+                        {currentStatusRecord?.isSolved ? "Solved ✓ (Undo)" : "Mark as Solved"}
+                      </span>
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-5">
@@ -541,14 +1324,60 @@ export function PatternRecognitionQuiz({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                {/* Per-question multi-attempt history preserved & visible */}
+                {currentStatusRecord && currentStatusRecord.attempts.length > 0 ? (
+                  <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                      Your Attempt History on This Challenge ({currentStatusRecord.attempts.length})
+                    </div>
+                    <ul className="mt-2 space-y-1.5 text-xs">
+                      {currentStatusRecord.attempts.slice(0, 6).map((a, idx) => (
+                        <li
+                          key={a.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded bg-[var(--surface)] px-3 py-1.5"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                              Attempt #{a.attemptNumber ?? currentStatusRecord.attempts.length - idx}
+                            </span>
+                            <span
+                              className={
+                                a.isCorrect
+                                  ? "font-semibold text-[var(--status-solved-fg)]"
+                                  : "font-semibold text-[var(--status-revision-fg)]"
+                              }
+                            >
+                              {a.isCorrect ? "Correct" : "Incorrect"}
+                            </span>
+                            <span className="text-[var(--text-secondary)]">
+                              · {patternNameById.get(a.guessedPatternId) ?? "Selected pattern"}
+                            </span>
+                          </span>
+                          <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                            {new Date(a.attemptedAt).toLocaleString()}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleTryAgain}
+                    className="btn-3d btn-3d-secondary px-4 py-2 text-xs"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reattempt Question</span>
+                  </button>
                   <a
                     href={current.canonicalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-3d btn-3d-primary px-4 py-2 text-xs"
                   >
-                    <span>Attempt Question</span>
+                    <span>Attempt Problem</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                   <Link
@@ -569,7 +1398,7 @@ export function PatternRecognitionQuiz({
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="btn-3d btn-3d-secondary ml-auto px-4 py-2 text-xs"
+                    className="btn-3d btn-3d-primary ml-auto px-4 py-2 text-xs"
                   >
                     Next Challenge →
                   </button>
@@ -578,6 +1407,19 @@ export function PatternRecognitionQuiz({
             ) : null}
           </div>
         </div>
+      )}
+
+      {showFilters ? (
+        <RecognitionHistoryList
+          challenges={deck}
+          statusMap={statusMap}
+          patterns={snapshot.patterns}
+          activeChallengeId={current?.id ?? null}
+          statusFilter={effectiveStatusFilter}
+          isGuest={isGuest}
+          onSelectForAttempt={handleSelectChallengeFromHistory}
+          onToggleSolved={handleToggleSolved}
+        />
       ) : null}
     </div>
   );

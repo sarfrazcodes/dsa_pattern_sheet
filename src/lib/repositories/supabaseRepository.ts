@@ -11,9 +11,12 @@ import type {
   Question,
   QuestionPatternAssignment,
   RecognitionAttempt,
+  RecognitionSessionState,
+  RecognitionStatusFilter,
   Topic,
   TopicPattern,
   UserQuestionProgress,
+  UserRecognitionProgress,
 } from "@/domain/types";
 import {
   enrichQuestionsAndCompanies,
@@ -141,6 +144,49 @@ export function unpackCustomNotes(raw: string | null | undefined): {
   }
 }
 
+function isMissingSchemaError(message: string | undefined): boolean {
+  if (!message) return false;
+  return (
+    message.includes("does not exist") ||
+    message.includes("schema cache") ||
+    message.includes("PGRST204") ||
+    message.includes("PGRST205") ||
+    message.includes("42P01") ||
+    message.includes("42703")
+  );
+}
+
+interface LocalRecognitionBackup {
+  solvedByChallengeId: Record<string, { isSolved: boolean; solvedAt: string | null }>;
+  sessionsByScope: Record<string, RecognitionSessionState>;
+}
+
+function readLocalRecognitionBackup(userId: string): LocalRecognitionBackup {
+  if (typeof window === "undefined") {
+    return { solvedByChallengeId: {}, sessionsByScope: {} };
+  }
+  try {
+    const raw = window.localStorage.getItem(`grabdsa_rec_state_${userId}`);
+    if (!raw) return { solvedByChallengeId: {}, sessionsByScope: {} };
+    const parsed = JSON.parse(raw) as Partial<LocalRecognitionBackup>;
+    return {
+      solvedByChallengeId: parsed.solvedByChallengeId ?? {},
+      sessionsByScope: parsed.sessionsByScope ?? {},
+    };
+  } catch {
+    return { solvedByChallengeId: {}, sessionsByScope: {} };
+  }
+}
+
+function writeLocalRecognitionBackup(userId: string, backup: LocalRecognitionBackup): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(`grabdsa_rec_state_${userId}`, JSON.stringify(backup));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 function normalizeRevisionTimestamp(dateValue: string | null | undefined): string | null {
   if (!dateValue) return null;
   const trimmed = dateValue.trim();
@@ -186,6 +232,8 @@ export class SupabaseRepository implements DsaRepository {
       ...createInitialSeedSnapshot(),
       progressByQuestionId: {},
       recognitionAttempts: [],
+      recognitionProgressByChallengeId: {},
+      recognitionSessionsByScope: {},
       externalProfiles: [],
     };
   }
@@ -412,6 +460,8 @@ export class SupabaseRepository implements DsaRepository {
 
     const progressByQuestionId: Record<string, UserQuestionProgress> = {};
     const patternMasteryByTopicPatternId: Record<string, import("@/domain/types").UserPatternMastery> = {};
+    const recognitionProgressByChallengeId: Record<string, UserRecognitionProgress> = {};
+    const recognitionSessionsByScope: Record<string, RecognitionSessionState> = {};
     let recognitionAttempts: RecognitionAttempt[] = [];
     let externalProfiles: ExternalPlatformProfile[] = [];
     let curationTargets: CurationTargets = {
@@ -420,30 +470,39 @@ export class SupabaseRepository implements DsaRepository {
     };
 
     if (this.userId) {
-      const [progRes, recRes, extRes, profRes, customRes] = await Promise.all([
-        this.supabase
-          .from("user_question_progress")
-          .select("*")
-          .eq("user_id", this.userId),
-        this.supabase
-          .from("recognition_attempts")
-          .select("*")
-          .eq("user_id", this.userId)
-          .order("attempted_at", { ascending: false }),
-        this.supabase
-          .from("external_platform_profiles")
-          .select("*")
-          .eq("user_id", this.userId),
-        this.supabase
-          .from("profiles")
-          .select("target_leetcode_per_pattern, target_codeforces_per_pattern")
-          .eq("id", this.userId)
-          .maybeSingle(),
-        this.supabase
-          .from("user_custom_questions")
-          .select("*")
-          .eq("user_id", this.userId),
-      ]);
+      const [progRes, recRes, extRes, profRes, customRes, recProgRes, recSessRes] =
+        await Promise.all([
+          this.supabase
+            .from("user_question_progress")
+            .select("*")
+            .eq("user_id", this.userId),
+          this.supabase
+            .from("recognition_attempts")
+            .select("*")
+            .eq("user_id", this.userId)
+            .order("attempted_at", { ascending: false }),
+          this.supabase
+            .from("external_platform_profiles")
+            .select("*")
+            .eq("user_id", this.userId),
+          this.supabase
+            .from("profiles")
+            .select("target_leetcode_per_pattern, target_codeforces_per_pattern")
+            .eq("id", this.userId)
+            .maybeSingle(),
+          this.supabase
+            .from("user_custom_questions")
+            .select("*")
+            .eq("user_id", this.userId),
+          this.supabase
+            .from("user_recognition_progress")
+            .select("*")
+            .eq("user_id", this.userId),
+          this.supabase
+            .from("recognition_sessions")
+            .select("*")
+            .eq("user_id", this.userId),
+        ]);
 
       for (const row of progRes.data ?? []) {
         const metaUnpacked = unpackSolvedMeta(row.personal_notes);
@@ -476,16 +535,140 @@ export class SupabaseRepository implements DsaRepository {
         };
       }
 
-      recognitionAttempts = (recRes.data ?? []).map((r) => ({
-        id: r.id,
-        userId: r.user_id,
-        questionId: r.question_id,
-        expectedTopicPatternId: r.expected_topic_pattern_id,
-        guessedTopicId: r.guessed_topic_id,
-        guessedPatternId: r.guessed_pattern_id,
-        isCorrect: r.is_correct,
-        attemptedAt: r.attempted_at,
-      }));
+      const challengeById = new Map(patternRecognitionQuestions.map((c) => [c.id, c]));
+      const challengeByQAndTp = new Map(
+        patternRecognitionQuestions
+          .filter((c) => Boolean(c.questionId))
+          .map((c) => [`${c.questionId}::${c.topicPatternId}`, c])
+      );
+      const challengeByQId = new Map(
+        patternRecognitionQuestions
+          .filter((c) => Boolean(c.questionId))
+          .map((c) => [c.questionId as string, c])
+      );
+
+      recognitionAttempts = (recRes.data ?? []).map((r) => {
+        const mappedChallenge =
+          (r.challenge_id ? challengeById.get(r.challenge_id) : undefined) ??
+          (r.question_id
+            ? challengeByQAndTp.get(`${r.question_id}::${r.expected_topic_pattern_id}`) ??
+              challengeByQId.get(r.question_id)
+            : undefined);
+        return {
+          id: r.id,
+          userId: r.user_id,
+          questionId: r.question_id ?? mappedChallenge?.id ?? "",
+          challengeId: r.challenge_id ?? mappedChallenge?.id ?? null,
+          expectedTopicPatternId: r.expected_topic_pattern_id,
+          guessedTopicId: r.guessed_topic_id,
+          guessedPatternId: r.guessed_pattern_id,
+          isCorrect: r.is_correct,
+          attemptNumber: typeof r.attempt_number === "number" ? r.attempt_number : 1,
+          sessionId: r.session_id ?? null,
+          clientRequestId: r.client_request_id ?? null,
+          attemptedAt: r.attempted_at,
+        };
+      });
+
+      const hasRecProgTable = !recProgRes.error;
+      if (hasRecProgTable) {
+        for (const rp of recProgRes.data ?? []) {
+          recognitionProgressByChallengeId[rp.challenge_id] = {
+            userId: rp.user_id,
+            challengeId: rp.challenge_id,
+            questionId: rp.question_id ?? null,
+            topicId: rp.topic_id,
+            topicPatternId: rp.topic_pattern_id,
+            attemptCount: rp.attempt_count ?? 0,
+            correctCount: rp.correct_count ?? 0,
+            latestGuessedPatternId: rp.latest_guessed_pattern_id ?? null,
+            latestIsCorrect: typeof rp.latest_is_correct === "boolean" ? rp.latest_is_correct : null,
+            lastAttemptedAt: rp.last_attempted_at ?? null,
+            isSolved: Boolean(rp.is_solved),
+            solvedAt: rp.solved_at ?? null,
+            updatedAt: rp.updated_at,
+          };
+        }
+      }
+
+      // Synthesize/fill progress from recognition_attempts if summary rows are missing
+      const localBackup = readLocalRecognitionBackup(this.userId);
+      const ascAttempts = [...recognitionAttempts].sort(
+        (a, b) => new Date(a.attemptedAt).getTime() - new Date(b.attemptedAt).getTime()
+      );
+      for (const att of ascAttempts) {
+        const cid = att.challengeId ?? att.questionId;
+        if (!cid) continue;
+        const ch = challengeById.get(cid);
+        const existing = recognitionProgressByChallengeId[cid];
+        if (existing) continue;
+        const solvedMeta = localBackup.solvedByChallengeId[cid];
+        const matchingForCid = ascAttempts.filter((x) => (x.challengeId ?? x.questionId) === cid);
+        const latest = matchingForCid[matchingForCid.length - 1];
+        recognitionProgressByChallengeId[cid] = {
+          userId: this.userId,
+          challengeId: cid,
+          questionId: ch?.questionId ?? att.questionId ?? null,
+          topicId: ch?.topicId ?? att.guessedTopicId,
+          topicPatternId: att.expectedTopicPatternId,
+          attemptCount: matchingForCid.length,
+          correctCount: matchingForCid.filter((x) => x.isCorrect).length,
+          latestGuessedPatternId: latest?.guessedPatternId ?? null,
+          latestIsCorrect: latest?.isCorrect ?? null,
+          lastAttemptedAt: latest?.attemptedAt ?? null,
+          isSolved: Boolean(solvedMeta?.isSolved),
+          solvedAt: solvedMeta?.solvedAt ?? null,
+          updatedAt: latest?.attemptedAt ?? new Date().toISOString(),
+        };
+      }
+
+      if (!hasRecProgTable) {
+        for (const [cid, solvedMeta] of Object.entries(localBackup.solvedByChallengeId)) {
+          if (solvedMeta.isSolved && !recognitionProgressByChallengeId[cid]) {
+            const ch = challengeById.get(cid);
+            if (!ch) continue;
+            recognitionProgressByChallengeId[cid] = {
+              userId: this.userId,
+              challengeId: cid,
+              questionId: ch.questionId ?? null,
+              topicId: ch.topicId,
+              topicPatternId: ch.topicPatternId,
+              attemptCount: 0,
+              correctCount: 0,
+              latestGuessedPatternId: null,
+              latestIsCorrect: null,
+              lastAttemptedAt: null,
+              isSolved: true,
+              solvedAt: solvedMeta.solvedAt,
+              updatedAt: solvedMeta.solvedAt ?? new Date().toISOString(),
+            };
+          }
+        }
+      }
+
+      if (!recSessRes.error) {
+        for (const rs of recSessRes.data ?? []) {
+          recognitionSessionsByScope[rs.scope_key] = {
+            id: rs.id,
+            userId: rs.user_id,
+            scopeKey: rs.scope_key,
+            selectedTopicSlug: rs.selected_topic_slug ?? "all",
+            selectedPatternId: rs.selected_pattern_id ?? "all",
+            statusFilter: (rs.status_filter ?? "unattempted") as RecognitionStatusFilter,
+            difficultyFilter: rs.difficulty_filter ?? "all",
+            shuffleMode: Boolean(rs.shuffle_mode),
+            shuffleSeed: typeof rs.shuffle_seed === "number" ? rs.shuffle_seed : 2026,
+            includeAttempted: Boolean(rs.include_attempted),
+            questionSequence: Array.isArray(rs.question_sequence) ? rs.question_sequence : [],
+            currentChallengeId: rs.current_challenge_id ?? null,
+            currentPosition: typeof rs.current_position === "number" ? rs.current_position : 0,
+            isCompleted: Boolean(rs.is_completed),
+            updatedAt: rs.updated_at,
+          };
+        }
+      } else {
+        Object.assign(recognitionSessionsByScope, localBackup.sessionsByScope);
+      }
 
       externalProfiles = (extRes.data ?? []).map((r) => ({
         platform: r.platform,
@@ -579,6 +762,8 @@ export class SupabaseRepository implements DsaRepository {
       progressByQuestionId,
       patternMasteryByTopicPatternId,
       recognitionAttempts,
+      recognitionProgressByChallengeId,
+      recognitionSessionsByScope,
       externalProfiles,
       curationTargets,
     };
@@ -908,69 +1093,356 @@ export class SupabaseRepository implements DsaRepository {
     return this.snapshot;
   }
 
-  recordRecognitionAttempt(params: {
+  private buildAttemptAndOptimisticState(params: {
     questionId: string;
+    challengeId?: string | null;
     expectedTopicPatternId: string;
     guessedTopicId: string;
     guessedPatternId: string;
-  }): { snapshot: DsaSnapshot; attempt: RecognitionAttempt } {
+    isCorrectOverride?: boolean;
+    sessionId?: string | null;
+    clientRequestId?: string | null;
+  }) {
+    if (params.clientRequestId) {
+      const dup = this.snapshot.recognitionAttempts.find(
+        (a) => a.clientRequestId === params.clientRequestId
+      );
+      if (dup) {
+        return { attempt: dup, deduplicated: true as const };
+      }
+    }
+
     const expectedTp = this.snapshot.topicPatterns.find(
       (tp) => tp.id === params.expectedTopicPatternId
     );
-    const isCorrect = Boolean(
-      expectedTp &&
-      expectedTp.topicId === params.guessedTopicId &&
-      expectedTp.patternId === params.guessedPatternId
-    );
+    const challenge = params.challengeId
+      ? this.snapshot.patternRecognitionQuestions.find((c) => c.id === params.challengeId)
+      : this.snapshot.patternRecognitionQuestions.find(
+          (c) => c.id === params.questionId || c.questionId === params.questionId
+        );
+
+    const isCorrect =
+      typeof params.isCorrectOverride === "boolean"
+        ? params.isCorrectOverride
+        : challenge
+          ? challenge.correctPatternId === params.guessedPatternId ||
+            challenge.options.some(
+              (o) =>
+                o.patternId === params.guessedPatternId &&
+                o.patternName === challenge.correctPatternName
+            )
+          : Boolean(
+              expectedTp &&
+                expectedTp.topicId === params.guessedTopicId &&
+                expectedTp.patternId === params.guessedPatternId
+            );
+
+    const cid = challenge?.id ?? params.challengeId ?? params.questionId;
+    const prevProg = (this.snapshot.recognitionProgressByChallengeId ?? {})[cid];
+    const priorAttemptsCount = this.snapshot.recognitionAttempts.filter(
+      (a) => (a.challengeId ?? a.questionId) === cid
+    ).length;
+    const attemptNumber = Math.max(priorAttemptsCount, prevProg?.attemptCount ?? 0) + 1;
+    const now = new Date().toISOString();
 
     const attempt: RecognitionAttempt = {
       id: crypto.randomUUID(),
       userId: this.userId ?? "anonymous",
       questionId: params.questionId,
+      challengeId: challenge?.id ?? params.challengeId ?? null,
       expectedTopicPatternId: params.expectedTopicPatternId,
       guessedTopicId: params.guessedTopicId,
       guessedPatternId: params.guessedPatternId,
       isCorrect,
-      attemptedAt: new Date().toISOString(),
+      attemptNumber,
+      sessionId: params.sessionId ?? null,
+      clientRequestId: params.clientRequestId ?? null,
+      attemptedAt: now,
+    };
+
+    const nextProgress: UserRecognitionProgress = {
+      userId: this.userId ?? "anonymous",
+      challengeId: cid,
+      questionId: challenge?.questionId ?? null,
+      topicId: challenge?.topicId ?? params.guessedTopicId,
+      topicPatternId: params.expectedTopicPatternId,
+      attemptCount: attemptNumber,
+      correctCount: (prevProg?.correctCount ?? 0) + (isCorrect ? 1 : 0),
+      latestGuessedPatternId: params.guessedPatternId,
+      latestIsCorrect: isCorrect,
+      lastAttemptedAt: now,
+      isSolved: prevProg?.isSolved ?? false,
+      solvedAt: prevProg?.solvedAt ?? null,
+      updatedAt: now,
     };
 
     this.snapshot = {
       ...this.snapshot,
       recognitionAttempts: [attempt, ...this.snapshot.recognitionAttempts],
+      recognitionProgressByChallengeId: {
+        ...(this.snapshot.recognitionProgressByChallengeId ?? {}),
+        [cid]: nextProgress,
+      },
     };
 
-    if (this.userId) {
-      const isExistingQuestion = this.snapshot.questions.some((q) => q.id === attempt.questionId);
-      const challenge = this.snapshot.patternRecognitionQuestions.find(
-        (c) => c.id === attempt.questionId
-      );
-      const resolvedQuestionId = isExistingQuestion
-        ? attempt.questionId
-        : challenge?.questionId ?? null;
-      const isUuid = (val: string | null | undefined) =>
-        Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+    return { attempt, nextProgress, challenge, deduplicated: false as const };
+  }
 
-      if (resolvedQuestionId || (challenge && isUuid(challenge.id))) {
-        void this.supabase
-          .from("recognition_attempts")
-          .insert({
-            id: attempt.id,
-            user_id: this.userId,
-            question_id: resolvedQuestionId,
-            ...(challenge && isUuid(challenge.id) ? { challenge_id: challenge.id } : {}),
-            expected_topic_pattern_id: attempt.expectedTopicPatternId,
-            guessed_topic_id: attempt.guessedTopicId,
-            guessed_pattern_id: attempt.guessedPatternId,
-            is_correct: attempt.isCorrect,
-            attempted_at: attempt.attemptedAt,
-          })
-          .then(({ error }) => {
-            if (error) this.onAsyncError?.(error.message);
-          });
+  private async persistRecognitionAttemptToDb(
+    attempt: RecognitionAttempt,
+    nextProgress: UserRecognitionProgress,
+    challenge: PatternRecognitionQuestion | undefined
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.userId) return { ok: true };
+
+    const isUuid = (val: string | null | undefined) =>
+      Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+
+    const isExistingQuestion = this.snapshot.questions.some((q) => q.id === attempt.questionId);
+    const resolvedQuestionId = isExistingQuestion
+      ? attempt.questionId
+      : isUuid(challenge?.questionId)
+        ? (challenge?.questionId as string)
+        : null;
+    const resolvedChallengeId = isUuid(attempt.challengeId)
+      ? (attempt.challengeId as string)
+      : challenge && isUuid(challenge.id)
+        ? challenge.id
+        : null;
+
+    if (!resolvedQuestionId && !resolvedChallengeId) {
+      return { ok: false, error: "Challenge UUID could not be resolved for Supabase persistence." };
+    }
+
+    this.onSyncStart?.();
+    const baseRow = {
+      id: attempt.id,
+      user_id: this.userId,
+      question_id: resolvedQuestionId,
+      ...(resolvedChallengeId ? { challenge_id: resolvedChallengeId } : {}),
+      expected_topic_pattern_id: attempt.expectedTopicPatternId,
+      guessed_topic_id: attempt.guessedTopicId,
+      guessed_pattern_id: attempt.guessedPatternId,
+      is_correct: attempt.isCorrect,
+      attempted_at: attempt.attemptedAt,
+    };
+
+    const fullRow = {
+      ...baseRow,
+      attempt_number: attempt.attemptNumber ?? 1,
+      ...(isUuid(attempt.sessionId) ? { session_id: attempt.sessionId } : {}),
+      ...(attempt.clientRequestId ? { client_request_id: attempt.clientRequestId } : {}),
+    };
+
+    let { error } = await this.supabase.from("recognition_attempts").insert(fullRow);
+    if (error && isMissingSchemaError(error.message)) {
+      const retry = await this.supabase.from("recognition_attempts").insert(baseRow);
+      error = retry.error;
+    }
+
+    if (error) {
+      if (error.message.includes("duplicate key") || error.code === "23505") {
+        this.onSyncSuccess?.();
+        return { ok: true };
+      }
+      this.onAsyncError?.(error.message);
+      return { ok: false, error: error.message };
+    }
+
+    if (resolvedChallengeId && isUuid(nextProgress.topicId) && isUuid(nextProgress.topicPatternId)) {
+      const { error: progError } = await this.supabase.from("user_recognition_progress").upsert(
+        {
+          user_id: this.userId,
+          challenge_id: resolvedChallengeId,
+          question_id: resolvedQuestionId,
+          topic_id: nextProgress.topicId,
+          topic_pattern_id: nextProgress.topicPatternId,
+          attempt_count: nextProgress.attemptCount,
+          correct_count: nextProgress.correctCount,
+          latest_guessed_pattern_id: isUuid(nextProgress.latestGuessedPatternId)
+            ? nextProgress.latestGuessedPatternId
+            : null,
+          latest_is_correct: nextProgress.latestIsCorrect,
+          last_attempted_at: nextProgress.lastAttemptedAt,
+          is_solved: nextProgress.isSolved,
+          solved_at: nextProgress.solvedAt,
+        },
+        { onConflict: "user_id,challenge_id" }
+      );
+      if (progError && !isMissingSchemaError(progError.message)) {
+        this.onAsyncError?.(progError.message);
+        return { ok: false, error: progError.message };
       }
     }
 
-    return { snapshot: this.snapshot, attempt };
+    this.onSyncSuccess?.();
+    return { ok: true };
+  }
+
+  recordRecognitionAttempt(params: {
+    questionId: string;
+    challengeId?: string | null;
+    expectedTopicPatternId: string;
+    guessedTopicId: string;
+    guessedPatternId: string;
+    isCorrectOverride?: boolean;
+    sessionId?: string | null;
+    clientRequestId?: string | null;
+  }): { snapshot: DsaSnapshot; attempt: RecognitionAttempt } {
+    const built = this.buildAttemptAndOptimisticState(params);
+    if (!built.deduplicated && built.nextProgress && this.userId) {
+      void this.persistRecognitionAttemptToDb(built.attempt, built.nextProgress, built.challenge);
+    }
+    return { snapshot: this.snapshot, attempt: built.attempt };
+  }
+
+  async recordRecognitionAttemptAsync(params: {
+    questionId: string;
+    challengeId?: string | null;
+    expectedTopicPatternId: string;
+    guessedTopicId: string;
+    guessedPatternId: string;
+    isCorrectOverride?: boolean;
+    sessionId?: string | null;
+    clientRequestId?: string | null;
+  }): Promise<{ snapshot: DsaSnapshot; attempt: RecognitionAttempt; ok: boolean; error?: string }> {
+    const built = this.buildAttemptAndOptimisticState(params);
+    if (built.deduplicated || !built.nextProgress) {
+      return { snapshot: this.snapshot, attempt: built.attempt, ok: true };
+    }
+    const res = await this.persistRecognitionAttemptToDb(
+      built.attempt,
+      built.nextProgress,
+      built.challenge
+    );
+    return { snapshot: this.snapshot, attempt: built.attempt, ok: res.ok, error: res.error };
+  }
+
+  async toggleRecognitionSolved(
+    challengeId: string,
+    isSolved: boolean
+  ): Promise<{ snapshot: DsaSnapshot; ok: boolean; error?: string }> {
+    if (!this.userId) {
+      return { snapshot: this.snapshot, ok: false, error: "Sign in to save solved status." };
+    }
+    const challenge = this.snapshot.patternRecognitionQuestions.find((c) => c.id === challengeId);
+    if (!challenge) {
+      return { snapshot: this.snapshot, ok: false, error: "Challenge not found." };
+    }
+
+    const prev = (this.snapshot.recognitionProgressByChallengeId ?? {})[challengeId];
+    const now = new Date().toISOString();
+    const solvedAt = isSolved ? now : null;
+    const next: UserRecognitionProgress = {
+      userId: this.userId,
+      challengeId,
+      questionId: prev?.questionId ?? challenge.questionId ?? null,
+      topicId: prev?.topicId ?? challenge.topicId,
+      topicPatternId: prev?.topicPatternId ?? challenge.topicPatternId,
+      attemptCount: prev?.attemptCount ?? 0,
+      correctCount: prev?.correctCount ?? 0,
+      latestGuessedPatternId: prev?.latestGuessedPatternId ?? null,
+      latestIsCorrect: prev?.latestIsCorrect ?? null,
+      lastAttemptedAt: prev?.lastAttemptedAt ?? null,
+      isSolved,
+      solvedAt,
+      updatedAt: now,
+    };
+
+    this.snapshot = {
+      ...this.snapshot,
+      recognitionProgressByChallengeId: {
+        ...(this.snapshot.recognitionProgressByChallengeId ?? {}),
+        [challengeId]: next,
+      },
+    };
+
+    // Always keep user-scoped local fallback updated cleanly
+    const backup = readLocalRecognitionBackup(this.userId);
+    backup.solvedByChallengeId[challengeId] = { isSolved, solvedAt };
+    writeLocalRecognitionBackup(this.userId, backup);
+
+    this.onSyncStart?.();
+    const { error } = await this.supabase.from("user_recognition_progress").upsert(
+      {
+        user_id: this.userId,
+        challenge_id: challengeId,
+        question_id: next.questionId,
+        topic_id: next.topicId,
+        topic_pattern_id: next.topicPatternId,
+        attempt_count: next.attemptCount,
+        correct_count: next.correctCount,
+        latest_guessed_pattern_id: next.latestGuessedPatternId,
+        latest_is_correct: next.latestIsCorrect,
+        last_attempted_at: next.lastAttemptedAt,
+        is_solved: isSolved,
+        solved_at: solvedAt,
+      },
+      { onConflict: "user_id,challenge_id" }
+    );
+
+    if (error) {
+      if (isMissingSchemaError(error.message)) {
+        this.onSyncSuccess?.();
+        return { snapshot: this.snapshot, ok: true };
+      }
+      this.onAsyncError?.(error.message);
+      return { snapshot: this.snapshot, ok: false, error: error.message };
+    }
+
+    this.onSyncSuccess?.();
+    return { snapshot: this.snapshot, ok: true };
+  }
+
+  async saveRecognitionSession(
+    session: Omit<RecognitionSessionState, "userId" | "updatedAt">
+  ): Promise<{ snapshot: DsaSnapshot; ok: boolean; error?: string }> {
+    if (!this.userId) {
+      return { snapshot: this.snapshot, ok: false, error: "Sign in to save session state." };
+    }
+    const now = new Date().toISOString();
+    const full: RecognitionSessionState = {
+      ...session,
+      userId: this.userId,
+      updatedAt: now,
+    };
+
+    this.snapshot = {
+      ...this.snapshot,
+      recognitionSessionsByScope: {
+        ...(this.snapshot.recognitionSessionsByScope ?? {}),
+        [session.scopeKey]: full,
+      },
+    };
+
+    const backup = readLocalRecognitionBackup(this.userId);
+    backup.sessionsByScope[session.scopeKey] = full;
+    writeLocalRecognitionBackup(this.userId, backup);
+
+    const { error } = await this.supabase.from("recognition_sessions").upsert(
+      {
+        id: session.id,
+        user_id: this.userId,
+        scope_key: session.scopeKey,
+        selected_topic_slug: session.selectedTopicSlug,
+        selected_pattern_id: session.selectedPatternId,
+        status_filter: session.statusFilter,
+        difficulty_filter: session.difficultyFilter,
+        shuffle_mode: session.shuffleMode,
+        shuffle_seed: session.shuffleSeed,
+        include_attempted: session.includeAttempted,
+        question_sequence: session.questionSequence,
+        current_challenge_id: session.currentChallengeId,
+        current_position: session.currentPosition,
+        is_completed: session.isCompleted,
+      },
+      { onConflict: "user_id,scope_key" }
+    );
+
+    if (error && !isMissingSchemaError(error.message)) {
+      return { snapshot: this.snapshot, ok: false, error: error.message };
+    }
+    return { snapshot: this.snapshot, ok: true };
   }
 
   saveExternalProfile(profile: ExternalPlatformProfile): DsaSnapshot {

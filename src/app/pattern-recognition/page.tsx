@@ -7,23 +7,34 @@ import { useDsa } from "@/context/DsaContext";
 import { calculateRecognitionStats } from "@/domain/progress";
 import { calculateDetailedRecognitionBreakdown } from "@/domain/recognitionQuiz";
 import { PatternRecognitionQuiz } from "@/components/patterns/PatternRecognitionQuiz";
+import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 
 function PatternRecognitionContent() {
-  const { snapshot } = useDsa();
+  const { snapshot, isGuest, loadState, loadError, retryLoad } = useDsa();
   const searchParams = useSearchParams();
   const initialTopicSlug = searchParams.get("topic") ?? "all";
+  const progressByChallengeId = snapshot.recognitionProgressByChallengeId ?? {};
 
   const stats = calculateRecognitionStats(
     snapshot.recognitionAttempts,
     snapshot.topicPatterns,
     snapshot.topics,
-    snapshot.patterns
+    snapshot.patterns,
+    progressByChallengeId
   );
   const breakdown = calculateDetailedRecognitionBreakdown(
     snapshot.recognitionAttempts,
     snapshot.patternRecognitionQuestions,
-    snapshot.topics
+    snapshot.topics,
+    progressByChallengeId,
+    snapshot.patterns
   );
+
+  if (loadState === "error") {
+    return <DsaErrorState message={loadError} onRetry={retryLoad} />;
+  }
+
+  const patternBreakdownWithAttempts = breakdown.byPattern.filter((p) => p.attempts > 0);
 
   return (
     <div className="space-y-5 pb-8 sm:space-y-8 sm:pb-12">
@@ -40,24 +51,41 @@ function PatternRecognitionContent() {
           </h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-1.5 sm:text-base">
             Diagnose the underlying pattern from constraints and signals before revealing the
-            solving approach.
+            solving approach. Starts from your unattempted questions automatically.
           </p>
         </div>
 
-        <div className="surface-panel flex w-full items-center justify-around gap-4 rounded-[10px] px-4 py-2.5 text-xs sm:w-auto sm:gap-6 sm:px-5 sm:py-3">
+        <div className="surface-panel grid w-full grid-cols-2 gap-3 rounded-[10px] px-4 py-2.5 text-xs sm:flex sm:w-auto sm:items-center sm:gap-5 sm:px-5 sm:py-3">
           <div>
-            <div className="text-[11px] text-[var(--text-secondary)] sm:text-xs">Accuracy</div>
+            <div className="text-[11px] text-[var(--text-secondary)]">Attempt Accuracy</div>
             <div className="font-serif text-xl text-[var(--text)] sm:text-2xl">
-              {stats.accuracyPercent}%
+              {isGuest ? "0%" : `${breakdown.overallAccuracyPercent}%`}
+            </div>
+            <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+              {isGuest ? "0/0" : `${breakdown.correctAttempts}/${breakdown.totalAttempts}`} tries
             </div>
           </div>
-          <div className="h-7 w-px bg-[var(--border)] sm:h-8" />
+          <div className="hidden h-8 w-px bg-[var(--border)] sm:block" />
           <div>
-            <div className="text-[11px] text-[var(--text-secondary)] sm:text-xs">
-              Correct / Total
-            </div>
+            <div className="text-[11px] text-[var(--text-secondary)]">Questions Attempted</div>
             <div className="font-serif text-xl text-[var(--accent)] sm:text-2xl">
-              {stats.correctAttempts}/{stats.totalAttempts}
+              {isGuest ? 0 : breakdown.uniqueAttempted}/{breakdown.totalQuestions}
+            </div>
+            <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+              {isGuest ? breakdown.totalQuestions : breakdown.unattemptedCount} left
+            </div>
+          </div>
+          <div className="hidden h-8 w-px bg-[var(--border)] sm:block" />
+          <div>
+            <div className="text-[11px] text-[var(--text-secondary)]">Latest Correct / Miss</div>
+            <div className="font-serif text-xl text-[var(--text)] sm:text-2xl">
+              {isGuest ? 0 : breakdown.latestCorrectCount} /{" "}
+              <span className="text-[var(--status-revision-fg)]">
+                {isGuest ? 0 : breakdown.latestIncorrectCount}
+              </span>
+            </div>
+            <div className="font-mono text-[10px] text-[var(--text-secondary)]">
+              {isGuest ? 0 : breakdown.solvedCount} marked solved
             </div>
           </div>
         </div>
@@ -84,7 +112,10 @@ function PatternRecognitionContent() {
                     {row.attempts > 0 ? `${row.accuracyPercent}%` : "—"}
                   </div>
                   <div className="font-mono text-[10px] text-[var(--text-secondary)]">
-                    {row.correct}/{row.attempts}
+                    {row.correct}/{row.attempts} tries
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                    {row.uniqueAttempted}/{row.totalQuestions} done
                   </div>
                 </div>
               ))}
@@ -95,21 +126,53 @@ function PatternRecognitionContent() {
             <h2 className="text-lg text-[var(--text)]">Topic Coverage &amp; Accuracy</h2>
             <ul className="mt-3 divide-y divide-[var(--border)] text-xs">
               {breakdown.byMainArea.map((grp) => (
-                <li key={grp.groupKey} className="flex items-center justify-between py-2">
+                <li key={grp.groupKey} className="flex items-center justify-between gap-2 py-2">
                   <div className="min-w-0">
                     <div className="truncate font-medium text-[var(--text)]">
                       {grp.groupTitle}
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)]">
-                      {grp.totalQuestions} MCQs available
+                      {grp.uniqueAttempted}/{grp.totalQuestions} attempted · {grp.solvedCount} solved
                     </div>
                   </div>
                   <span className="shrink-0 font-mono text-[11px] text-[var(--text-secondary)]">
-                    {grp.attempts > 0 ? `${grp.correct}/${grp.attempts} (${grp.accuracyPercent}%)` : "Unattempted"}
+                    {grp.attempts > 0
+                      ? `${grp.correct}/${grp.attempts} (${grp.accuracyPercent}%)`
+                      : "Unattempted"}
                   </span>
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div className="surface-panel rounded-[10px] p-5">
+            <h2 className="text-lg text-[var(--text)]">Pattern Accuracy</h2>
+            {patternBreakdownWithAttempts.length === 0 ? (
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">
+                Submit pattern recognition answers to view per-pattern accuracy.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[var(--border)] text-xs">
+                {patternBreakdownWithAttempts.slice(0, 10).map((pat) => (
+                  <li
+                    key={pat.topicPatternId}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-medium text-[var(--text)]">
+                        {pat.patternName}
+                      </div>
+                      <div className="text-[11px] text-[var(--text-secondary)]">
+                        {pat.topicName} · {pat.uniqueAttempted}/{pat.totalQuestions} MCQs
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono text-[11px] text-[var(--text)]">
+                      {pat.accuracyPercent}% ({pat.correct}/{pat.attempts})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="surface-panel rounded-[10px] p-5">
@@ -123,11 +186,13 @@ function PatternRecognitionContent() {
               </p>
             ) : (
               <ul className="mt-4 divide-y divide-[var(--border)] text-xs">
-                {stats.weakPatterns.map((wp) => (
+                {stats.weakPatterns.slice(0, 8).map((wp) => (
                   <li key={wp.topicPatternId} className="flex items-center justify-between py-2.5">
                     <div>
                       <div className="font-medium text-[var(--text)]">{wp.patternName}</div>
-                      <div className="text-[var(--text-secondary)]">{wp.topicName}</div>
+                      <div className="text-[11px] text-[var(--text-secondary)]">
+                        {wp.topicName}
+                      </div>
                     </div>
                     <span className="rounded bg-[var(--status-revision-bg)] px-2 py-0.5 font-mono text-[var(--status-revision-fg)]">
                       {wp.mistakes} miss{wp.mistakes > 1 ? "es" : ""}
@@ -147,9 +212,7 @@ export default function PatternRecognitionPage() {
   return (
     <Suspense
       fallback={
-        <div className="surface-panel rounded-[12px] p-8 text-sm text-[var(--text-secondary)]">
-          Loading pattern recognition challenges...
-        </div>
+        <DsaLoadingState label="Loading pattern recognition workspace..." variant="cards" count={3} />
       }
     >
       <PatternRecognitionContent />

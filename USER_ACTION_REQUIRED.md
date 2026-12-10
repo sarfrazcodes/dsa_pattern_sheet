@@ -41,9 +41,9 @@ This checklist separates everything **already completed in code and database** f
 - **Why not auto-filled:** GrabDSA never invents unverified company tags. If you want broader coverage for companies like `Apple`, `Netflix`, `Meta`, `Bloomberg`, or `Uber`, gather verified platform/source evidence and insert rows into `public.question_companies` via Supabase SQL Editor or CSV import (with accurate `evidence_source_url`, `evidence_type`, and `verification_status`).
 - **Redeploy needed:** No — `/practice` reads live company associations directly from Supabase (`publicPractice.ts` caches landing pages cleanly up to `revalidate = 3600`).
 
-### 4. Finish Running Pattern Recognition MCQ Batches in Supabase SQL Editor (If Not Already Complete)
-- **What:** Execute any remaining batch files among [`supabase/seed/pattern_recognition_batch_01.sql`](supabase/seed/pattern_recognition_batch_01.sql) through [`pattern_recognition_batch_10.sql`](supabase/seed/pattern_recognition_batch_10.sql) one by one in **Supabase Dashboard → SQL Editor** so all `472` MCQs + rich reasoning columns are updated cleanly in Postgres.
-- **How to verify:** Run `SELECT difficulty, count(*) FROM public.pattern_recognition_questions GROUP BY 1;` in Supabase SQL Editor and confirm `472` total rows (`easy: 60, medium: 302, hard: 110`).
+### 4. Apply Pattern Recognition Persistence Migration (`011`) in Supabase SQL Editor
+- **What:** Run [`supabase/migrations/011_recognition_persistence_and_sessions.sql`](supabase/migrations/011_recognition_persistence_and_sessions.sql) once in **Supabase Dashboard → SQL Editor**.
+- **Why:** Adds `attempt_number`, `session_id`, and `client_request_id` uniqueness on `recognition_attempts`, creates `user_recognition_progress` (explicit Solved toggle + summary counts) and `recognition_sessions` (cross-device resume cursor), and backfills any historical `recognition_attempts` where `challenge_id` was `NULL`. *(Live DB already has `472` published MCQs; attempt history persistence already saves immediately, and running `011` enables full Postgres sync for Solved flags & session cursors across devices.)*
 
 ### 5. Deploy & Complete Search Engine Setup (Google Search Console, Bing, `OAI-SearchBot`)
 - **Push to production:** Run `git push origin main` and confirm Vercel build finishes with status **Ready**.

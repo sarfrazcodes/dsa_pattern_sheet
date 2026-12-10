@@ -16,6 +16,7 @@ import type {
   NewQuestionInput,
   ProgressStatus,
   RecognitionAttempt,
+  RecognitionSessionState,
 } from "@/domain/types";
 import { useAuth } from "@/context/AuthContext";
 import { createClient } from "@/lib/supabase/client";
@@ -59,10 +60,31 @@ interface DsaContextValue {
   deleteQuestion: (questionId: string) => void;
   recordRecognitionAttempt: (params: {
     questionId: string;
+    challengeId?: string | null;
     expectedTopicPatternId: string;
     guessedTopicId: string;
     guessedPatternId: string;
+    isCorrectOverride?: boolean;
+    sessionId?: string | null;
+    clientRequestId?: string | null;
   }) => RecognitionAttempt | null;
+  recordRecognitionAttemptAsync: (params: {
+    questionId: string;
+    challengeId?: string | null;
+    expectedTopicPatternId: string;
+    guessedTopicId: string;
+    guessedPatternId: string;
+    isCorrectOverride?: boolean;
+    sessionId?: string | null;
+    clientRequestId?: string | null;
+  }) => Promise<{ ok: boolean; attempt?: RecognitionAttempt; error?: string }>;
+  toggleRecognitionSolved: (
+    challengeId: string,
+    isSolved: boolean
+  ) => Promise<{ ok: boolean; error?: string }>;
+  saveRecognitionSession: (
+    session: Omit<RecognitionSessionState, "userId" | "updatedAt">
+  ) => Promise<{ ok: boolean; error?: string }>;
   saveExternalProfile: (profile: ExternalPlatformProfile) => void;
   updateCurationTargets: (targets: CurationTargets) => void;
   confirmPatternMastery: (topicPatternId: string) => void;
@@ -83,6 +105,8 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
           ...seed,
           progressByQuestionId: {},
           recognitionAttempts: [],
+          recognitionProgressByChallengeId: {},
+          recognitionSessionsByScope: {},
         }
       : seed;
   });
@@ -264,6 +288,54 @@ export function DsaProvider({ children }: { children: React.ReactNode }) {
         const result = repo.recordRecognitionAttempt(params);
         setSnapshot(result.snapshot);
         return result.attempt;
+      },
+      recordRecognitionAttemptAsync: async (params) => {
+        if (isGuest) {
+          openAuthPrompt("record pattern recognition attempts");
+          return { ok: false, error: "Sign in required to save attempts." };
+        }
+        if (!repo) {
+          return { ok: false, error: "Workspace is still loading. Please retry." };
+        }
+        setSyncError(null);
+        setSyncStatus("saving");
+        if (repo.recordRecognitionAttemptAsync) {
+          const result = await repo.recordRecognitionAttemptAsync(params);
+          setSnapshot(result.snapshot);
+          if (result.ok) {
+            setSyncStatus("saved");
+            setLastSavedAt(new Date().toISOString());
+          } else {
+            setSyncStatus("error");
+          }
+          return { ok: result.ok, attempt: result.attempt, error: result.error };
+        }
+        const syncRes = repo.recordRecognitionAttempt(params);
+        setSnapshot(syncRes.snapshot);
+        setSyncStatus("saved");
+        setLastSavedAt(new Date().toISOString());
+        return { ok: true, attempt: syncRes.attempt };
+      },
+      toggleRecognitionSolved: async (challengeId, isSolved) => {
+        if (isGuest) {
+          openAuthPrompt("mark recognition questions solved");
+          return { ok: false, error: "Sign in required." };
+        }
+        if (!repo || !repo.toggleRecognitionSolved) {
+          return { ok: false, error: "Repository not ready yet." };
+        }
+        setSyncError(null);
+        const result = await repo.toggleRecognitionSolved(challengeId, isSolved);
+        setSnapshot(result.snapshot);
+        return { ok: result.ok, error: result.error };
+      },
+      saveRecognitionSession: async (session) => {
+        if (isGuest || !repo || !repo.saveRecognitionSession) {
+          return { ok: false };
+        }
+        const result = await repo.saveRecognitionSession(session);
+        setSnapshot(result.snapshot);
+        return { ok: result.ok, error: result.error };
       },
       saveExternalProfile: (extProfile) => {
         if (isGuest) {

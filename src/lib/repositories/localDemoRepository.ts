@@ -6,7 +6,9 @@ import type {
   ProgressStatus,
   Question,
   RecognitionAttempt,
+  RecognitionSessionState,
   UserQuestionProgress,
+  UserRecognitionProgress,
 } from "@/domain/types";
 import { enrichQuestionsAndCompanies } from "@/lib/curriculum/enrichQuestions";
 import { SEED_PATTERNS, SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
@@ -41,6 +43,8 @@ export function createInitialSeedSnapshot(): DsaSnapshot {
     progressByQuestionId: structuredClone(SEED_DEMO_PROGRESS),
     patternMasteryByTopicPatternId: {},
     recognitionAttempts: structuredClone(SEED_RECOGNITION_ATTEMPTS),
+    recognitionProgressByChallengeId: {},
+    recognitionSessionsByScope: {},
     externalProfiles: [],
     curationTargets: {
       leetcodePerPattern: 12,
@@ -275,36 +279,164 @@ export class LocalDemoRepository implements DsaRepository {
 
   recordRecognitionAttempt(params: {
     questionId: string;
+    challengeId?: string | null;
     expectedTopicPatternId: string;
     guessedTopicId: string;
     guessedPatternId: string;
+    isCorrectOverride?: boolean;
+    sessionId?: string | null;
+    clientRequestId?: string | null;
   }): { snapshot: DsaSnapshot; attempt: RecognitionAttempt } {
+    if (params.clientRequestId) {
+      const existingDup = this.snapshot.recognitionAttempts.find(
+        (a) => a.clientRequestId === params.clientRequestId
+      );
+      if (existingDup) {
+        return { snapshot: this.snapshot, attempt: existingDup };
+      }
+    }
+
     const expectedTp = this.snapshot.topicPatterns.find(
       (tp) => tp.id === params.expectedTopicPatternId
     );
-    const isCorrect = Boolean(
-      expectedTp &&
-        expectedTp.topicId === params.guessedTopicId &&
-        expectedTp.patternId === params.guessedPatternId
-    );
+    const challenge = params.challengeId
+      ? this.snapshot.patternRecognitionQuestions.find((c) => c.id === params.challengeId)
+      : this.snapshot.patternRecognitionQuestions.find(
+          (c) => c.id === params.questionId || c.questionId === params.questionId
+        );
+    const isCorrect =
+      typeof params.isCorrectOverride === "boolean"
+        ? params.isCorrectOverride
+        : challenge
+          ? challenge.correctPatternId === params.guessedPatternId ||
+            challenge.options.some(
+              (o) =>
+                o.patternId === params.guessedPatternId &&
+                o.patternName === challenge.correctPatternName
+            )
+          : Boolean(
+              expectedTp &&
+                expectedTp.topicId === params.guessedTopicId &&
+                expectedTp.patternId === params.guessedPatternId
+            );
+
+    const cid = challenge?.id ?? params.challengeId ?? params.questionId;
+    const prevProg = (this.snapshot.recognitionProgressByChallengeId ?? {})[cid];
+    const priorAttemptsCount = this.snapshot.recognitionAttempts.filter(
+      (a) => (a.challengeId ?? a.questionId) === cid
+    ).length;
+    const attemptNumber = Math.max(priorAttemptsCount, prevProg?.attemptCount ?? 0) + 1;
+    const now = new Date().toISOString();
 
     const attempt: RecognitionAttempt = {
       id: `ra-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       userId: DEMO_USER_ID,
       questionId: params.questionId,
+      challengeId: challenge?.id ?? params.challengeId ?? null,
       expectedTopicPatternId: params.expectedTopicPatternId,
       guessedTopicId: params.guessedTopicId,
       guessedPatternId: params.guessedPatternId,
       isCorrect,
-      attemptedAt: new Date().toISOString(),
+      attemptNumber,
+      sessionId: params.sessionId ?? null,
+      clientRequestId: params.clientRequestId ?? null,
+      attemptedAt: now,
+    };
+
+    const nextProgress: UserRecognitionProgress = {
+      userId: DEMO_USER_ID,
+      challengeId: cid,
+      questionId: challenge?.questionId ?? null,
+      topicId: challenge?.topicId ?? params.guessedTopicId,
+      topicPatternId: params.expectedTopicPatternId,
+      attemptCount: attemptNumber,
+      correctCount: (prevProg?.correctCount ?? 0) + (isCorrect ? 1 : 0),
+      latestGuessedPatternId: params.guessedPatternId,
+      latestIsCorrect: isCorrect,
+      lastAttemptedAt: now,
+      isSolved: prevProg?.isSolved ?? false,
+      solvedAt: prevProg?.solvedAt ?? null,
+      updatedAt: now,
     };
 
     this.snapshot = {
       ...this.snapshot,
       recognitionAttempts: [attempt, ...this.snapshot.recognitionAttempts],
+      recognitionProgressByChallengeId: {
+        ...(this.snapshot.recognitionProgressByChallengeId ?? {}),
+        [cid]: nextProgress,
+      },
     };
     this.save();
     return { snapshot: this.snapshot, attempt };
+  }
+
+  async recordRecognitionAttemptAsync(params: {
+    questionId: string;
+    challengeId?: string | null;
+    expectedTopicPatternId: string;
+    guessedTopicId: string;
+    guessedPatternId: string;
+    isCorrectOverride?: boolean;
+    sessionId?: string | null;
+    clientRequestId?: string | null;
+  }): Promise<{ snapshot: DsaSnapshot; attempt: RecognitionAttempt; ok: boolean; error?: string }> {
+    const res = this.recordRecognitionAttempt(params);
+    return { ...res, ok: true };
+  }
+
+  async toggleRecognitionSolved(
+    challengeId: string,
+    isSolved: boolean
+  ): Promise<{ snapshot: DsaSnapshot; ok: boolean; error?: string }> {
+    const challenge = this.snapshot.patternRecognitionQuestions.find((c) => c.id === challengeId);
+    const prev = (this.snapshot.recognitionProgressByChallengeId ?? {})[challengeId];
+    const now = new Date().toISOString();
+    const next: UserRecognitionProgress = {
+      userId: DEMO_USER_ID,
+      challengeId,
+      questionId: prev?.questionId ?? challenge?.questionId ?? null,
+      topicId: prev?.topicId ?? challenge?.topicId ?? "",
+      topicPatternId: prev?.topicPatternId ?? challenge?.topicPatternId ?? "",
+      attemptCount: prev?.attemptCount ?? 0,
+      correctCount: prev?.correctCount ?? 0,
+      latestGuessedPatternId: prev?.latestGuessedPatternId ?? null,
+      latestIsCorrect: prev?.latestIsCorrect ?? null,
+      lastAttemptedAt: prev?.lastAttemptedAt ?? null,
+      isSolved,
+      solvedAt: isSolved ? now : null,
+      updatedAt: now,
+    };
+
+    this.snapshot = {
+      ...this.snapshot,
+      recognitionProgressByChallengeId: {
+        ...(this.snapshot.recognitionProgressByChallengeId ?? {}),
+        [challengeId]: next,
+      },
+    };
+    this.save();
+    return { snapshot: this.snapshot, ok: true };
+  }
+
+  async saveRecognitionSession(
+    session: Omit<RecognitionSessionState, "userId" | "updatedAt">
+  ): Promise<{ snapshot: DsaSnapshot; ok: boolean; error?: string }> {
+    const now = new Date().toISOString();
+    const full: RecognitionSessionState = {
+      ...session,
+      userId: DEMO_USER_ID,
+      updatedAt: now,
+    };
+    this.snapshot = {
+      ...this.snapshot,
+      recognitionSessionsByScope: {
+        ...(this.snapshot.recognitionSessionsByScope ?? {}),
+        [session.scopeKey]: full,
+      },
+    };
+    this.save();
+    return { snapshot: this.snapshot, ok: true };
   }
 
   saveExternalProfile(profile: ExternalPlatformProfile): DsaSnapshot {

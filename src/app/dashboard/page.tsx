@@ -24,6 +24,7 @@ import {
   calculateTopicProgress,
 } from "@/domain/progress";
 import { calculateProfileOverview } from "@/domain/profileMetrics";
+import { calculateDetailedRecognitionBreakdown } from "@/domain/recognitionQuiz";
 import { buildCompanyDirectoryFromQuestions } from "@/domain/practiceSession";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 
@@ -62,10 +63,19 @@ export default function DashboardPage() {
     snapshot.progressByQuestionId
   );
 
+  const recognitionProgress = snapshot.recognitionProgressByChallengeId ?? {};
   const recognitionStats = calculateRecognitionStats(
     snapshot.recognitionAttempts,
     snapshot.topicPatterns,
     snapshot.topics,
+    snapshot.patterns,
+    recognitionProgress
+  );
+  const recognitionBreakdown = calculateDetailedRecognitionBreakdown(
+    snapshot.recognitionAttempts,
+    snapshot.patternRecognitionQuestions,
+    snapshot.topics,
+    recognitionProgress,
     snapshot.patterns
   );
 
@@ -171,7 +181,11 @@ export default function DashboardPage() {
               className="btn-3d btn-3d-secondary min-h-[44px] justify-center px-4 py-2 text-xs sm:text-sm"
             >
               <Compass className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]" />
-              <span>Start Pattern Recognition</span>
+              <span>
+                {!isGuest && recognitionBreakdown.uniqueAttempted > 0
+                  ? "Continue Recognition"
+                  : "Start Pattern Recognition"}
+              </span>
             </Link>
             <Link
               href="/practice"
@@ -270,18 +284,25 @@ export default function DashboardPage() {
           <div className="text-[11px] font-medium text-[var(--text-secondary)]">
             Recognition Accuracy
           </div>
-          <div className="mt-1 flex items-baseline gap-1 font-serif text-2xl text-[var(--text)]">
-            <span>{isGuest ? 0 : recognitionStats.accuracyPercent}%</span>
+          <div className="mt-1 flex flex-wrap items-baseline gap-1 font-serif text-2xl text-[var(--text)]">
+            <span>{isGuest ? 0 : recognitionBreakdown.overallAccuracyPercent}%</span>
             <span className="font-mono text-xs text-[var(--text-secondary)]">
-              ({isGuest ? 0 : recognitionStats.totalAttempts} tried)
+              ({isGuest ? 0 : recognitionBreakdown.uniqueAttempted}/
+              {recognitionBreakdown.totalQuestions})
             </span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
             <div
               className="h-full rounded-full bg-[var(--accent-secondary)]"
-              style={{ width: `${isGuest ? 0 : recognitionStats.accuracyPercent}%` }}
+              style={{ width: `${isGuest ? 0 : recognitionBreakdown.overallAccuracyPercent}%` }}
             />
           </div>
+          {!isGuest ? (
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-[var(--text-secondary)]">
+              <span>{recognitionBreakdown.solvedCount} solved</span>
+              <span>{recognitionBreakdown.latestIncorrectCount} retry</span>
+            </div>
+          ) : null}
         </div>
       </section>
 

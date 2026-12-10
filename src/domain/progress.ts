@@ -98,12 +98,35 @@ export function calculateRecognitionStats(
   attempts: RecognitionAttempt[],
   topicPatterns: TopicPattern[],
   topics: Topic[],
-  patterns: Pattern[]
+  patterns: Pattern[],
+  progressByChallengeId: Record<string, import("./types").UserRecognitionProgress> = {}
 ): RecognitionStats {
   const totalAttempts = attempts.length;
   const correctAttempts = attempts.filter((a) => a.isCorrect).length;
   const accuracyPercent =
     totalAttempts === 0 ? 0 : Math.round((correctAttempts / totalAttempts) * 100);
+
+  const latestByChallenge = new Map<string, boolean>();
+  for (const a of [...attempts].sort(
+    (x, y) => new Date(x.attemptedAt).getTime() - new Date(y.attemptedAt).getTime()
+  )) {
+    const key = a.challengeId || `${a.questionId}::${a.expectedTopicPatternId}`;
+    latestByChallenge.set(key, a.isCorrect);
+  }
+  for (const [cid, prog] of Object.entries(progressByChallengeId)) {
+    if (prog.attemptCount > 0 && prog.latestIsCorrect !== null && !latestByChallenge.has(cid)) {
+      latestByChallenge.set(cid, prog.latestIsCorrect);
+    }
+  }
+
+  let latestCorrectCount = 0;
+  let latestIncorrectCount = 0;
+  for (const ok of latestByChallenge.values()) {
+    if (ok) latestCorrectCount += 1;
+    else latestIncorrectCount += 1;
+  }
+  const uniqueAttempted = latestByChallenge.size;
+  const solvedCount = Object.values(progressByChallengeId).filter((p) => p.isSolved).length;
 
   const byTp = new Map<string, { attempts: number; mistakes: number }>();
   for (const attempt of attempts) {
@@ -137,6 +160,10 @@ export function calculateRecognitionStats(
     totalAttempts,
     correctAttempts,
     accuracyPercent,
+    uniqueAttempted,
+    solvedCount,
+    latestCorrectCount,
+    latestIncorrectCount,
     weakPatterns,
   };
 }

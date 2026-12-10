@@ -152,11 +152,57 @@ export interface RecognitionAttempt {
   id: string;
   userId: string;
   questionId: string;
+  challengeId?: string | null;
   expectedTopicPatternId: string;
   guessedTopicId: string;
   guessedPatternId: string;
   isCorrect: boolean;
+  attemptNumber?: number;
+  sessionId?: string | null;
+  clientRequestId?: string | null;
   attemptedAt: string;
+}
+
+export type RecognitionStatusFilter =
+  | "all"
+  | "unattempted"
+  | "attempted"
+  | "correct"
+  | "incorrect"
+  | "solved";
+
+export interface UserRecognitionProgress {
+  userId: string;
+  challengeId: string;
+  questionId?: string | null;
+  topicId: string;
+  topicPatternId: string;
+  attemptCount: number;
+  correctCount: number;
+  latestGuessedPatternId?: string | null;
+  latestIsCorrect: boolean | null;
+  lastAttemptedAt?: string | null;
+  isSolved: boolean;
+  solvedAt?: string | null;
+  updatedAt: string;
+}
+
+export interface RecognitionSessionState {
+  id: string;
+  userId: string;
+  scopeKey: string;
+  selectedTopicSlug: string;
+  selectedPatternId: string;
+  statusFilter: RecognitionStatusFilter;
+  difficultyFilter: "all" | "easy" | "medium" | "hard";
+  shuffleMode: boolean;
+  shuffleSeed: number;
+  includeAttempted: boolean;
+  questionSequence: string[];
+  currentChallengeId: string | null;
+  currentPosition: number;
+  isCompleted: boolean;
+  updatedAt: string;
 }
 
 export interface ExternalPlatformProfile {
@@ -186,6 +232,10 @@ export interface RecognitionStats {
   totalAttempts: number;
   correctAttempts: number;
   accuracyPercent: number;
+  uniqueAttempted?: number;
+  solvedCount?: number;
+  latestCorrectCount?: number;
+  latestIncorrectCount?: number;
   weakPatterns: Array<{
     topicPatternId: string;
     patternName: string;
