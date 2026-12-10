@@ -21,7 +21,6 @@ import {
   type RawQuestionCompanyRow,
   type RawRelatedQuestionRow,
 } from "@/lib/curriculum/enrichQuestions";
-import { buildPatternRecognitionQuestions } from "@/lib/seed/patternRecognition";
 import { fetchAllSupabaseRows } from "@/lib/supabase/paginate";
 import { createInitialSeedSnapshot } from "./localDemoRepository";
 import { packSolvedMeta, unpackSolvedMeta } from "./notesMeta";
@@ -223,11 +222,15 @@ export class SupabaseRepository implements DsaRepository {
             .order("id", { ascending: true })
             .range(from, to)
         ),
-        this.supabase
-          .from("pattern_recognition_questions")
-          .select("*")
-          .eq("is_published", true)
-          .order("display_order", { ascending: true }),
+        fetchAllSupabaseRows((from, to) =>
+          this.supabase
+            .from("pattern_recognition_questions")
+            .select("*")
+            .eq("is_published", true)
+            .order("display_order", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
         fetchAllSupabaseRows((from, to) =>
           this.supabase
             .from("companies")
@@ -350,26 +353,13 @@ export class SupabaseRepository implements DsaRepository {
     const patternById = new Map(patterns.map((p) => [p.id, p]));
     const questionByUrl = new Map(questions.map((q) => [q.canonicalUrl, q]));
 
-    const allSeedChallenges = buildPatternRecognitionQuestions({
-      topics,
-      patterns,
-      topicPatterns,
-    }).map((item) => ({
-      ...item,
-      questionId: item.questionId ?? questionByUrl.get(item.canonicalUrl)?.id ?? null,
-    }));
-    const richSeedByKey = new Map(
-      allSeedChallenges.map((q) => [`${q.topicSlug}::${q.title.toLowerCase()}`, q])
-    );
-
     let patternRecognitionQuestions: PatternRecognitionQuestion[] = [];
-    if (!prqRes.error && (prqRes.data?.length ?? 0) > 0) {
+    if (!prqRes.error && prqRes.data && prqRes.data.length > 0) {
       patternRecognitionQuestions = prqRes.data.map((r) => {
         const topic = topicById.get(r.topic_id);
         const tp = tpById.get(r.topic_pattern_id);
         const correctPattern = tp ? patternById.get(tp.patternId) : undefined;
         const topicSlug = topic?.slug ?? "";
-        const rich = richSeedByKey.get(`${topicSlug}::${String(r.title).toLowerCase()}`);
         const optionIds: string[] = Array.isArray(r.option_pattern_ids) ? r.option_pattern_ids : [];
         const options = optionIds
           .map((pid) => patternById.get(pid))
@@ -403,34 +393,21 @@ export class SupabaseRepository implements DsaRepository {
           keySignals: r.key_signals ?? [],
           options,
           completeApproach: r.complete_approach,
-          whyCorrect: r.why_correct ?? rich?.whyCorrect ?? r.key_signals?.[0] ?? null,
+          whyCorrect: r.why_correct ?? r.key_signals?.[0] ?? null,
           distractorNotes:
             r.distractor_notes && typeof r.distractor_notes === "object"
               ? r.distractor_notes
-              : (rich?.distractorNotes ?? {}),
-          relatedConcepts:
-            Array.isArray(r.related_concepts) && r.related_concepts.length > 0
-              ? r.related_concepts
-              : (rich?.relatedConcepts ?? []),
-          questionStyle: r.question_style ?? rich?.questionStyle ?? null,
+              : {},
+          relatedConcepts: Array.isArray(r.related_concepts) ? r.related_concepts : [],
+          questionStyle: r.question_style ?? null,
           timeComplexity: r.time_complexity,
           spaceComplexity: r.space_complexity,
           commonTrap: r.common_trap,
           displayOrder: r.display_order ?? 0,
         };
       });
-
-      const dbChallengeKeys = new Set(
-        patternRecognitionQuestions.map((q) => `${q.topicSlug}::${q.title.toLowerCase()}`)
-      );
-      const fallbackExtras = allSeedChallenges.filter(
-        (item) => !dbChallengeKeys.has(`${item.topicSlug}::${item.title.toLowerCase()}`)
-      );
-      if (fallbackExtras.length > 0) {
-        patternRecognitionQuestions = [...patternRecognitionQuestions, ...fallbackExtras];
-      }
-    } else {
-      patternRecognitionQuestions = allSeedChallenges;
+    } else if (prqRes.error) {
+      throw new Error(`Failed to load pattern recognition questions: ${prqRes.error.message}`);
     }
 
     const progressByQuestionId: Record<string, UserQuestionProgress> = {};
