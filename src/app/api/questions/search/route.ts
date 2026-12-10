@@ -13,6 +13,7 @@ import type {
 import {
   enrichQuestionsAndCompanies,
   filterAndRankQuestions,
+  type EvidenceFilterMode,
   type RawCompanyRow,
   type RawQuestionCompanyRow,
   type RawRelatedQuestionRow,
@@ -32,7 +33,8 @@ const VALID_STATUSES = new Set([
   "solved",
   "needs_revision",
 ]);
-const VALID_SORTS = new Set(["rank", "number_asc", "title_asc", "difficulty_asc"]);
+const VALID_SORTS = new Set(["rank", "number_asc", "title_asc", "difficulty_asc", "platform_asc"]);
+const VALID_EVIDENCE = new Set(["all", "verified_official", "verified_reliable", "community"]);
 const VALID_PREMIUM = new Set(["all", "free", "premium"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -86,6 +88,10 @@ export async function GET(request: NextRequest) {
       : "all";
     const hasCompanies = parseBoolParam(sp.get("hasCompanies"));
     const verifiedCompaniesOnly = parseBoolParam(sp.get("verifiedCompaniesOnly"));
+    const evidenceRaw = sp.get("evidence") ?? "all";
+    const evidenceFilter: EvidenceFilterMode = VALID_EVIDENCE.has(evidenceRaw)
+      ? (evidenceRaw as EvidenceFilterMode)
+      : "all";
     const hasRelated = parseBoolParam(sp.get("hasRelated"));
     const premiumRaw = sp.get("premium") ?? "all";
     const premiumFilter = VALID_PREMIUM.has(premiumRaw)
@@ -93,7 +99,7 @@ export async function GET(request: NextRequest) {
       : "all";
     const sortRaw = sp.get("sort") ?? (query ? "rank" : "number_asc");
     const sort = VALID_SORTS.has(sortRaw)
-      ? (sortRaw as "rank" | "number_asc" | "title_asc" | "difficulty_asc")
+      ? (sortRaw as "rank" | "number_asc" | "title_asc" | "difficulty_asc" | "platform_asc")
       : "number_asc";
     const page = parseIntParam(sp.get("page"), 1, 1, 500);
     const pageSize = parseIntParam(sp.get("pageSize"), 30, 1, 100);
@@ -120,6 +126,7 @@ export async function GET(request: NextRequest) {
           status,
           hasCompanies,
           verifiedCompaniesOnly,
+          evidenceFilter,
           hasRelated,
           premiumFilter,
           sort,
@@ -154,7 +161,9 @@ export async function GET(request: NextRequest) {
     const rpcCompanyUuids = companyIds.filter((id) => UUID_RE.test(id));
     const canTryRpc =
       (patternId === "all" || rpcPatternUuid !== null) &&
-      rpcCompanyUuids.length === companyIds.length;
+      rpcCompanyUuids.length === companyIds.length &&
+      evidenceFilter === "all" &&
+      sort !== "platform_asc";
 
     if (canTryRpc) {
       const rpcRes = await supabase.rpc("search_questions", {
@@ -457,6 +466,7 @@ export async function GET(request: NextRequest) {
         status,
         hasCompanies,
         verifiedCompaniesOnly,
+        evidenceFilter,
         hasRelated,
         premiumFilter,
         sort,

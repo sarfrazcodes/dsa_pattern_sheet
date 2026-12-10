@@ -10,7 +10,6 @@ import {
 } from "@/lib/seo/config";
 
 const PROTECTED_PREFIXES = [
-  "/dashboard",
   "/my-learning",
   "/revision",
   "/connected-accounts",

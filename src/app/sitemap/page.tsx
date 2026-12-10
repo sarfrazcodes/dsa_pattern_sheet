@@ -73,10 +73,26 @@ export default async function HtmlSitemapPage() {
           </li>
           <li>
             <Link
+              href="/practice"
+              className="text-sm font-medium text-[var(--accent)] hover:underline"
+            >
+              Company-Wise Practice
+            </Link>
+          </li>
+          <li>
+            <Link
               href="/questions"
               className="text-sm font-medium text-[var(--accent)] hover:underline"
             >
               Curated Question Bank
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/about"
+              className="text-sm font-medium text-[var(--accent)] hover:underline"
+            >
+              About GrabDSA &amp; Founder
             </Link>
           </li>
         </ul>

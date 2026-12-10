@@ -5,107 +5,52 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  BookmarkCheck,
+  BookOpen,
+  Building2,
   CheckCircle2,
-  Clock,
   Compass,
   ExternalLink,
+  Layers,
+  Lock,
   RotateCcw,
-  Search,
   Target,
-  X,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useDsa } from "@/context/DsaContext";
-import { filterAndRankQuestions } from "@/lib/curriculum/enrichQuestions";
 import {
   calculateGlobalProgress,
   calculateRecognitionStats,
   calculateTopicProgress,
 } from "@/domain/progress";
-import {
-  calculateActivitySummary,
-  calculateProfileOverview,
-} from "@/domain/profileMetrics";
-import { ProgressRing } from "@/components/ui/ProgressRing";
-import { LearningMapLazy } from "@/components/three/LearningMapLazy";
+import { calculateProfileOverview } from "@/domain/profileMetrics";
+import { buildCompanyDirectoryFromQuestions } from "@/domain/practiceSession";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 
 export default function DashboardPage() {
-  const { snapshot, loadState, loadError, retryLoad } = useDsa();
   const router = useRouter();
-  const [questionSearch, setQuestionSearch] = useState("");
+  const { profile } = useAuth();
+  const { snapshot, isGuest, loadState, loadError, retryLoad } = useDsa();
+  const [selectedCompanySlug, setSelectedCompanySlug] = useState<string>("");
+
   const overview = useMemo(() => calculateProfileOverview(snapshot), [snapshot]);
 
-  const sharedCrossTopicCount = useMemo(() => {
-    const tpToTopic = new Map(snapshot.topicPatterns.map((tp) => [tp.id, tp.topicId]));
-    const topicsByQ = new Map<string, Set<string>>();
-    for (const a of snapshot.assignments) {
-      const tid = tpToTopic.get(a.topicPatternId);
-      if (!tid) continue;
-      const set = topicsByQ.get(a.questionId) ?? new Set<string>();
-      set.add(tid);
-      topicsByQ.set(a.questionId, set);
-    }
-    let multi = 0;
-    for (const set of topicsByQ.values()) {
-      if (set.size > 1) multi++;
-    }
-    return multi;
-  }, [snapshot.topicPatterns, snapshot.assignments]);
-
-  const quickSearchResults = useMemo(() => {
-    const trimmed = questionSearch.trim();
-    if (!trimmed) return { items: [], totalCount: 0 };
-    return filterAndRankQuestions({
-      questions: snapshot.questions,
-      topics: snapshot.topics,
-      patterns: snapshot.patterns,
-      topicPatterns: snapshot.topicPatterns,
-      assignments: snapshot.assignments,
-      companies: snapshot.companies,
-      progressByQuestionId: snapshot.progressByQuestionId,
-      filters: {
-        query: trimmed,
-        sort: "rank",
-        page: 1,
-        pageSize: 6,
-      },
-    });
-  }, [questionSearch, snapshot]);
-
-  const localTimeZone = useMemo(
+  const companyDirectory = useMemo(
     () =>
-      typeof Intl !== "undefined"
-        ? Intl.DateTimeFormat().resolvedOptions().timeZone
-        : undefined,
-    []
+      buildCompanyDirectoryFromQuestions(snapshot.companies ?? [], snapshot.questions).filter(
+        (d) => d.questionCount > 0
+      ),
+    [snapshot.companies, snapshot.questions]
   );
-
-  const activity = useMemo(
-    () => calculateActivitySummary(snapshot, { timeZone: localTimeZone }),
-    [snapshot, localTimeZone]
-  );
-
-  const weeklyActivity = useMemo(() => {
-    const last7 = activity.heatmapDays.slice(-7);
-    const maxCount = Math.max(1, ...last7.map((d) => d.totalActivity));
-    return last7.map((day, idx) => {
-      const labelDate = new Date(`${day.date}T12:00:00Z`);
-      const label = Number.isNaN(labelDate.getTime())
-        ? day.date.slice(5)
-        : labelDate.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
-      return {
-        date: day.date,
-        label: idx === last7.length - 1 ? "Today" : label,
-        count: day.totalActivity,
-        solvedCount: day.solvedCount,
-        recognitionCount: day.recognitionCount,
-        heightPct: Math.round((day.totalActivity / maxCount) * 100),
-      };
-    });
-  }, [activity.heatmapDays]);
 
   if (loadState === "loading") {
-    return <DsaLoadingState label="Loading your DSA progress dashboard..." variant="cards" count={4} />;
+    return (
+      <DsaLoadingState
+        label="Loading your GrabDSA workspace..."
+        variant="cards"
+        count={4}
+      />
+    );
   }
 
   if (loadState === "error") {
@@ -124,38 +69,46 @@ export default function DashboardPage() {
     snapshot.patterns
   );
 
-  const patternsPractised = overview.patternsPractised;
+  const topicsExplored = isGuest
+    ? 0
+    : snapshot.topics.filter((t) => {
+        const s = calculateTopicProgress(
+          t.id,
+          snapshot.topicPatterns,
+          snapshot.assignments,
+          snapshot.questions,
+          snapshot.progressByQuestionId
+        );
+        return s.solved + s.attempted + s.needsRevision > 0;
+      }).length;
 
-  const topicsExplored = snapshot.topics.filter((t) => {
-    const s = calculateTopicProgress(
-      t.id,
-      snapshot.topicPatterns,
-      snapshot.assignments,
-      snapshot.questions,
-      snapshot.progressByQuestionId
-    );
-    return s.solved + s.attempted + s.needsRevision > 0;
-  }).length;
+  const patternsPractised = isGuest ? 0 : overview.patternsPractised;
 
-  const revisionQueue = snapshot.questions.filter((q) => {
-    const prog = snapshot.progressByQuestionId[q.id];
-    return prog?.status === "needs_revision" || Boolean(prog?.revisionDueAt);
-  });
+  // Determine a genuine, single Recommended Next Action from user state
+  const revisionCandidate = !isGuest
+    ? snapshot.questions.find((q) => {
+        const p = snapshot.progressByQuestionId[q.id];
+        return p?.status === "needs_revision" || Boolean(p?.revisionDueAt);
+      })
+    : undefined;
 
-  const recentlySolved = snapshot.questions
-    .filter((q) => snapshot.progressByQuestionId[q.id]?.status === "solved")
-    .sort((a, b) => {
-      const pa = snapshot.progressByQuestionId[a.id];
-      const pb = snapshot.progressByQuestionId[b.id];
-      const da = pa?.solvedAt ?? pa?.updatedAt ?? "";
-      const db = pb?.solvedAt ?? pb?.updatedAt ?? "";
-      return db.localeCompare(da);
-    })
-    .slice(0, 5);
+  const inProgressCandidate = !isGuest
+    ? snapshot.questions.find(
+        (q) => snapshot.progressByQuestionId[q.id]?.status === "attempted"
+      )
+    : undefined;
 
-  const nextSuggested = snapshot.questions.find(
-    (q) => (snapshot.progressByQuestionId[q.id]?.status ?? "not_started") === "not_started"
-  );
+  const firstUnattempted = !isGuest
+    ? snapshot.questions.find(
+        (q) => (snapshot.progressByQuestionId[q.id]?.status ?? "not_started") === "not_started"
+      )
+    : undefined;
+
+  const hasAnyActivity =
+    !isGuest &&
+    (globalStats.solved > 0 ||
+      globalStats.attempted > 0 ||
+      recognitionStats.totalAttempts > 0);
 
   const journeyTopics = snapshot.topics
     .filter((t) => snapshot.topicPatterns.some((tp) => tp.topicId === t.id))
@@ -167,354 +120,370 @@ export default function DashboardPage() {
         snapshot.topicPatterns,
         snapshot.assignments,
         snapshot.questions,
-        snapshot.progressByQuestionId
+        isGuest ? {} : snapshot.progressByQuestionId
       ),
     }));
 
+  const featuredCompanies = companyDirectory.slice(0, 6);
+
+  const handleOpenCompanyPractice = () => {
+    if (selectedCompanySlug) {
+      router.push(`/practice/${selectedCompanySlug}`);
+    } else {
+      router.push("/practice");
+    }
+  };
+
   return (
-    <div className="space-y-5 pb-8 sm:space-y-8 sm:pb-12">
-      <header className="grid grid-cols-1 gap-4 border-b border-[var(--border)] pb-4 sm:gap-6 sm:pb-6 lg:grid-cols-12 lg:items-end">
-        <div className="lg:col-span-7">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-mono text-[11px] text-[var(--accent)] sm:text-xs">Study Workspace</p>
+    <div className="space-y-5 pb-10 sm:space-y-7 sm:pb-12">
+      {/* 1. Welcome & Product Purpose + 2. Primary Actions */}
+      <section className="surface-panel rounded-[12px] p-4 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 max-w-2xl">
+            <p className="font-mono text-[11px] text-[var(--accent)] sm:text-xs">
+              {isGuest
+                ? "Public Workspace Preview"
+                : profile?.displayName
+                  ? `Signed in as ${profile.displayName}`
+                  : "Study Workspace"}
+            </p>
+            <h1 className="mt-1 font-serif text-2xl leading-tight text-[var(--text)] sm:text-4xl">
+              {isGuest || !profile?.displayName
+                ? "Welcome to GrabDSA"
+                : `Welcome to GrabDSA, ${profile.displayName.split(" ")[0]}`}
+            </h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              Learn DSA by patterns, practise coding questions, prepare for companies, and track
+              your progress.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:shrink-0">
             <Link
-              href="/profile"
-              className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text)] lg:hidden"
+              href="/topics"
+              className="btn-3d btn-3d-primary min-h-[44px] justify-center px-4 py-2 text-xs sm:text-sm"
             >
-              {overview.patternsMastered} mastered · Profile
+              <BookOpen className="h-4 w-4 shrink-0" />
+              <span>Explore Topics</span>
+            </Link>
+            <Link
+              href="/pattern-recognition"
+              className="btn-3d btn-3d-secondary min-h-[44px] justify-center px-4 py-2 text-xs sm:text-sm"
+            >
+              <Compass className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]" />
+              <span>Start Pattern Recognition</span>
+            </Link>
+            <Link
+              href="/practice"
+              className="btn-3d btn-3d-secondary min-h-[44px] justify-center px-4 py-2 text-xs sm:text-sm"
+            >
+              <Building2 className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+              <span>Practice Questions</span>
             </Link>
           </div>
-          <h1 className="mt-1 text-[26px] leading-tight text-[var(--text)] sm:text-4xl">
-            Welcome back to your DSA lab
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)] sm:mt-1.5 sm:text-base">
-            Focus:{" "}
-            <strong className="font-semibold text-[var(--text)]">
-              {revisionQueue.length} revision {revisionQueue.length === 1 ? "item" : "items"}
-            </strong>{" "}
-            and 1 pattern-recognition round.
-          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 lg:col-span-5 lg:justify-end">
-          <Link
-            href="/pattern-recognition"
-            className="btn-3d btn-3d-primary min-h-[44px] px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm"
-          >
-            <Compass className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]" />
-            <span className="truncate">Start Recognition</span>
-          </Link>
-          <Link
-            href="/topics"
-            className="btn-3d btn-3d-secondary min-h-[44px] px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm"
-          >
-            <span className="truncate">Explore Topics</span>
-            <ArrowRight className="h-4 w-4 shrink-0" />
-          </Link>
-          <Link
-            href="/profile"
-            className="btn-3d btn-3d-secondary hidden min-h-[44px] px-4 py-2.5 text-sm lg:inline-flex"
-          >
-            <span>Profile ({overview.patternsMastered} mastered)</span>
-          </Link>
-        </div>
-      </header>
-
-      <section className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
-        <div className="surface-panel grid grid-cols-2 gap-3 rounded-[12px] p-3.5 sm:gap-4 sm:p-6 lg:col-span-8 xl:grid-cols-4">
-          <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
-            <div className="shrink-0 sm:hidden">
-              <ProgressRing
-                percent={globalStats.completionPercent}
-                size={46}
-                strokeWidth={4}
-                color="var(--accent)"
-                label={`${globalStats.completionPercent}%`}
-              />
+        {isGuest ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5 text-xs">
+            <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+              <span>
+                You can browse all public topics, pattern guides, and company practice lists right
+                now. Sign in to save solved progress and personal notes.
+              </span>
             </div>
-            <div className="hidden shrink-0 sm:block">
-              <ProgressRing
-                percent={globalStats.completionPercent}
-                color="var(--accent)"
-                label={`${globalStats.solved}/${globalStats.total}`}
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="font-serif text-lg leading-tight text-[var(--text)] sm:hidden">
-                {globalStats.solved}
-                <span className="font-mono text-[11px] font-normal text-[var(--text-secondary)]">
-                  /{globalStats.total}
-                </span>
-              </div>
-              <div className="truncate text-[11px] font-semibold text-[var(--text)] sm:text-xs">
-                Questions Solved
-              </div>
-              <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
-                {globalStats.completionPercent}% of {globalStats.total} unique
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
-            <div className="shrink-0 sm:hidden">
-              <ProgressRing
-                percent={Math.round(
-                  (patternsPractised / Math.max(1, snapshot.topicPatterns.length)) * 100
-                )}
-                size={46}
-                strokeWidth={4}
-                color="var(--accent)"
-                label={`${patternsPractised}`}
-              />
-            </div>
-            <div className="hidden shrink-0 sm:block">
-              <ProgressRing
-                percent={Math.round(
-                  (patternsPractised / Math.max(1, snapshot.topicPatterns.length)) * 100
-                )}
-                color="var(--accent)"
-                label={`${patternsPractised}/${snapshot.topicPatterns.length}`}
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="font-serif text-lg leading-tight text-[var(--text)] sm:hidden">
-                {patternsPractised}
-                <span className="font-mono text-[11px] font-normal text-[var(--text-secondary)]">
-                  /{snapshot.topicPatterns.length}
-                </span>
-              </div>
-              <div className="truncate text-[11px] font-semibold text-[var(--text)] sm:text-xs">
-                Patterns Practised
-              </div>
-              <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
-                Active guides
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
-            <div className="shrink-0 sm:hidden">
-              <ProgressRing
-                percent={Math.round((topicsExplored / Math.max(1, snapshot.topics.length)) * 100)}
-                size={46}
-                strokeWidth={4}
-                color="var(--accent-secondary)"
-                label={`${topicsExplored}`}
-              />
-            </div>
-            <div className="hidden shrink-0 sm:block">
-              <ProgressRing
-                percent={Math.round((topicsExplored / Math.max(1, snapshot.topics.length)) * 100)}
-                color="var(--accent-secondary)"
-                label={`${topicsExplored}/${snapshot.topics.length}`}
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="font-serif text-lg leading-tight text-[var(--text)] sm:hidden">
-                {topicsExplored}
-                <span className="font-mono text-[11px] font-normal text-[var(--text-secondary)]">
-                  /{snapshot.topics.length}
-                </span>
-              </div>
-              <div className="truncate text-[11px] font-semibold text-[var(--text)] sm:text-xs">
-                Topics Explored
-              </div>
-              <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
-                Across {snapshot.topics.length} domains
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 rounded-[8px] bg-[var(--surface-2)]/50 p-2.5 sm:gap-4 sm:bg-transparent sm:p-0">
-            <div className="shrink-0 sm:hidden">
-              <ProgressRing
-                percent={recognitionStats.accuracyPercent}
-                size={46}
-                strokeWidth={4}
-                color="var(--text)"
-                label={`${recognitionStats.accuracyPercent}%`}
-              />
-            </div>
-            <div className="hidden shrink-0 sm:block">
-              <ProgressRing
-                percent={recognitionStats.accuracyPercent}
-                color="var(--text)"
-                label={`${recognitionStats.accuracyPercent}%`}
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="font-serif text-lg leading-tight text-[var(--text)] sm:hidden">
-                {recognitionStats.accuracyPercent}%
-              </div>
-              <div className="truncate text-[11px] font-semibold text-[var(--text)] sm:text-xs">
-                Recognition
-              </div>
-              <div className="hidden text-xs text-[var(--text-secondary)] sm:block">
-                {revisionQueue.length} need revision
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="surface-panel rounded-[12px] p-4 sm:p-6 lg:col-span-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[var(--text)] sm:text-base">
-              Last 7 Days Activity
-            </h2>
-            <span className="font-mono text-xs text-[var(--text-secondary)]">
-              {activity.weeklyActivityCount} this week · {activity.currentStreakDays}d streak
-            </span>
-          </div>
-          <div className="mt-3 flex h-16 items-end justify-between gap-2 sm:mt-4 sm:h-20">
-            {weeklyActivity.map((day) => (
-              <div key={day.date} className="flex flex-1 flex-col items-center gap-1">
-                <div className="flex h-11 w-full items-end rounded bg-[var(--surface-2)] p-0.5 sm:h-14">
-                  <div
-                    className="w-full rounded-sm bg-[var(--accent)] transition-all duration-300"
-                    style={{ height: `${Math.max(day.count > 0 ? 18 : 4, day.heightPct)}%` }}
-                    title={`${day.date} (${day.label}): ${day.solvedCount} solved · ${day.recognitionCount} recognition`}
-                  />
-                </div>
-                <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-                  {day.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="surface-panel rounded-[12px] p-3.5 sm:p-4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const q = questionSearch.trim();
-            router.push(q ? `/questions?q=${encodeURIComponent(q)}` : "/questions");
-          }}
-          className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
-        >
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
-            <input
-              type="search"
-              aria-label="Search questions from dashboard"
-              value={questionSearch}
-              onChange={(e) => setQuestionSearch(e.target.value)}
-              placeholder={`Search all ${globalStats.total} unique problems by title, #ID, GFG slug, pattern, or company...`}
-              className="min-h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] pl-9 pr-8 text-sm text-[var(--text)] placeholder-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
-            />
-            {questionSearch ? (
-              <button
-                type="button"
-                onClick={() => setQuestionSearch("")}
-                aria-label="Clear dashboard question search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--text-secondary)] hover:text-[var(--text)]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
-          <button
-            type="submit"
-            className="btn-3d btn-3d-primary min-h-[42px] shrink-0 px-4 py-2 text-xs sm:text-sm"
-          >
-            <span>
-              {questionSearch.trim()
-                ? `Search (${quickSearchResults.totalCount})`
-                : `Open Question Bank (${globalStats.total})`}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </form>
-
-        {questionSearch.trim() ? (
-          <div className="mt-2.5 divide-y divide-[var(--border)] rounded-[8px] border border-[var(--border)] bg-[var(--surface)]">
-            {quickSearchResults.items.length === 0 ? (
-              <div className="px-3.5 py-3 text-xs text-[var(--text-secondary)]">
-                No matching questions found for &ldquo;{questionSearch.trim()}&rdquo;.
-              </div>
-            ) : (
-              quickSearchResults.items.map((q) => (
-                <div
-                  key={q.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs hover:bg-[var(--surface-2)]/60"
-                >
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/questions?q=${encodeURIComponent(q.platformProblemId)}`}
-                      className="inline-flex max-w-full items-center gap-1.5 font-medium text-[var(--text)] hover:text-[var(--accent)]"
-                    >
-                      {q.questionNumber ? (
-                        <span className="shrink-0 font-mono text-[11px] text-[var(--accent)]">
-                          #{q.questionNumber}
-                        </span>
-                      ) : null}
-                      <span className="truncate">{q.title}</span>
-                    </Link>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                      <span>{q.platform}</span>
-                      <span>·</span>
-                      <span>{q.difficulty}</span>
-                      {q.companies.length > 0 ? (
-                        <>
-                          <span>·</span>
-                          <span>
-                            {q.companies
-                              .slice(0, 2)
-                              .map((c) => c.companyName)
-                              .join(", ")}
-                          </span>
-                        </>
-                      ) : null}
-                    </div>
-                  </div>
-                  <a
-                    href={q.canonicalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--text)] hover:border-[var(--accent)]"
-                  >
-                    <span>Solve</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              ))
-            )}
+            <Link
+              href="/login?redirect=%2Fdashboard"
+              className="font-semibold text-[var(--accent)] hover:underline"
+            >
+              Sign in →
+            </Link>
           </div>
         ) : null}
       </section>
 
+      {/* 3. Simple Progress Overview (4 Clean Metrics, Zero Clutter) */}
+      <section aria-label="Progress Overview" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-4">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            Questions Solved
+          </div>
+          <div className="mt-1 flex items-baseline gap-1 font-serif text-2xl text-[var(--text)]">
+            <span>{isGuest ? 0 : globalStats.solved}</span>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
+              /{globalStats.total}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent)]"
+              style={{ width: `${isGuest ? 0 : globalStats.completionPercent}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-4">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            Patterns Practised
+          </div>
+          <div className="mt-1 flex items-baseline gap-1 font-serif text-2xl text-[var(--text)]">
+            <span>{patternsPractised}</span>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
+              /{snapshot.topicPatterns.length}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent)]"
+              style={{
+                width: `${Math.round(
+                  (patternsPractised / Math.max(1, snapshot.topicPatterns.length)) * 100
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-4">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            Topics Explored
+          </div>
+          <div className="mt-1 flex items-baseline gap-1 font-serif text-2xl text-[var(--text)]">
+            <span>{topicsExplored}</span>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
+              /{snapshot.topics.length}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent-secondary)]"
+              style={{
+                width: `${Math.round(
+                  (topicsExplored / Math.max(1, snapshot.topics.length)) * 100
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="surface-panel rounded-[10px] p-3.5 sm:p-4">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            Recognition Accuracy
+          </div>
+          <div className="mt-1 flex items-baseline gap-1 font-serif text-2xl text-[var(--text)]">
+            <span>{isGuest ? 0 : recognitionStats.accuracyPercent}%</span>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
+              ({isGuest ? 0 : recognitionStats.totalAttempts} tried)
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent-secondary)]"
+              style={{ width: `${isGuest ? 0 : recognitionStats.accuracyPercent}%` }}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Recommended Next Action + 5. Company Preparation Shortcut */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Recommended Next Action */}
+        <section className="surface-panel flex flex-col justify-between rounded-[12px] p-4 sm:p-5 lg:col-span-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
+              <Target className="h-3.5 w-3.5" />
+              <span>Recommended Next Action</span>
+            </div>
+
+            {revisionCandidate ? (
+              <>
+                <h2 className="mt-1.5 font-serif text-xl text-[var(--text)]">
+                  Revisit for Revision: {revisionCandidate.title}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                  This problem is scheduled in your revision queue. Reinforce the pattern and
+                  review your notes before tackling new variations.
+                </p>
+              </>
+            ) : inProgressCandidate ? (
+              <>
+                <h2 className="mt-1.5 font-serif text-xl text-[var(--text)]">
+                  Finish In-Progress Problem: {inProgressCandidate.title}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                  {inProgressCandidate.learningObjective ||
+                    "You started this problem previously — revisit and lock in your solution."}
+                </p>
+              </>
+            ) : hasAnyActivity && firstUnattempted ? (
+              <>
+                <h2 className="mt-1.5 font-serif text-xl text-[var(--text)]">
+                  Next Problem: {firstUnattempted.title}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                  {firstUnattempted.learningObjective}
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="mt-1.5 font-serif text-xl text-[var(--text)]">
+                  Start with Structured Topics &amp; Patterns
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                  Explore the 9 core curriculum tracks, read pattern intuitions, or try a blind
+                  Pattern Recognition round to test your problem identification skills.
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {revisionCandidate ? (
+              <Link
+                href="/revision"
+                className="btn-3d btn-3d-primary min-h-[40px] px-4 py-2 text-xs"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Open Revision Queue</span>
+              </Link>
+            ) : inProgressCandidate ? (
+              <a
+                href={inProgressCandidate.canonicalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-3d btn-3d-primary min-h-[40px] px-4 py-2 text-xs"
+              >
+                <span>Resume Problem</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            ) : hasAnyActivity && firstUnattempted ? (
+              <a
+                href={firstUnattempted.canonicalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-3d btn-3d-primary min-h-[40px] px-4 py-2 text-xs"
+              >
+                <span>Open Problem</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            ) : (
+              <Link
+                href="/topics"
+                className="btn-3d btn-3d-primary min-h-[40px] px-4 py-2 text-xs"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>Browse Curriculum</span>
+              </Link>
+            )}
+
+            {!isGuest ? (
+              <Link
+                href="/my-learning/solved"
+                className="btn-3d btn-3d-secondary min-h-[40px] px-4 py-2 text-xs"
+              >
+                <BookmarkCheck className="h-3.5 w-3.5" />
+                <span>My Solved ({globalStats.solved})</span>
+              </Link>
+            ) : (
+              <Link
+                href="/about"
+                className="btn-3d btn-3d-secondary min-h-[40px] px-4 py-2 text-xs"
+              >
+                <span>How GrabDSA Works</span>
+              </Link>
+            )}
+          </div>
+        </section>
+
+        {/* Company Preparation Shortcut */}
+        <section className="surface-panel flex flex-col justify-between rounded-[12px] p-4 sm:p-5 lg:col-span-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-secondary)]">
+              <Building2 className="h-3.5 w-3.5" />
+              <span>Interview Prep</span>
+            </div>
+            <h2 className="mt-1.5 font-serif text-xl text-[var(--text)]">
+              Prepare for Your Target Company
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+              Pick a company below to open its verified and reported DSA question collection, or
+              browse all {globalStats.total} problems in Practice.
+            </p>
+
+            {featuredCompanies.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {featuredCompanies.map((entry) => (
+                  <Link
+                    key={entry.company.id}
+                    href={`/practice/${entry.company.slug}`}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    <span>{entry.company.name}</span>
+                    <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                      {entry.questionCount}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select
+              value={selectedCompanySlug}
+              onChange={(e) => setSelectedCompanySlug(e.target.value)}
+              aria-label="Choose target company"
+              className="min-h-[42px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs text-[var(--text)] sm:text-sm"
+            >
+              <option value="">All Companies ({globalStats.total} questions)</option>
+              {companyDirectory.map((entry) => (
+                <option key={entry.company.id} value={entry.company.slug}>
+                  {entry.company.name} ({entry.questionCount} questions)
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleOpenCompanyPractice}
+              className="btn-3d btn-3d-primary min-h-[42px] shrink-0 px-4 py-2 text-xs sm:text-sm"
+            >
+              <span>
+                {selectedCompanySlug ? "Open Company Practice" : "Open All Practice"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* 6. Learning Journey */}
       <section className="surface-panel rounded-[12px] p-4 sm:p-6">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 sm:mb-4">
-          <div>
-            <h2 className="text-lg text-[var(--text)] sm:text-xl">Learning Journey</h2>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Topic totals count each topic&apos;s problems ({sharedCrossTopicCount} shared across
-              multiple topics; {globalStats.total} unique problems total).
-            </p>
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
+            <h2 className="font-serif text-lg text-[var(--text)] sm:text-xl">Learning Journey</h2>
           </div>
           <Link href="/topics" className="text-xs font-semibold text-[var(--accent)] hover:underline">
             View all {snapshot.topics.length} topics →
           </Link>
         </div>
-        <div className="space-y-2 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0 lg:grid-cols-6">
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {journeyTopics.map(({ topic, stats }) => (
             <Link
               key={topic.id}
               href={`/topics/${topic.slug}`}
-              className="card-interactive block rounded-[8px] bg-[var(--surface-2)]/60 p-3 sm:p-3.5"
+              className="card-interactive block rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)]/50 p-3.5"
             >
-              <div className="flex items-center justify-between gap-2 sm:block">
+              <div className="flex items-center justify-between gap-2">
                 <div className="truncate text-sm font-semibold text-[var(--text)]">
                   {topic.name}
                 </div>
-                <div className="shrink-0 font-mono text-xs text-[var(--text-secondary)] sm:mt-1">
-                  {stats.solved}/{stats.total}
-                  <span className="ml-1.5 sm:hidden">({stats.completionPercent}%)</span>
-                  <span className="hidden sm:inline"> solved</span>
+                <div className="shrink-0 font-mono text-xs text-[var(--text-secondary)]">
+                  {stats.solved}/{stats.total} solved
                 </div>
               </div>
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)] sm:mt-2">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface)]">
                 <div
                   className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
                   style={{ width: `${stats.completionPercent}%` }}
@@ -524,124 +493,6 @@ export default function DashboardPage() {
           ))}
         </div>
       </section>
-
-      <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
-        <div className="space-y-5 sm:space-y-6 lg:col-span-7">
-          {nextSuggested ? (
-            <div className="surface-panel rounded-[12px] p-4 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
-                  <Target className="h-3.5 w-3.5" />
-                  <span>Recommended Next Step</span>
-                </span>
-                <span className="font-mono text-xs text-[var(--text-secondary)]">
-                  {nextSuggested.platform === "leetcode" ? "LeetCode" : "Codeforces"} ·{" "}
-                  {nextSuggested.difficulty} · #{nextSuggested.platformProblemId}
-                </span>
-              </div>
-              <h2 className="mt-1.5 text-xl text-[var(--text)] sm:mt-2 sm:text-2xl">
-                {nextSuggested.title}
-              </h2>
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-1.5 sm:line-clamp-none sm:text-sm">
-                {nextSuggested.learningObjective}
-              </p>
-              <div className="mt-3.5 flex flex-wrap gap-2.5 sm:mt-4">
-                <a
-                  href={nextSuggested.canonicalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-3d btn-3d-primary min-h-[42px] flex-1 px-4 py-2 text-xs sm:flex-initial"
-                >
-                  Continue →
-                </a>
-                <Link
-                  href="/questions"
-                  className="btn-3d btn-3d-secondary min-h-[42px] flex-1 px-4 py-2 text-xs sm:flex-initial"
-                >
-                  Question Bank
-                </Link>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div className="surface-panel rounded-[12px] p-5">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
-                <span>Recently Solved</span>
-              </div>
-              {recentlySolved.length === 0 ? (
-                <p className="text-xs text-[var(--text-secondary)]">No solved questions yet.</p>
-              ) : (
-                <ul className="space-y-2.5 text-xs">
-                  {recentlySolved.map((q) => (
-                    <li
-                      key={q.id}
-                      className="flex items-center justify-between border-b border-[var(--border)] pb-2 last:border-b-0 last:pb-0"
-                    >
-                      <span className="truncate pr-2 font-medium text-[var(--text)]">{q.title}</span>
-                      <span className="shrink-0 font-mono text-[var(--text-secondary)]">
-                        #{q.platformProblemId}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div className="surface-panel rounded-[12px] p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                  <Clock className="h-4 w-4 text-[var(--accent-secondary)]" />
-                  <span>Needs Revision</span>
-                </span>
-                <Link
-                  href="/revision"
-                  className="text-xs font-medium text-[var(--accent)] hover:underline"
-                >
-                  View all →
-                </Link>
-              </div>
-              {revisionQueue.length === 0 ? (
-                <p className="text-xs text-[var(--text-secondary)]">
-                  No questions in revision queue.
-                </p>
-              ) : (
-                <ul className="space-y-2.5 text-xs">
-                  {revisionQueue.slice(0, 5).map((q) => (
-                    <li
-                      key={q.id}
-                      className="flex items-center justify-between border-b border-[var(--border)] pb-2 last:border-b-0 last:pb-0"
-                    >
-                      <span className="truncate pr-2 font-medium text-[var(--text)]">{q.title}</span>
-                      <Link
-                        href="/revision"
-                        className="shrink-0 text-[var(--accent-secondary)] hover:underline"
-                      >
-                        Review
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <aside className="space-y-3 lg:col-span-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg text-[var(--text)]">Learning Map Preview</h2>
-            <Link
-              href="/revision"
-              className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text)]"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>{revisionQueue.length} due</span>
-            </Link>
-          </div>
-          <LearningMapLazy compact heightClass="h-[320px]" />
-        </aside>
-      </div>
     </div>
   );
 }

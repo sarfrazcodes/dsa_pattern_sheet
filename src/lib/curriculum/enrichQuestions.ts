@@ -206,6 +206,12 @@ export function enrichQuestionsAndCompanies(params: {
   return { questions: finalQuestions, companies };
 }
 
+export type EvidenceFilterMode =
+  | "all"
+  | "verified_official"
+  | "verified_reliable"
+  | "community";
+
 export interface SearchFilterOptions {
   query?: string;
   platform?: "all" | Platform;
@@ -216,9 +222,10 @@ export interface SearchFilterOptions {
   status?: "all" | ProgressStatus;
   hasCompanies?: boolean;
   verifiedCompaniesOnly?: boolean;
+  evidenceFilter?: EvidenceFilterMode;
   hasRelated?: boolean;
   premiumFilter?: "all" | "free" | "premium";
-  sort?: "rank" | "number_asc" | "title_asc" | "difficulty_asc";
+  sort?: "rank" | "number_asc" | "title_asc" | "difficulty_asc" | "platform_asc";
   page?: number;
   pageSize?: number;
 }
@@ -477,8 +484,39 @@ export function filterAndRankQuestions(params: {
       ? q.companies.filter((c) => c.verificationStatus === "verified")
       : q.companies;
 
-    if (filters.hasCompanies && qCompanies.length === 0) continue;
-    if (selectedCompanySet && !qCompanies.some((c) => selectedCompanySet.has(c.companyId))) continue;
+    const evidenceMatchingCompanies =
+      filters.evidenceFilter && filters.evidenceFilter !== "all"
+        ? qCompanies.filter((c) => {
+            if (filters.evidenceFilter === "verified_official") {
+              return (
+                c.verificationStatus === "verified" &&
+                /official/i.test(c.evidenceType ?? "")
+              );
+            }
+            if (filters.evidenceFilter === "verified_reliable") {
+              return (
+                c.verificationStatus === "verified" &&
+                !/official/i.test(c.evidenceType ?? "")
+              );
+            }
+            return c.verificationStatus === "community_reported";
+          })
+        : qCompanies;
+
+    if (filters.hasCompanies && evidenceMatchingCompanies.length === 0) continue;
+    if (
+      filters.evidenceFilter &&
+      filters.evidenceFilter !== "all" &&
+      evidenceMatchingCompanies.length === 0
+    ) {
+      continue;
+    }
+    if (
+      selectedCompanySet &&
+      !evidenceMatchingCompanies.some((c) => selectedCompanySet.has(c.companyId))
+    ) {
+      continue;
+    }
     if (filters.hasRelated && (q.relatedQuestions?.length ?? 0) === 0) continue;
 
     if (filters.status && filters.status !== "all") {
@@ -513,6 +551,9 @@ export function filterAndRankQuestions(params: {
     } else if (sortMode === "difficulty_asc") {
       const d = DIFFICULTY_RANK[a.question.difficulty] - DIFFICULTY_RANK[b.question.difficulty];
       if (d !== 0) return d;
+    } else if (sortMode === "platform_asc") {
+      const p = a.question.platform.localeCompare(b.question.platform);
+      if (p !== 0) return p;
     }
     const na = a.question.questionNumber ?? Number.MAX_SAFE_INTEGER;
     const nb = b.question.questionNumber ?? Number.MAX_SAFE_INTEGER;

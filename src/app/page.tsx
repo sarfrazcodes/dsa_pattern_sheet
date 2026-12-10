@@ -331,11 +331,17 @@ export default async function LandingPage() {
           <Link href="/topics" className="hover:text-[var(--accent)] hover:underline">
             Explore Topics
           </Link>
+          <Link href="/practice" className="hover:text-[var(--accent)] hover:underline">
+            Company Practice
+          </Link>
           <Link href="/pattern-recognition" className="hover:text-[var(--accent)] hover:underline">
             Pattern Recognition
           </Link>
           <Link href="/questions" className="hover:text-[var(--accent)] hover:underline">
             Question Bank
+          </Link>
+          <Link href="/about" className="hover:text-[var(--accent)] hover:underline">
+            About GrabDSA
           </Link>
           <Link href="/sitemap" className="hover:text-[var(--accent)] hover:underline">
             Curriculum Sitemap

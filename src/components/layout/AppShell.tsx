@@ -7,8 +7,10 @@ import {
   AlertTriangle,
   BookmarkCheck,
   BookOpen,
+  Building2,
   Compass,
   Home,
+  Info,
   LayoutDashboard,
   Link2,
   ListChecks,
@@ -44,7 +46,9 @@ const NAV_SECTIONS = [
     title: "Curriculum",
     items: [
       { href: "/topics", label: "Explore Topics", icon: BookOpen },
+      { href: "/practice", label: "Practice", icon: Building2 },
       { href: "/questions", label: "Question Bank", icon: ListChecks },
+      { href: "/about", label: "About GrabDSA", icon: Info },
     ],
   },
   {
@@ -149,6 +153,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Explore Topics
               </Link>
               <Link
+                href="/practice"
+                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
+              >
+                Practice
+              </Link>
+              <Link
                 href="/pattern-recognition"
                 className="text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
               >
@@ -159,6 +169,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
               >
                 Question Bank
+              </Link>
+              <Link
+                href="/about"
+                className="text-[var(--text-secondary)] transition-colors hover:text-[var(--text)]"
+              >
+                About
               </Link>
               <button
                 type="button"

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl, isPreviewDeployment } from "@/lib/seo/config";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
+import { loadPublicCompanyDirectory } from "@/lib/supabase/publicPractice";
 
 export const revalidate = 3600;
 
@@ -11,17 +12,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const baseUrl = getSiteUrl();
   const now = new Date();
-  const { topics, topicPatterns } = await loadPublicCurriculum();
+  const [{ topics, topicPatterns }, companies] = await Promise.all([
+    loadPublicCurriculum(),
+    loadPublicCompanyDirectory(),
+  ]);
   const topicById = new Map(topics.map((t) => [t.id, t]));
 
   const entries: MetadataRoute.Sitemap = [
     { url: `${baseUrl}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
     { url: `${baseUrl}/topics`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${baseUrl}/practice`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${baseUrl}/questions`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${baseUrl}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/sitemap`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
   ];
 
   const seenUrls = new Set(entries.map((e) => e.url));
+
+  // Meaningful company landing pages with at least 5 associated questions
+  for (const entry of companies) {
+    if (entry.questionCount < 5 || !entry.company.slug) continue;
+    const url = `${baseUrl}/practice/${entry.company.slug}`;
+    if (seenUrls.has(url)) continue;
+    seenUrls.add(url);
+    entries.push({
+      url,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    });
+  }
 
   for (const t of topics) {
     if (!t.slug) continue;

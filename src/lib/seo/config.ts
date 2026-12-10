@@ -61,6 +61,8 @@ export const PUBLIC_INDEXABLE_PREFIXES = [
   "/topics",
   "/patterns",
   "/questions",
+  "/practice",
+  "/about",
   "/sitemap",
   "/llms.txt",
 ] as const;
