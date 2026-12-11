@@ -68,7 +68,7 @@ export const metadata: Metadata = {
     url: siteUrl,
     title: "GrabDSA | Learn Data Structures and Algorithms",
     description:
-      "Structured DSA curriculum connecting Topics, reusable Patterns, C++17 implementations, and curated LeetCode & Codeforces practice.",
+      "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++17 templates, visual learning, and curated LeetCode & Codeforces practice.",
     images: [
       {
         url: "/opengraph-image",
@@ -82,7 +82,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "GrabDSA | Learn Data Structures and Algorithms",
     description:
-      "Structured DSA curriculum connecting Topics, reusable Patterns, C++17 implementations, and curated LeetCode & Codeforces practice.",
+      "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++17 templates, visual learning, and curated LeetCode & Codeforces practice.",
     images: ["/opengraph-image"],
   },
 };

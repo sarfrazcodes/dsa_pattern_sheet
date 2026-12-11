@@ -86,7 +86,14 @@ export function TopicPatternClient({
       </div>
 
       {loadState === "loading" ? (
-        <DsaLoadingState label={`Loading ${patternName} questions...`} variant="rows" count={5} />
+        <div className="min-h-[360px]">
+          <DsaLoadingState
+            label={`Loading ${patternName} questions...`}
+            variant="rows"
+            count={5}
+            delayMs={0}
+          />
+        </div>
       ) : loadState === "error" ? (
         <DsaErrorState message={loadError} onRetry={retryLoad} />
       ) : (
