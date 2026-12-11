@@ -7,7 +7,7 @@ import { useDsa } from "@/context/DsaContext";
 import { QuestionTable } from "@/components/questions/QuestionTable";
 
 export default function RevisionPage() {
-  const { snapshot } = useDsa();
+  const { snapshot, isGuest } = useDsa();
 
   const revisionQuestions = snapshot.questions.filter((q) => {
     const prog = snapshot.progressByQuestionId[q.id];
@@ -54,14 +54,35 @@ export default function RevisionPage() {
           <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
             <CheckCircle2 className="h-6 w-6" />
           </div>
-          <h2 className="text-2xl text-[var(--text)]">Your revision queue is clear</h2>
+          <h2 className="text-2xl text-[var(--text)]">
+            {isGuest ? "Sign in to build your revision queue" : "Your revision queue is clear"}
+          </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">
-            When a problem takes multiple attempts or reveals an edge-case blind spot, mark it as{" "}
-            <strong className="text-[var(--text)]">Needs Revision</strong> or log a mistake in the
-            Question Bank to schedule it here.
+            {isGuest ? (
+              <>
+                After signing in, any problem you mark as{" "}
+                <strong className="text-[var(--text)]">Needs Revision</strong> or add a mistake log
+                to appears here with due dates for spaced review.
+              </>
+            ) : (
+              <>
+                When a problem takes multiple attempts or reveals an edge-case blind spot, mark it
+                as <strong className="text-[var(--text)]">Needs Revision</strong> or log a mistake
+                in the Question Bank to schedule it here.
+              </>
+            )}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/questions" className="btn-3d btn-3d-primary px-5 py-2.5 text-sm">
+            {isGuest ? (
+              <Link href="/login?redirect=%2Frevision" className="btn-3d btn-3d-primary px-5 py-2.5 text-sm">
+                <span>Sign In to Save Progress</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : null}
+            <Link
+              href="/questions"
+              className={`btn-3d ${isGuest ? "btn-3d-secondary" : "btn-3d-primary"} px-5 py-2.5 text-sm`}
+            >
               <span>Browse Question Bank</span>
               <ArrowRight className="h-4 w-4" />
             </Link>

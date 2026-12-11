@@ -79,6 +79,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [guestBannerDismissed, setGuestBannerDismissed] = useState(true);
+
+  useEffect(() => {
+    try {
+      const dismissed = window.sessionStorage.getItem("grabdsa_guest_banner_dismissed") === "1";
+      setGuestBannerDismissed(dismissed);
+    } catch {
+      setGuestBannerDismissed(false);
+    }
+  }, []);
+
+  const dismissGuestBanner = () => {
+    setGuestBannerDismissed(true);
+    try {
+      window.sessionStorage.setItem("grabdsa_guest_banner_dismissed", "1");
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const isLanding = pathname === "/";
 
@@ -571,7 +590,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="animate-editorial-in w-full min-w-0 flex-1 overflow-x-clip px-4 pb-24 pt-4 sm:px-6 lg:px-[clamp(1rem,3vw,2.75rem)] lg:py-8"
         >
           <div className="mx-auto w-full min-w-0 max-w-[1550px]">
-            {isConfigured && !user ? (
+            {isConfigured && !user && !guestBannerDismissed ? (
               <div className="mb-4 flex flex-col gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
                 <div className="flex items-start gap-2 sm:items-center">
                   <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)] sm:mt-0" />
@@ -593,6 +612,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   >
                     Sign Up
                   </Link>
+                  <button
+                    type="button"
+                    onClick={dismissGuestBanner}
+                    aria-label="Dismiss guest mode banner"
+                    className="min-h-[36px] rounded-[6px] border border-[var(--border)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)]"
+                  >
+                    Dismiss
+                  </button>
                 </div>
               </div>
             ) : null}

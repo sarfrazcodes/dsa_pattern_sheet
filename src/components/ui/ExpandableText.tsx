@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 
 interface ExpandableTextProps {
   text: string;
@@ -16,17 +16,25 @@ export function ExpandableText({
   className = "",
 }: ExpandableTextProps) {
   const [expanded, setExpanded] = useState(false);
+  const contentId = useId();
   const needsToggle = text.length > threshold;
 
   return (
     <div>
-      <p className={`${className} ${!expanded && needsToggle ? clampClass : ""}`}>{text}</p>
+      <p id={contentId} className={`${className} ${!expanded && needsToggle ? clampClass : ""}`}>
+        {text}
+      </p>
       {needsToggle ? (
         <button
           type="button"
-          onClick={() => setExpanded((prev) => !prev)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setExpanded((prev) => !prev);
+          }}
           aria-expanded={expanded}
-          className="relative z-10 mt-1 inline-flex min-h-[28px] items-center text-xs font-semibold text-[var(--accent)] hover:underline sm:hidden"
+          aria-controls={contentId}
+          className="relative z-10 mt-1 inline-flex min-h-[32px] items-center rounded text-xs font-semibold text-[var(--accent)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:hidden"
         >
           {expanded ? "Show less" : "Read more"}
         </button>
