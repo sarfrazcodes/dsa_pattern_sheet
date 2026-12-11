@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AlertCircle, Inbox, RefreshCw } from "lucide-react";
+import { DsaThreeDLoader } from "./DsaThreeDLoader";
 
 export interface DsaLoadingStateProps {
   label?: string;
@@ -11,7 +12,7 @@ export interface DsaLoadingStateProps {
 }
 
 export function DsaLoadingState({
-  label = "Loading...",
+  label = "Preparing your learning space...",
   variant = "cards",
   count = 4,
   delayMs = 150,
@@ -35,7 +36,9 @@ export function DsaLoadingState({
       aria-busy="true"
       className="space-y-6 py-4 transition-opacity duration-200"
     >
-      <span className="sr-only">{label}</span>
+      <div className="surface-panel rounded-[12px] px-6 py-6">
+        <DsaThreeDLoader message={label} size="md" showQuote />
+      </div>
 
       {variant === "cards" && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
