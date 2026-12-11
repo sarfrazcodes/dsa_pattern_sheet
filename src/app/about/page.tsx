@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { FOUNDER_PROFILE } from "@/config/founder";
 import { toAbsoluteUrl } from "@/lib/seo/config";
+import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
+import { NINE_MAIN_CURRICULUM_GROUPS } from "@/domain/curriculumHierarchy";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FounderPortrait } from "@/components/about/FounderPortrait";
 
@@ -143,7 +145,8 @@ function YouTubeColorIcon({ className }: { className?: string }) {
   );
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { topics, patterns, questionCount } = await loadPublicCurriculum();
   const socialLinks = [
     FOUNDER_PROFILE.portfolioUrl
       ? { label: `${FOUNDER_PROFILE.name} Portfolio`, href: FOUNDER_PROFILE.portfolioUrl, Icon: PortfolioColorIcon, name: "Portfolio" }
@@ -203,7 +206,8 @@ export default function AboutPage() {
           </p>
           <p>
             Instead of treating DSA as an endless collection of unrelated problems, GrabDSA organises
-            learning around topics and patterns so students can understand how to recognise the right
+            learning across {NINE_MAIN_CURRICULUM_GROUPS.length} core areas, {topics.length} topics,{" "}
+            {patterns.length} patterns, and {questionCount} problems so you can recognise the right
             approach, apply it, and improve through consistent practice.
           </p>
         </div>

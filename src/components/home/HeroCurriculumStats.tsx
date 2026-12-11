@@ -2,14 +2,17 @@
 
 import React from "react";
 import { useDsa } from "@/context/DsaContext";
+import { computeCurriculumCounts } from "@/domain/curriculumStats";
 
 interface HeroCurriculumStatsProps {
+  initialCoreAreaCount: number;
   initialTopicCount: number;
   initialPatternCount: number;
   initialQuestionCount: number;
 }
 
 export function HeroCurriculumStats({
+  initialCoreAreaCount,
   initialTopicCount,
   initialPatternCount,
   initialQuestionCount,
@@ -17,27 +20,38 @@ export function HeroCurriculumStats({
   const { snapshot, loadState, isHydrated } = useDsa();
 
   const isLiveReady = isHydrated && loadState === "success";
-  const topicCount = isLiveReady ? snapshot.topics.length : initialTopicCount;
+  const liveCounts = isLiveReady ? computeCurriculumCounts(snapshot) : null;
+
+  const coreAreaCount = liveCounts ? liveCounts.coreAreaCount : initialCoreAreaCount;
+  const topicCount = liveCounts && liveCounts.topicCount > 0 ? liveCounts.topicCount : initialTopicCount;
   const patternCount =
-    isLiveReady && snapshot.patterns.length > 0 ? snapshot.patterns.length : initialPatternCount;
-  const problemCount = isLiveReady
-    ? snapshot.questions.filter((q) => q.isPublished).length
-    : initialQuestionCount;
+    liveCounts && liveCounts.patternCount > 0 ? liveCounts.patternCount : initialPatternCount;
+  const problemCount =
+    liveCounts && liveCounts.problemCount > 0 ? liveCounts.problemCount : initialQuestionCount;
 
   return (
-    <dl className="grid grid-cols-3 gap-3 border-t border-[var(--border)] pt-4 sm:gap-6 sm:pt-6">
-      <div>
-        <dt className="text-xs font-medium text-[var(--text-secondary)]">Topics</dt>
-        <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">{topicCount}</dd>
-      </div>
-      <div>
-        <dt className="text-xs font-medium text-[var(--text-secondary)]">Shared Patterns</dt>
-        <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">{patternCount}</dd>
-      </div>
-      <div>
-        <dt className="text-xs font-medium text-[var(--text-secondary)]">Curated Problems</dt>
-        <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">{problemCount}</dd>
-      </div>
-    </dl>
+    <div className="space-y-2 border-t border-[var(--border)] pt-4 sm:pt-6">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
+        <div>
+          <dt className="text-xs font-medium text-[var(--text-secondary)]">Core Areas</dt>
+          <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">{coreAreaCount}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-[var(--text-secondary)]">Topics</dt>
+          <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">{topicCount}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-[var(--text-secondary)]">Patterns</dt>
+          <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">{patternCount}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-[var(--text-secondary)]">Problems</dt>
+          <dd className="mt-1 font-serif text-2xl text-[var(--text)] sm:text-3xl">{problemCount}</dd>
+        </div>
+      </dl>
+      <p className="font-mono text-xs text-[var(--text-secondary)]">
+        {coreAreaCount} core areas · {topicCount} topics · {patternCount} patterns · {problemCount} problems
+      </p>
+    </div>
   );
 }

@@ -41,85 +41,108 @@ export function LearningMapFallback({
     return { x, y };
   };
 
-  return (
-    <svg
-      viewBox="0 0 700 370"
-      role="img"
-      aria-label="Hierarchical DSA Topic, Pattern, and Question Network"
-      className="h-full w-full select-none"
-    >
-      <rect width="700" height="370" fill={bg} />
-      <line x1="24" y1="62" x2="676" y2="62" stroke={gridStroke} strokeDasharray="3 4" strokeWidth={1} />
-      <line x1="24" y1="182" x2="676" y2="182" stroke={gridStroke} strokeDasharray="3 4" strokeWidth={1} />
-      <line x1="24" y1="295" x2="676" y2="295" stroke={gridStroke} strokeDasharray="3 4" strokeWidth={1} />
+  const topicNodes = nodes.filter((n) => n.kind === "topic");
 
-      <g>
-        {edges.map((edge) => {
-          const a = nodeById.get(edge.from);
-          const b = nodeById.get(edge.to);
-          if (!a || !b) return null;
-          const p1 = project(a.position);
-          const p2 = project(b.position);
-          const active = selectedId === a.id || selectedId === b.id;
+  return (
+    <div className="flex h-full w-full flex-col overflow-hidden" style={{ backgroundColor: bg }}>
+      <svg
+        viewBox="0 0 700 330"
+        role="img"
+        aria-label="Hierarchical DSA Topic and Pattern Network"
+        className="min-h-0 flex-1 select-none"
+      >
+        <rect width="700" height="330" fill={bg} />
+
+        <g>
+          {edges.map((edge) => {
+            const a = nodeById.get(edge.from);
+            const b = nodeById.get(edge.to);
+            if (!a || !b) return null;
+            const p1 = project(a.position);
+            const p2 = project(b.position);
+            const active = selectedId === a.id || selectedId === b.id;
+            return (
+              <line
+                key={`${edge.from}-${edge.to}`}
+                x1={p1.x}
+                y1={p1.y}
+                x2={p2.x}
+                y2={p2.y}
+                stroke={active ? activeEdge : idleEdge}
+                strokeWidth={active ? 2.2 : 1.1}
+                strokeOpacity={active ? 0.95 : 0.45}
+              />
+            );
+          })}
+        </g>
+
+        {nodes.map((node) => {
+          const { x, y } = project(node.position);
+          const isSelected = node.id === selectedId;
+          const r = node.level === 1 ? 10 : node.level === 2 ? 7.5 : 5;
+          const fill =
+            node.level === 1
+              ? isDark
+                ? "#7EA88B"
+                : "#315C4A"
+              : node.level === 2
+              ? isDark
+                ? "#D19A72"
+                : "#B9815C"
+              : isDark
+              ? "#9EB3A3"
+              : "#6E8978";
+
           return (
-            <line
-              key={`${edge.from}-${edge.to}`}
-              x1={p1.x}
-              y1={p1.y}
-              x2={p2.x}
-              y2={p2.y}
-              stroke={active ? activeEdge : idleEdge}
-              strokeWidth={active ? 2.2 : 1.1}
-              strokeOpacity={active ? 0.95 : 0.45}
-            />
+            <g
+              key={node.id}
+              onClick={() => onSelect(node)}
+              onMouseEnter={() => onHoverNode?.(node)}
+              onMouseLeave={() => onHoverNode?.(null)}
+              className="cursor-pointer"
+            >
+              {isSelected ? (
+                <circle cx={x} cy={y} r={r + 5} fill="none" stroke={labelFill} strokeWidth={1.5} />
+              ) : null}
+              <circle cx={x} cy={y} r={r} fill={fill} stroke={bg} strokeWidth={1.5} />
+              {node.level === 1 || isSelected ? (
+                <text
+                  x={x}
+                  y={y + r + 14}
+                  textAnchor="middle"
+                  fill={labelFill}
+                  fontSize={node.level === 1 ? 11 : 10}
+                  fontWeight={600}
+                  fontFamily="var(--font-body)"
+                >
+                  {node.label}
+                </text>
+              ) : null}
+            </g>
           );
         })}
-      </g>
+      </svg>
 
-      {nodes.map((node) => {
-        const { x, y } = project(node.position);
-        const isSelected = node.id === selectedId;
-        const r = node.level === 1 ? 10 : node.level === 2 ? 7.5 : 5;
-        const fill =
-          node.level === 1
-            ? isDark
-              ? "#7EA88B"
-              : "#315C4A"
-            : node.level === 2
-            ? isDark
-              ? "#D19A72"
-              : "#B9815C"
-            : isDark
-            ? "#9EB3A3"
-            : "#6E8978";
-
-        return (
-          <g
-            key={node.id}
-            onClick={() => onSelect(node)}
-            onMouseEnter={() => onHoverNode?.(node)}
-            onMouseLeave={() => onHoverNode?.(null)}
-            className="cursor-pointer"
-          >
-            {isSelected ? (
-              <circle cx={x} cy={y} r={r + 5} fill="none" stroke={labelFill} strokeWidth={1.5} />
-            ) : null}
-            <circle cx={x} cy={y} r={r} fill={fill} stroke={bg} strokeWidth={1.5} />
-            {node.level === 1 || isSelected ? (
-              <text
-                x={x}
-                y={y + r + 13}
-                textAnchor="middle"
-                fill={labelFill}
-                fontSize={node.level === 1 ? 10 : 8.5}
-                fontFamily="var(--font-body)"
-              >
-                {node.label}
-              </text>
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
+      {/* Static 2D area & pattern directory for reduced-motion / keyboard users */}
+      <div className="flex max-h-[116px] flex-wrap gap-1.5 overflow-y-auto border-t border-[var(--border)] bg-[var(--surface)]/90 px-3 py-2">
+        {topicNodes.map((t) => {
+          const isSel = t.id === selectedId;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onSelect(t)}
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                isSel
+                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] hover:border-[var(--accent)]"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

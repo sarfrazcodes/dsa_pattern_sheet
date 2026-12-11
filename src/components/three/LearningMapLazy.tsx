@@ -3,6 +3,7 @@
 import React, { Component, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   ExternalLink,
@@ -23,8 +24,8 @@ import { LearningMapFallback } from "./LearningMapFallback";
 const LearningMapCanvas = dynamic(() => import("./LearningMapCanvas"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-[var(--surface-2)] text-xs text-[var(--text-secondary)]">
-      Initializing 3D learning network...
+    <div className="flex h-full w-full animate-pulse items-center justify-center bg-[var(--surface-2)]">
+      <div className="h-32 w-32 rounded-full border border-[var(--border)] bg-[var(--surface)]/60" />
     </div>
   ),
 });
@@ -71,6 +72,7 @@ export function LearningMapLazy({
   heightClass?: string;
   compact?: boolean;
 }) {
+  const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme } = useTheme();
   const { snapshot } = useDsa();
@@ -210,12 +212,42 @@ export function LearningMapLazy({
       </div>
 
       {/* 3D Canvas with ErrorBoundary + SVG Fallback */}
-      <div className={`relative w-full ${isFullscreen ? "min-h-0 flex-1" : heightClass}`}>
-        <div className="pointer-events-none absolute left-3 top-3 z-10 hidden rounded-full border border-[var(--border)] bg-[var(--surface)]/85 px-3 py-1 font-mono text-[10px] text-[var(--text-secondary)] backdrop-blur-xs sm:block">
-          Drag to rotate 360° · Scroll to zoom · Hover any node for full description
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Interactive DSA pattern map. Use Left and Right arrow keys to step through topics and patterns, and Enter to open."
+        onKeyDown={(e) => {
+          if (graph.nodes.length === 0) return;
+          const idx = graph.nodes.findIndex((n) => n.id === selectedNode.id);
+          if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+            e.preventDefault();
+            const next = graph.nodes[(idx + 1) % graph.nodes.length];
+            setSelectedNode(next);
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const prev = graph.nodes[(idx - 1 + graph.nodes.length) % graph.nodes.length];
+            setSelectedNode(prev);
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (selectedNode.external) {
+              window.open(selectedNode.href, "_blank", "noopener,noreferrer");
+            } else {
+              router.push(selectedNode.href);
+            }
+          }
+        }}
+        className={`relative w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+          isFullscreen ? "min-h-0 flex-1" : heightClass
+        }`}
+      >
+        <div className="sr-only" aria-live="polite">
+          {`${kindLabel}: ${activeNode.label}. ${activeNode.description}`}
+        </div>
+        <div className="pointer-events-none absolute left-3 top-3 z-10 hidden rounded-full border border-[var(--border)] bg-[var(--surface)]/85 px-3 py-1 font-mono text-xs text-[var(--text-secondary)] backdrop-blur-xs sm:block">
+          Drag to rotate · Arrow keys to cycle · Enter to open
         </div>
 
-        {webglSupported === false || contextFailed ? (
+        {reducedMotion || webglSupported === false || contextFailed ? (
           svgFallback
         ) : webglSupported === true ? (
           <MapErrorBoundary fallback={svgFallback}>
@@ -235,8 +267,8 @@ export function LearningMapLazy({
             />
           </MapErrorBoundary>
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[var(--surface-2)] text-xs text-[var(--text-secondary)]">
-            Preparing interactive map...
+          <div className="flex h-full w-full animate-pulse items-center justify-center bg-[var(--surface-2)]">
+            <div className="h-32 w-32 rounded-full border border-[var(--border)] bg-[var(--surface)]/60" />
           </div>
         )}
 

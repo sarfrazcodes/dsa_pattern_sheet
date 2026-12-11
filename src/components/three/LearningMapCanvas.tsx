@@ -36,12 +36,12 @@ function NodeLabelSprite({
     }
 
     const dpr = 2;
-    const font = '600 22px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    const font = '600 26px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.font = font;
     const textWidth = ctx.measureText(label).width;
-    const padX = 18;
+    const padX = 20;
     const width = Math.ceil(textWidth + padX * 2);
-    const height = 40;
+    const height = 46;
 
     canvas.width = width * dpr;
     canvas.height = height * dpr;
@@ -119,7 +119,7 @@ function NodeLabelSprite({
 
   if (!texture) return null;
 
-  const spriteHeight = isSelected || hovered ? 0.27 : 0.21;
+  const spriteHeight = isSelected || hovered ? 0.46 : 0.36;
   return (
     <sprite position={position} scale={[spriteHeight * aspect, spriteHeight, 1]}>
       <spriteMaterial map={texture} transparent depthTest={false} />
@@ -141,6 +141,7 @@ function NetworkNode({
   isSelected,
   isConnected,
   isDimmed,
+  showLabel,
   reducedMotion,
   theme,
   onSelect,
@@ -150,6 +151,7 @@ function NetworkNode({
   isSelected: boolean;
   isConnected: boolean;
   isDimmed: boolean;
+  showLabel: boolean;
   reducedMotion: boolean;
   theme: ResolvedTheme;
   onSelect: (node: LearningMapNode) => void;
@@ -183,8 +185,6 @@ function NetworkNode({
       meshRef.current.position.y = Math.sin(clock.getElapsedTime() * 0.7 + phase) * 0.025;
     }
   });
-
-  const showLabel = node.level === 1 || isSelected || hovered || isConnected;
 
   return (
     <group position={node.position}>
@@ -243,6 +243,72 @@ function NetworkNode({
   );
 }
 
+function LabelCollisionManager({
+  nodes,
+  selectedId,
+  hoveredId,
+  onVisibleLabelsChange,
+}: {
+  nodes: LearningMapNode[];
+  selectedId: string | null;
+  hoveredId: string | null;
+  onVisibleLabelsChange: (ids: Set<string>) => void;
+}) {
+  const { camera, size } = useThree();
+  const lastSignatureRef = useRef("");
+  const tickRef = useRef(0);
+  const vec = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(() => {
+    tickRef.current = (tickRef.current + 1) % 6;
+    if (tickRef.current !== 0 && lastSignatureRef.current !== "") return;
+
+    const candidates = nodes
+      .filter((n) => n.level === 1 || n.id === selectedId || n.id === hoveredId)
+      .map((n) => {
+        vec.set(n.position[0], n.position[1] + (n.level === 1 ? 0.55 : 0.46), n.position[2]);
+        const dist = camera.position.distanceTo(vec);
+        vec.project(camera);
+        const sx = (vec.x * 0.5 + 0.5) * size.width;
+        const sy = (-vec.y * 0.5 + 0.5) * size.height;
+        const width = Math.max(76, n.label.length * 7.4 + 24);
+        const height = 28;
+        const priority =
+          n.id === hoveredId ? 1000 : n.id === selectedId ? 900 : 100 - dist;
+        return { id: n.id, sx, sy, width, height, priority, inFront: vec.z < 1 };
+      })
+      .filter((c) => c.inFront)
+      .sort((a, b) => b.priority - a.priority);
+
+    const accepted: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    const nextIds = new Set<string>();
+
+    for (const c of candidates) {
+      const box = {
+        x1: c.sx - c.width / 2,
+        y1: c.sy - c.height / 2,
+        x2: c.sx + c.width / 2,
+        y2: c.sy + c.height / 2,
+      };
+      const overlaps = accepted.some(
+        (a) => !(box.x2 < a.x1 || box.x1 > a.x2 || box.y2 < a.y1 || box.y1 > a.y2)
+      );
+      if (!overlaps || c.id === hoveredId || c.id === selectedId) {
+        accepted.push(box);
+        nextIds.add(c.id);
+      }
+    }
+
+    const sig = Array.from(nextIds).sort().join("|");
+    if (sig !== lastSignatureRef.current) {
+      lastSignatureRef.current = sig;
+      onVisibleLabelsChange(nextIds);
+    }
+  });
+
+  return null;
+}
+
 function CameraRig({
   isFullscreen,
   reducedMotion,
@@ -257,8 +323,8 @@ function CameraRig({
   const targetVec = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
-    const zDist = isFullscreen ? 17.5 : 15.2;
-    const yPos = isFullscreen ? 1.2 : 0.75;
+    const zDist = isFullscreen ? 14.5 : 12.6;
+    const yPos = isFullscreen ? 0.55 : 0.35;
     targetVec.set(0, yPos, zDist);
     if (reducedMotion) {
       camera.position.copy(targetVec);
@@ -308,6 +374,8 @@ export default function LearningMapCanvas({
   onContextLost?: () => void;
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const [visibleLabelIds, setVisibleLabelIds] = useState<Set<string>>(() => new Set());
   const isDark = theme === "dark";
 
   const sourceNodes = propNodes ?? LEARNING_MAP_NODES;
@@ -332,14 +400,12 @@ export default function LearningMapCanvas({
   }, [activeFocusId, sourceEdges]);
 
   const bg = isDark ? "#141C18" : "#ECEFE8";
-  const gridPrimary = isDark ? "#2D3E35" : "#CED7CC";
-  const gridSecondary = isDark ? "#1E2A24" : "#DFE5DD";
 
   return (
     <Canvas
       dpr={compact ? [1, 1.25] : [1, 1.75]}
       frameloop={isVisible ? "always" : "demand"}
-      camera={{ position: [0, isFullscreen ? 1.2 : 0.75, isFullscreen ? 17.5 : 15.2], fov: 44 }}
+      camera={{ position: [0, isFullscreen ? 0.55 : 0.35, isFullscreen ? 14.5 : 12.6], fov: 44 }}
       gl={{ antialias: true, powerPreference: "default" }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (e) => {
@@ -357,16 +423,17 @@ export default function LearningMapCanvas({
         color={isDark ? "#D19A72" : "#B9815C"}
       />
 
-      <gridHelper
-        key={theme}
-        args={[16, 16, gridPrimary, gridSecondary]}
-        position={[0, -2.25, 0]}
-      />
-
       <CameraRig
         isFullscreen={isFullscreen}
         reducedMotion={reducedMotion}
         resetTick={resetTick}
+      />
+
+      <LabelCollisionManager
+        nodes={nodes}
+        selectedId={selectedId}
+        hoveredId={hoveredId}
+        onVisibleLabelsChange={setVisibleLabelIds}
       />
 
       {sourceEdges.map((edge) => {
@@ -407,6 +474,11 @@ export default function LearningMapCanvas({
             isSelected={isSelected}
             isConnected={isConnected}
             isDimmed={isDimmed}
+            showLabel={
+              visibleLabelIds.size > 0
+                ? visibleLabelIds.has(node.id)
+                : node.level === 1 || isSelected || node.id === hoveredId
+            }
             reducedMotion={reducedMotion}
             theme={theme}
             onSelect={onSelect}
@@ -426,11 +498,13 @@ export default function LearningMapCanvas({
         enablePan={isFullscreen}
         enableZoom={!compact}
         minDistance={5}
-        maxDistance={28}
+        maxDistance={26}
         minPolarAngle={0.12}
         maxPolarAngle={Math.PI - 0.12}
-        autoRotate={!reducedMotion && !hoveredId && !selectedId && isVisible}
-        autoRotateSpeed={0.35}
+        autoRotate={!reducedMotion && !isInteracting && !hoveredId && isVisible}
+        autoRotateSpeed={0.42}
+        onStart={() => setIsInteracting(true)}
+        onEnd={() => setIsInteracting(false)}
       />
     </Canvas>
   );

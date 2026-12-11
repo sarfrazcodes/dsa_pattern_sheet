@@ -6,6 +6,7 @@ import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
 import { toAbsoluteUrl } from "@/lib/seo/config";
 import { ALL_CURRICULUM_PATTERNS } from "@/components/three/learningMapData";
 import { HeroCurriculumStats } from "@/components/home/HeroCurriculumStats";
+import { NINE_MAIN_CURRICULUM_GROUPS } from "@/domain/curriculumHierarchy";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LearningMapLazy } from "@/components/three/LearningMapLazy";
 import { PatternVisualizer } from "@/components/patterns/PatternVisualizer";
@@ -105,10 +106,27 @@ export default async function LandingPage() {
           </div>
 
           <HeroCurriculumStats
+            initialCoreAreaCount={NINE_MAIN_CURRICULUM_GROUPS.length}
             initialTopicCount={topics.length}
             initialPatternCount={displayPatternTotal}
             initialQuestionCount={questionCount}
           />
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-secondary)]">
+            <span className="font-mono font-medium text-[var(--text)]">Start here:</span>
+            <Link href="/topics/arrays" className="font-medium text-[var(--accent)] hover:underline">
+              Beginner path →
+            </Link>
+            <Link href="/practice" className="font-medium text-[var(--accent)] hover:underline">
+              Interview in 4 weeks →
+            </Link>
+            <Link
+              href="/pattern-recognition"
+              className="font-medium text-[var(--accent)] hover:underline"
+            >
+              Pattern drills →
+            </Link>
+          </div>
         </div>
 
         <div className="min-w-0 lg:col-span-7">

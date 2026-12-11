@@ -429,10 +429,10 @@ export function buildLearningMapGraph(input?: {
     const pos = computeEllipsePosition(
       idx,
       NINE_MAIN_CURRICULUM_GROUPS.length,
-      2.35,
-      6.0,
-      4.4,
-      0.22
+      0,
+      5.2,
+      3.9,
+      0.85
     );
     mainPosBySlug.set(group.slug, pos);
     mainNodeIdBySlug.set(group.slug, id);
@@ -441,7 +441,7 @@ export function buildLearningMapGraph(input?: {
     const topicNode: LearningMapNode = {
       id,
       label: `${group.numberLabel}. ${group.name === "Algorithms & Advanced Data Structures" ? "Algorithms & Adv." : group.name}`,
-      subtitle: `Topic ${group.numberLabel} · ${group.name}`,
+      subtitle: `Area ${group.numberLabel} · ${group.name}`,
       description: group.description,
       connections: [],
       level: 1,
@@ -453,7 +453,7 @@ export function buildLearningMapGraph(input?: {
     topicNodeById.set(id, topicNode);
   });
 
-  // Level 2: All Patterns placed in clean 3D clusters below their primary topic(s)
+  // Level 2: Patterns distributed in 3D orbit shells around their parent area(s)
   const groupPatternCounter = new Map<string, number>();
   const staticDescBySlug = new Map(ALL_CURRICULUM_PATTERNS.map((p) => [p.slug, p.description]));
   const staticTopicsBySlug = new Map(ALL_CURRICULUM_PATTERNS.map((p) => [p.slug, p.topics]));
@@ -470,18 +470,21 @@ export function buildLearningMapGraph(input?: {
     const isShared = uniqueMainSlugs.length > 1;
 
     let cx = 0;
+    let cy = 0;
     let cz = 0;
     let count = 0;
     for (const mSlug of uniqueMainSlugs) {
       const p = mainPosBySlug.get(mSlug);
       if (p) {
         cx += p[0];
+        cy += p[1];
         cz += p[2];
         count++;
       }
     }
     if (count > 0) {
       cx /= count;
+      cy /= count;
       cz /= count;
     }
 
@@ -489,11 +492,13 @@ export function buildLearningMapGraph(input?: {
     const localIdx = groupPatternCounter.get(clusterKey) ?? 0;
     groupPatternCounter.set(clusterKey, localIdx + 1);
 
-    const fanAngle = localIdx * 1.35;
-    const fanRadius = isShared ? 0.65 + (localIdx % 3) * 0.35 : 0.9 + (localIdx % 3) * 0.45;
-    const px = Number((cx * 0.85 + Math.cos(fanAngle) * fanRadius).toFixed(2));
-    const pz = Number((cz * 0.85 + Math.sin(fanAngle) * fanRadius).toFixed(2));
-    const py = Number((isShared ? -0.15 : -1.05 + (localIdx % 2) * 0.25).toFixed(2));
+    // Golden-angle 3D orbit shell around the parent area center
+    const goldenAngle = localIdx * 2.3999632;
+    const elevAngle = ((localIdx % 5) - 2) * 0.42;
+    const orbitRadius = isShared ? 1.05 + (localIdx % 2) * 0.38 : 1.25 + (localIdx % 3) * 0.35;
+    const px = Number((cx + Math.cos(goldenAngle) * Math.cos(elevAngle) * orbitRadius).toFixed(2));
+    const py = Number((cy + Math.sin(elevAngle) * orbitRadius).toFixed(2));
+    const pz = Number((cz + Math.sin(goldenAngle) * Math.cos(elevAngle) * orbitRadius).toFixed(2));
 
     const patNodeId = `pat-${slug}`;
     const linkedNames = uniqueMainSlugs.map((s) => mainNameBySlug.get(s) ?? s);
