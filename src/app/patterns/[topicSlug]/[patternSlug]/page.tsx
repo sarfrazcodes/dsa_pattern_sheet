@@ -2,8 +2,9 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowDown, CheckCircle2, Clock, Code2, Cpu } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowRight, CheckCircle2, Clock, Code2, Cpu, ShieldAlert } from "lucide-react";
 import { SEED_TOPIC_PATTERNS, SEED_TOPICS } from "@/lib/seed/curriculum";
+import { DEEP_PATTERN_CONTENT } from "@/lib/curriculum/deepPatternContent";
 import { EXTENDED_PATTERN_GUIDES } from "@/lib/curriculum/queuePatternGuides";
 import { LINKED_LIST_PATTERN_GUIDES } from "@/lib/curriculum/linkedListPatternGuides";
 import { STRING_PATTERN_GUIDES } from "@/lib/curriculum/stringPatternGuides";
@@ -97,6 +98,7 @@ export default async function TopicPatternPage({
     (item) => item.patternId === tp.patternId && item.topicId !== tp.topicId
   );
 
+  const deepContent = DEEP_PATTERN_CONTENT[tp.slug] ?? null;
   const extendedGuide =
     EXTENDED_PATTERN_GUIDES[tp.slug] ??
     LINKED_LIST_PATTERN_GUIDES[tp.slug] ??
@@ -173,14 +175,21 @@ export default async function TopicPatternPage({
 
         <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-6">
           <div className="max-w-[68ch]">
-            <div className="mb-1.5 inline-block rounded bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent)] sm:mb-2 sm:text-xs">
-              {topic.name} · Pattern Tutorial
+            <div className="mb-1.5 flex flex-wrap items-center gap-2 sm:mb-2">
+              <span className="inline-block rounded bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--accent)]">
+                {topic.name}
+              </span>
+              {!deepContent ? (
+                <span className="inline-block rounded border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  Expanded guide coming soon
+                </span>
+              ) : null}
             </div>
             <h1 className="text-2xl leading-tight text-[var(--text)] sm:text-4xl lg:text-5xl">
-              {pattern.name} in {topic.name}
+              {pattern.name}
             </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-4 sm:text-lg">
-              {tp.introduction}
+              {deepContent ? deepContent.oneSentenceDefinition : tp.introduction}
             </p>
           </div>
 
@@ -236,7 +245,305 @@ export default async function TopicPatternPage({
         ))}
       </nav>
 
-      <div id="intuition" className="grid grid-cols-1 scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
+      {deepContent ? (
+        <div className="space-y-8 sm:space-y-10">
+          {/* 1. When you'll reach for it + 2. Intuition */}
+          <div id="intuition" className="grid grid-cols-1 scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-5">
+              <h2 className="text-xl text-[var(--text)] sm:text-2xl">When you&apos;ll reach for it</h2>
+              <ul className="mt-3.5 space-y-2.5 text-sm text-[var(--text)]/90 sm:text-[15px]">
+                {deepContent.reachForItClues.map((clue) => (
+                  <li key={clue} className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <span>{clue}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-5 border-t border-[var(--border)] pt-4">
+                <div className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  Keyword signals
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {deepContent.keywords.map((kw) => (
+                    <span
+                      key={kw}
+                      className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-xs text-[var(--text)]"
+                    >
+                      {kw}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-7">
+              <h2 className="text-xl text-[var(--text)] sm:text-2xl">Intuition</h2>
+              <div className="mt-3 rounded-[8px] border-l-2 border-[var(--accent-secondary)] bg-[var(--surface-2)] p-3.5 text-sm leading-relaxed text-[var(--text)]">
+                <span className="font-mono text-xs font-semibold text-[var(--accent-secondary)]">
+                  Everyday analogy:{" "}
+                </span>
+                {deepContent.everydayAnalogy}
+              </div>
+              <div className="mt-3.5 space-y-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]">
+                {deepContent.intuitionParagraphs.map((para) => (
+                  <p key={para}>{para}</p>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* 3. Variations (1 card + 1 C++17 template per variation) */}
+          <section id="cpp-code" className="scroll-mt-28 space-y-4">
+            <h2 className="text-xl text-[var(--text)] sm:text-2xl">
+              Variations &amp; C++17 Templates ({deepContent.variations.length})
+            </h2>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {deepContent.variations.map((v) => (
+                <div
+                  key={v.id}
+                  className="surface-panel flex min-w-0 flex-col justify-between rounded-[10px] p-4 sm:p-6"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-lg font-semibold text-[var(--text)]">{v.name}</h3>
+                      <div className="flex items-center gap-1.5 font-mono text-xs">
+                        <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[var(--accent)]">
+                          {v.timeComplexity}
+                        </span>
+                        <span className="rounded bg-[var(--accent-secondary-soft)] px-2 py-0.5 text-[var(--accent-secondary)]">
+                          {v.spaceComplexity}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-sm text-[var(--text-secondary)]">{v.whenToUse}</p>
+                    <div className="rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono text-xs text-[var(--text)]">
+                      <div>
+                        <span className="text-[var(--accent)]">Invariant:</span> {v.invariant}
+                      </div>
+                      <div className="mt-1 text-[var(--text-secondary)]">{v.diagramNote}</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="font-mono text-xs text-[var(--text-secondary)]">
+                        C++17 Template
+                      </span>
+                      <CopyCodeButton code={v.cppTemplate} />
+                    </div>
+                    <pre className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--border)] bg-[var(--code-bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--code-fg)]">
+                      <code>{v.cppTemplate}</code>
+                    </pre>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 4. Interactive Visualiser */}
+          <div id="visualiser" className="scroll-mt-28">
+            {topic.slug === "linked-lists" ? (
+              <LinkedListVisualizer patternSlug={tp.slug} />
+            ) : topic.slug === "strings" ? (
+              <StringVisualizer patternSlug={tp.slug} />
+            ) : topic.slug === "trees" ? (
+              <TreeVisualizer patternSlug={tp.slug} />
+            ) : topic.slug === "graphs" ? (
+              <GraphVisualizer patternSlug={tp.slug} />
+            ) : topic.slug === "dynamic-programming" ? (
+              <DpVisualizer patternSlug={tp.slug} />
+            ) : ALGO_ADVANCED_GUIDES[tp.slug] ? (
+              <AlgoAdvancedVisualizer patternSlug={tp.slug} />
+            ) : (
+              <PatternVisualizer patternId={tp.patternId} patternSlug={tp.slug} />
+            )}
+          </div>
+
+          {/* 5. Worked Dry Runs (Tables) */}
+          <section id="dry-run" className="scroll-mt-28 space-y-4">
+            <h2 className="text-xl text-[var(--text)] sm:text-2xl">Worked Dry Runs</h2>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {deepContent.dryRuns.map((dr) => (
+                <div key={dr.title} className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-6">
+                  <h3 className="text-base font-semibold text-[var(--text)]">{dr.title}</h3>
+                  <p className="mt-1 font-mono text-xs text-[var(--text-secondary)]">
+                    Input: {dr.input}
+                  </p>
+                  <div className="mt-3 max-w-full overflow-x-auto">
+                    <table className="w-full min-w-[360px] border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[var(--border)] text-[var(--text-secondary)]">
+                          <th className="py-2 pr-3 font-mono">Step</th>
+                          <th className="py-2 pr-3 font-mono">State</th>
+                          <th className="py-2 font-mono">Decision</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border)]">
+                        {dr.steps.map((s) => (
+                          <tr key={s.step}>
+                            <td className="py-2 pr-3 font-mono font-semibold text-[var(--accent)]">
+                              {s.step}
+                            </td>
+                            <td className="py-2 pr-3 font-mono text-[var(--text)]">{s.state}</td>
+                            <td className="py-2 text-[var(--text-secondary)]">{s.decision}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="mt-3 font-mono text-xs font-semibold text-[var(--accent)]">
+                    Output: {dr.output}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 6. When NOT to use it + 7. Common mistakes */}
+          <div id="mistakes" className="grid grid-cols-1 scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-5">
+              <h2 className="flex items-center gap-2 text-xl text-[var(--text)] sm:text-2xl">
+                <ShieldAlert className="h-5 w-5 text-[var(--accent-secondary)]" />
+                <span>When NOT to use it</span>
+              </h2>
+              <div className="mt-3.5 space-y-3">
+                {deepContent.whenNotToUse.map((item) => (
+                  <div
+                    key={item.condition}
+                    className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3.5 text-sm"
+                  >
+                    <div className="font-semibold text-[var(--text)]">{item.condition}</div>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {item.reason}
+                    </p>
+                    <Link
+                      href={item.alternativeHref}
+                      className="mt-2 inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--accent)] hover:underline"
+                    >
+                      <span>Use {item.alternativeName} instead</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-7">
+              <h2 className="flex items-center gap-2 text-xl text-[var(--text)] sm:text-2xl">
+                <AlertTriangle className="h-5 w-5 text-[var(--accent-secondary)]" />
+                <span>Common Mistakes</span>
+              </h2>
+              <div className="mt-3.5 space-y-4">
+                {deepContent.commonMistakes.map((m) => (
+                  <div key={m.title} className="space-y-2">
+                    <div className="text-sm font-semibold text-[var(--text)]">{m.title}</div>
+                    <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                      {m.explanation}
+                    </p>
+                    {m.wrongCpp && m.fixedCpp ? (
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <pre className="overflow-x-auto rounded-[8px] border border-[var(--status-revision-border)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-fg)]">
+                          <div className="mb-1 text-[var(--status-revision-fg)]">Wrong</div>
+                          <code>{m.wrongCpp}</code>
+                        </pre>
+                        <pre className="overflow-x-auto rounded-[8px] border border-[var(--status-solved-border)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-fg)]">
+                          <div className="mb-1 text-[var(--status-solved-fg)]">Fixed</div>
+                          <code>{m.fixedCpp}</code>
+                        </pre>
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* 8. Complexity Cheat-Sheet & Edge-Case Checklist */}
+          <div className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-12">
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+              <h2 className="text-xl text-[var(--text)] sm:text-2xl">Complexity Cheat-Sheet</h2>
+              <div className="mt-3 max-w-full overflow-x-auto">
+                <table className="w-full min-w-[360px] border-collapse text-left text-xs sm:text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] text-[var(--text-secondary)]">
+                      <th className="py-2 pr-3">Variant</th>
+                      <th className="py-2 pr-3">Time</th>
+                      <th className="py-2 pr-3">Space</th>
+                      <th className="py-2">Note</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {deepContent.complexityCheatSheet.map((row) => (
+                      <tr key={row.variant}>
+                        <td className="py-2 pr-3 font-medium text-[var(--text)]">{row.variant}</td>
+                        <td className="py-2 pr-3 font-mono text-xs text-[var(--accent)]">{row.time}</td>
+                        <td className="py-2 pr-3 font-mono text-xs text-[var(--accent-secondary)]">
+                          {row.space}
+                        </td>
+                        <td className="py-2 text-xs text-[var(--text-secondary)]">{row.note}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
+              <h2 className="text-xl text-[var(--text)] sm:text-2xl">Edge-Case Checklist</h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                {deepContent.edgeCases.map((ec) => (
+                  <li
+                    key={ec.label}
+                    className="flex flex-col gap-0.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5 sm:flex-row sm:gap-2"
+                  >
+                    <span className="shrink-0 font-mono text-xs font-semibold text-[var(--accent)]">
+                      {ec.label}:
+                    </span>
+                    <span className="text-xs text-[var(--text-secondary)] sm:text-sm">
+                      {ec.handling}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          {/* 9. Related Patterns & Next in Path */}
+          <section className="surface-panel flex flex-wrap items-center justify-between gap-4 rounded-[10px] p-4 sm:p-6">
+            <div className="space-y-2">
+              <h2 className="text-lg text-[var(--text)] sm:text-xl">Related Patterns</h2>
+              <div className="flex flex-wrap gap-2">
+                {relatedTopicPatterns.map((rel) => {
+                  const relTopic = topics.find((t) => t.id === rel.topicId);
+                  const relPattern = patterns.find((p) => p.id === rel.patternId);
+                  if (!relTopic || !relPattern) return null;
+                  return (
+                    <Link
+                      key={rel.id}
+                      href={`/patterns/${relTopic.slug}/${rel.slug}`}
+                      className="inline-flex min-h-[36px] items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    >
+                      {relTopic.name} · {relPattern.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {deepContent.nextInPath ? (
+              <Link
+                href={deepContent.nextInPath.href}
+                className="btn-3d btn-3d-primary min-h-[42px] px-4 py-2 text-xs sm:text-sm"
+              >
+                <span>Next in this path: {deepContent.nextInPath.label}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : null}
+          </section>
+        </div>
+      ) : (
+        <>
+          <div id="intuition" className="grid grid-cols-1 scroll-mt-28 gap-4 sm:gap-8 lg:grid-cols-12">
         <section className="surface-panel min-w-0 rounded-[10px] p-4 sm:p-7 lg:col-span-6">
           <h2 className="text-xl text-[var(--text)] sm:text-2xl">Why This Pattern Matters</h2>
           <ExpandableText
@@ -513,6 +820,8 @@ export default async function TopicPatternPage({
           </div>
         </div>
       ) : null}
+        </>
+      )}
 
       <TopicPatternClient
         topicPatternId={tp.id}

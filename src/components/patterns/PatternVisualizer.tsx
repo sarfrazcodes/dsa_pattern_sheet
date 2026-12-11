@@ -1,11 +1,161 @@
 "use client";
 
-import React, { useState } from "react";
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 
 interface StepFrame {
   caption: string;
+  invariant?: string;
   render: React.ReactNode;
+}
+
+type TwoPointersPreset = "pair_sum" | "remove_dups" | "container";
+
+function buildDynamicTwoPointersFrames(
+  preset: TwoPointersPreset,
+  customNums: number[],
+  target: number
+): StepFrame[] {
+  const nums =
+    customNums.length >= 2
+      ? customNums.slice(0, 8)
+      : preset === "remove_dups"
+      ? [1, 1, 2, 2, 3, 4]
+      : preset === "container"
+      ? [1, 8, 6, 2, 5, 4, 8, 3]
+      : [2, 4, 7, 11, 15];
+
+  if (preset === "remove_dups") {
+    const arr = [...nums].sort((a, b) => a - b);
+    const frames: StepFrame[] = [];
+    let write = 1;
+    frames.push({
+      invariant: "Elements in [0..write-1] are unique.",
+      caption: `Start with write = 1, read = 1. First element ${arr[0]} is already unique.`,
+      render: renderArrayFrame(arr, 0, 1, "write", "read", `Unique prefix length: ${write}`),
+    });
+    for (let read = 1; read < arr.length; read += 1) {
+      if (arr[read] !== arr[write - 1]) {
+        arr[write] = arr[read];
+        const curWrite = write;
+        write += 1;
+        frames.push({
+          invariant: `Unique prefix [0..${write - 1}] has ${write} distinct values.`,
+          caption: `arr[${read}] (${arr[read]}) != arr[${curWrite - 1}] (${arr[curWrite - 1]}): copy to index ${curWrite} and advance write to ${write}.`,
+          render: renderArrayFrame(arr, write - 1, read, "write", "read", `Unique prefix length: ${write}`),
+        });
+      } else {
+        frames.push({
+          invariant: `Unique prefix [0..${write - 1}] stays unchanged.`,
+          caption: `arr[${read}] (${arr[read]}) == arr[${write - 1}] (${arr[write - 1]}): duplicate skipped, only read advances.`,
+          render: renderArrayFrame(arr, write - 1, read, "write", "read", `Unique prefix length: ${write}`),
+        });
+      }
+    }
+    return frames;
+  }
+
+  if (preset === "container") {
+    let l = 0;
+    let r = nums.length - 1;
+    let best = 0;
+    const frames: StepFrame[] = [];
+    while (l < r) {
+      const h = Math.min(nums[l], nums[r]);
+      const area = h * (r - l);
+      best = Math.max(best, area);
+      const moveLeft = nums[l] <= nums[r];
+      frames.push({
+        invariant: `Best water area seen so far = ${best}.`,
+        caption: `L=${l} (h=${nums[l]}), R=${r} (h=${nums[r]}): area = ${h} × ${r - l} = ${area}. ${
+          moveLeft
+            ? `Left wall is shorter/equal, so move L right to ${l + 1}.`
+            : `Right wall is shorter, so move R left to ${r - 1}.`
+        }`,
+        render: renderArrayFrame(nums, l, r, "L", "R", `area = ${area} · best = ${best}`),
+      });
+      if (moveLeft) l += 1;
+      else r -= 1;
+    }
+    return frames;
+  }
+
+  // pair_sum
+  const sorted = [...nums].sort((a, b) => a - b);
+  let l = 0;
+  let r = sorted.length - 1;
+  const frames: StepFrame[] = [];
+  while (l < r) {
+    const sum = sorted[l] + sorted[r];
+    if (sum === target) {
+      frames.push({
+        invariant: `Found exact pair at [${l}, ${r}].`,
+        caption: `L=${l} (${sorted[l]}), R=${r} (${sorted[r]}): sum = ${sum} == target (${target}). Match found!`,
+        render: renderArrayFrame(sorted, l, r, "L", "R", `target = ${target} · sum = ${sum}`),
+      });
+      break;
+    }
+    if (sum < target) {
+      frames.push({
+        invariant: `Every pair with L=${l} and index > R is already ruled out.`,
+        caption: `L=${l} (${sorted[l]}), R=${r} (${sorted[r]}): sum = ${sum} < ${target}, so move L right to ${l + 1} to increase the sum.`,
+        render: renderArrayFrame(sorted, l, r, "L", "R", `target = ${target} · sum = ${sum}`),
+      });
+      l += 1;
+    } else {
+      frames.push({
+        invariant: `Every pair with index < L and R=${r} is already ruled out.`,
+        caption: `L=${l} (${sorted[l]}), R=${r} (${sorted[r]}): sum = ${sum} > ${target}, so move R left to ${r - 1} to decrease the sum.`,
+        render: renderArrayFrame(sorted, l, r, "L", "R", `target = ${target} · sum = ${sum}`),
+      });
+      r -= 1;
+    }
+  }
+  if (frames.length === 0 || (l >= r && sorted[l] + sorted[r] !== target)) {
+    frames.push({
+      invariant: "Pointers met without finding target.",
+      caption: `L and R met — no pair sums to ${target}.`,
+      render: renderArrayFrame(sorted, l, r, "L", "R", `target = ${target}`),
+    });
+  }
+  return frames;
+}
+
+function renderArrayFrame(
+  nums: number[],
+  p1: number,
+  p2: number,
+  p1Label: string,
+  p2Label: string,
+  meta: string
+) {
+  return (
+    <div className="flex flex-col items-center gap-4 py-4">
+      <div className="font-mono text-xs text-[var(--text-secondary)]">{meta}</div>
+      <div className="flex flex-wrap justify-center gap-2.5">
+        {nums.map((val, idx) => {
+          const isP1 = idx === p1;
+          const isP2 = idx === p2;
+          return (
+            <div key={idx} className="flex flex-col items-center gap-1.5">
+              <div
+                className={`flex h-12 w-12 items-center justify-center rounded-[8px] border font-mono text-sm font-semibold transition-colors ${
+                  isP1 || isP2
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                }`}
+              >
+                {val}
+              </div>
+              <span className="h-4 font-mono text-xs font-semibold text-[var(--accent-secondary)]">
+                {isP1 && isP2 ? `${p1Label},${p2Label}` : isP1 ? p1Label : isP2 ? p2Label : ""}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function buildTwoPointersFrames(): StepFrame[] {
@@ -651,13 +801,25 @@ export function PatternVisualizer({
   patternSlug?: string;
 }) {
   const [stepIndex, setStepIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [preset, setPreset] = useState<TwoPointersPreset>("pair_sum");
+  const [customInput, setCustomInput] = useState("2, 4, 7, 11, 15");
+  const [customTarget, setCustomTarget] = useState("15");
+
+  const key = patternSlug ?? patternId;
+  const isTwoPointers = key === "two-pointers" || key === "p-two-pointers";
+
+  const parsedCustomNums = customInput
+    .split(/[\s,]+/)
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isFinite(n));
+  const parsedTarget = Number.isFinite(Number(customTarget)) ? Number(customTarget) : 15;
 
   const frames: StepFrame[] = (() => {
-    const key = patternSlug ?? patternId;
     switch (key) {
       case "two-pointers":
       case "p-two-pointers":
-        return buildTwoPointersFrames();
+        return buildDynamicTwoPointersFrames(preset, parsedCustomNums, parsedTarget);
       case "sliding-window":
       case "p-sliding-window":
         return buildSlidingWindowFrames();
@@ -695,7 +857,13 @@ export function PatternVisualizer({
       case "p-bfs":
         return buildTraversalFrames("bfs");
       case "binary-search-on-arrays":
+      case "binary-search-classic":
+      case "binary-search-bounds":
+      case "binary-search-rotated":
       case "binary-search-on-answer":
+      case "p-bs-classic":
+      case "p-bs-bounds":
+      case "p-bs-rotated":
       case "p-bs-answer":
         return buildBinarySearchAnswerFrames();
       case "1d-dynamic-programming":
@@ -706,7 +874,20 @@ export function PatternVisualizer({
     }
   })();
 
-  const current = frames[Math.min(stepIndex, frames.length - 1)];
+  const safeStep = Math.min(stepIndex, frames.length - 1);
+  const current = frames[safeStep];
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    if (safeStep >= frames.length - 1) {
+      setIsPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setStepIndex((i) => Math.min(frames.length - 1, i + 1));
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, safeStep, frames.length]);
 
   return (
     <div className="surface-panel rounded-[12px] p-4 sm:p-6">
@@ -716,14 +897,17 @@ export function PatternVisualizer({
             Interactive Algorithm Visualisation
           </div>
           <div className="text-xs text-[var(--text-secondary)]">
-            Step {stepIndex + 1} of {frames.length}
+            Step {safeStep + 1} of {frames.length}
           </div>
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-            disabled={stepIndex === 0}
+            onClick={() => {
+              setIsPlaying(false);
+              setStepIndex((i) => Math.max(0, i - 1));
+            }}
+            disabled={safeStep === 0}
             aria-label="Previous step"
             className="btn-3d btn-3d-secondary min-h-[40px] px-3 py-1.5 text-xs sm:min-h-0"
           >
@@ -732,8 +916,23 @@ export function PatternVisualizer({
           </button>
           <button
             type="button"
-            onClick={() => setStepIndex((i) => Math.min(frames.length - 1, i + 1))}
-            disabled={stepIndex === frames.length - 1}
+            onClick={() => {
+              if (safeStep >= frames.length - 1) setStepIndex(0);
+              setIsPlaying((p) => !p);
+            }}
+            aria-label={isPlaying ? "Pause animation" : "Play animation"}
+            className="btn-3d btn-3d-secondary min-h-[40px] px-3 py-1.5 text-xs sm:min-h-0"
+          >
+            {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            <span>{isPlaying ? "Pause" : "Play"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsPlaying(false);
+              setStepIndex((i) => Math.min(frames.length - 1, i + 1));
+            }}
+            disabled={safeStep === frames.length - 1}
             aria-label="Next step"
             className="btn-3d btn-3d-primary min-h-[40px] px-3 py-1.5 text-xs sm:min-h-0"
           >
@@ -742,7 +941,10 @@ export function PatternVisualizer({
           </button>
           <button
             type="button"
-            onClick={() => setStepIndex(0)}
+            onClick={() => {
+              setIsPlaying(false);
+              setStepIndex(0);
+            }}
             aria-label="Reset visualisation"
             className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] sm:min-h-0 sm:min-w-0"
           >
@@ -751,10 +953,80 @@ export function PatternVisualizer({
         </div>
       </div>
 
+      {isTwoPointers ? (
+        <div className="mt-3 flex flex-col gap-2.5 border-b border-[var(--border)] pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: "pair_sum", label: "Sorted Pair Sum", def: "2, 4, 7, 11, 15" },
+                { id: "remove_dups", label: "Remove Duplicates", def: "1, 1, 2, 2, 3, 4" },
+                { id: "container", label: "Container With Most Water", def: "1, 8, 6, 2, 5, 4, 8, 3" },
+              ] as const
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setPreset(p.id);
+                  setCustomInput(p.def);
+                  setStepIndex(0);
+                }}
+                className={`rounded-[6px] border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  preset === p.id
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+              <span>Input:</span>
+              <input
+                type="text"
+                value={customInput}
+                onChange={(e) => {
+                  setIsPlaying(false);
+                  setCustomInput(e.target.value);
+                  setStepIndex(0);
+                }}
+                aria-label="Custom array input"
+                className="w-36 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono text-xs text-[var(--text)]"
+              />
+            </label>
+            {preset === "pair_sum" ? (
+              <label className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                <span>Target:</span>
+                <input
+                  type="number"
+                  value={customTarget}
+                  onChange={(e) => {
+                    setIsPlaying(false);
+                    setCustomTarget(e.target.value);
+                    setStepIndex(0);
+                  }}
+                  aria-label="Target sum"
+                  className="w-16 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono text-xs text-[var(--text)]"
+                />
+              </label>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       <div className="min-h-[155px] max-w-full overflow-x-auto">{current.render}</div>
 
-      <div className="mt-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--text)]">
-        {current.caption}
+      <div className="mt-2 space-y-1 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--text)]">
+        {current.invariant ? (
+          <div className="font-mono text-xs text-[var(--accent)]">
+            Invariant: {current.invariant}
+          </div>
+        ) : null}
+        <div>{current.caption}</div>
       </div>
     </div>
   );

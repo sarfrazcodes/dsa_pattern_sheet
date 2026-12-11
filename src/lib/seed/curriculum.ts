@@ -36,6 +36,9 @@ export const SEED_PATTERNS: Pattern[] = [
   { id: "p-sliding-window", slug: "sliding-window", name: "Sliding Window", shortDescription: "Dynamic contiguous range maintaining an invariant as right expands and left contracts." },
   { id: "p-fast-slow", slug: "fast-and-slow-pointers", name: "Fast and Slow Pointers", shortDescription: "Two-speed traversal for cycle detection, midpoint discovery, and loop entry." },
   { id: "p-monotonic-stack", slug: "monotonic-stack", name: "Monotonic Stack", shortDescription: "Stack maintaining strictly increasing or decreasing order to resolve next/previous greater or smaller elements in O(N)." },
+  { id: "p-bs-classic", slug: "binary-search-classic", name: "Classic Binary Search", shortDescription: "Exact target lookup in a sorted array by halving the search interval." },
+  { id: "p-bs-bounds", slug: "binary-search-bounds", name: "Lower & Upper Bound", shortDescription: "Finding the first or last index satisfying a sorted condition (with duplicates)." },
+  { id: "p-bs-rotated", slug: "binary-search-rotated", name: "Search in Rotated Array", shortDescription: "Identifying the sorted half at each step to bisect rotated sorted arrays." },
   { id: "p-bs-answer", slug: "binary-search-on-answer", name: "Binary Search on Answer", shortDescription: "Bisecting a monotonic feasibility predicate over the answer space rather than an array." },
   { id: "p-dfs", slug: "depth-first-search", name: "Depth-First Search (DFS)", shortDescription: "Recursive or stack-driven deep exploration for components, paths, cycles, and subtree DP." },
   { id: "p-bfs", slug: "breadth-first-search", name: "Breadth-First Search (BFS)", shortDescription: "Level-by-level queue traversal for unweighted shortest paths and multi-source propagation." },
@@ -383,6 +386,133 @@ export const SEED_TOPIC_PATTERNS: TopicPattern[] = [
     targetLeetcodeCount: 12,
     targetCodeforcesCount: 7,
     displayOrder: 1,
+  },
+  {
+    id: "tp-bs-classic",
+    topicId: "t-binary-search",
+    patternId: "p-bs-classic",
+    slug: "binary-search-classic",
+    introduction:
+      "Classic Binary Search finds an exact target value in a sorted array in O(log N) time by halving the search interval on every comparison.",
+    detailedExplanation:
+      "Because the array is sorted, comparing the middle element against the target eliminates either the entire left half or the entire right half in O(1).",
+    howItWorks:
+      "Maintain inclusive bounds [low, high]. Compute mid = low + (high - low) / 2. Return mid on match, or shrink to [mid + 1, high] / [low, mid - 1].",
+    whenToUse: "Use when searching for an exact value in a sorted random-access array.",
+    recognitionClues: [
+      "Sorted array with O(log N) expected time.",
+      "Exact target match (or insert position).",
+    ],
+    problemKeywords: ["sorted array", "find target", "O(log n)"],
+    visualDryRun: "nums = [1, 3, 5, 7, 9], target = 7 -> mid=2 (5 < 7) -> mid=3 (7 == 7).",
+    stepByStepAlgorithm: [
+      "Set low = 0, high = n - 1.",
+      "While low <= high, check mid = low + (high - low) / 2.",
+      "Adjust low or high based on comparison.",
+    ],
+    cppTemplate: `int binarySearch(const vector<int>& nums, int target) {
+    int low = 0, high = (int)nums.size() - 1;
+    while (low <= high) {
+        int mid = low + (high - low) / 2;
+        if (nums[mid] == target) return mid;
+        if (nums[mid] < target) low = mid + 1;
+        else high = mid - 1;
+    }
+    return -1;
+}`,
+    timeComplexity: "O(log N)",
+    spaceComplexity: "O(1)",
+    commonMistakes: ["Using (low + high) / 2 which can overflow 32-bit int."],
+    relatedPatternIds: ["p-bs-bounds", "p-bs-answer"],
+    targetLeetcodeCount: 8,
+    targetCodeforcesCount: 4,
+    displayOrder: 1,
+  },
+  {
+    id: "tp-bs-bounds",
+    topicId: "t-binary-search",
+    patternId: "p-bs-bounds",
+    slug: "binary-search-bounds",
+    introduction:
+      "Lower and Upper Bound find the first or last position where a sorted condition holds, handling duplicate values cleanly.",
+    detailedExplanation:
+      "Instead of stopping on the first match, we record the candidate and keep shrinking toward the left (lower bound) or right (upper bound) boundary.",
+    howItWorks:
+      "Use [low, high) half-open bounds or store ans = mid and continue narrowing toward the desired boundary.",
+    whenToUse: "Use when finding first/last occurrence, count of duplicates, or insertion index.",
+    recognitionClues: [
+      "First or last position in sorted array with duplicates.",
+      "Count occurrences of target in O(log N).",
+    ],
+    problemKeywords: ["first position", "last position", "lower_bound", "upper_bound"],
+    visualDryRun: "nums = [1, 2, 2, 2, 5], target = 2 -> lower=1, upper=4.",
+    stepByStepAlgorithm: [
+      "Set low = 0, high = n.",
+      "While low < high, if nums[mid] >= target set high = mid else low = mid + 1.",
+      "Return low.",
+    ],
+    cppTemplate: `int lowerBoundIdx(const vector<int>& nums, int target) {
+    int low = 0, high = (int)nums.size();
+    while (low < high) {
+        int mid = low + (high - low) / 2;
+        if (nums[mid] >= target) high = mid;
+        else low = mid + 1;
+    }
+    return low;
+}`,
+    timeComplexity: "O(log N)",
+    spaceComplexity: "O(1)",
+    commonMistakes: ["Returning right away on match instead of continuing to the boundary."],
+    relatedPatternIds: ["p-bs-classic", "p-bs-answer"],
+    targetLeetcodeCount: 8,
+    targetCodeforcesCount: 4,
+    displayOrder: 2,
+  },
+  {
+    id: "tp-bs-rotated",
+    topicId: "t-binary-search",
+    patternId: "p-bs-rotated",
+    slug: "binary-search-rotated",
+    introduction:
+      "Search in Rotated Array identifies which half of a rotated sorted array is still sorted at each step to discard half the array in O(log N).",
+    detailedExplanation:
+      "In a rotated sorted array, at least one of [low, mid] or [mid, high] is strictly sorted. Checking whether target falls inside the sorted half tells us which half to keep.",
+    howItWorks:
+      "Compare nums[low] <= nums[mid] to see if left half is sorted, then check if target lies in [nums[low], nums[mid]].",
+    whenToUse: "Use on sorted arrays shifted/rotated at an unknown pivot, or finding the minimum in a rotated array.",
+    recognitionClues: [
+      "Array was sorted then rotated at an unknown pivot.",
+      "O(log N) expected time.",
+    ],
+    problemKeywords: ["rotated sorted array", "pivot", "find minimum"],
+    visualDryRun: "nums = [4, 5, 6, 7, 0, 1, 2], target = 0 -> left sorted [4..7], 0 not in [4..7] -> go right.",
+    stepByStepAlgorithm: [
+      "Check if nums[mid] == target.",
+      "Determine which half is sorted.",
+      "Check if target is within the sorted half's range and discard the other half.",
+    ],
+    cppTemplate: `int searchRotated(const vector<int>& nums, int target) {
+    int low = 0, high = (int)nums.size() - 1;
+    while (low <= high) {
+        int mid = low + (high - low) / 2;
+        if (nums[mid] == target) return mid;
+        if (nums[low] <= nums[mid]) {
+            if (nums[low] <= target && target < nums[mid]) high = mid - 1;
+            else low = mid + 1;
+        } else {
+            if (nums[mid] < target && target <= nums[high]) low = mid + 1;
+            else high = mid - 1;
+        }
+    }
+    return -1;
+}`,
+    timeComplexity: "O(log N)",
+    spaceComplexity: "O(1)",
+    commonMistakes: ["Forgetting <= when checking nums[low] <= nums[mid] for 2-element subarrays."],
+    relatedPatternIds: ["p-bs-classic", "p-bs-bounds"],
+    targetLeetcodeCount: 8,
+    targetCodeforcesCount: 4,
+    displayOrder: 3,
   },
   {
     id: "tp-bs-answer",
