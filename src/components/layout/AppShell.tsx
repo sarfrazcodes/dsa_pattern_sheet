@@ -128,6 +128,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (isLanding) {
     return (
       <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] transition-colors">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[8px] focus:bg-[var(--accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--accent-fg)]"
+        >
+          Skip to main content
+        </a>
         <NavigationProgressBar />
         <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/92 backdrop-blur-sm">
           <div className="mx-auto flex max-w-[1520px] items-center justify-between px-4 py-3.5 sm:px-8 lg:px-12">
@@ -216,7 +222,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="animate-editorial-in overflow-x-clip px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
+        <main
+          id="main-content"
+          className="animate-editorial-in overflow-x-clip px-4 py-6 sm:px-8 sm:py-8 lg:px-12"
+        >
           {children}
         </main>
         <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
@@ -226,6 +235,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] transition-colors">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[8px] focus:bg-[var(--accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--accent-fg)]"
+      >
+        Skip to main content
+      </a>
       <NavigationProgressBar />
       {/* Compact 56px Mobile Top Header */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/95 px-4 backdrop-blur-sm lg:hidden">
@@ -551,6 +566,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Main Content */}
         <main
+          id="main-content"
           key={pathname}
           className="animate-editorial-in w-full min-w-0 flex-1 overflow-x-clip px-4 pb-24 pt-4 sm:px-6 lg:px-[clamp(1rem,3vw,2.75rem)] lg:py-8"
         >
@@ -619,7 +635,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium transition-colors ${
+                  className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-medium transition-colors ${
                     active
                       ? "text-[var(--accent)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text)]"
