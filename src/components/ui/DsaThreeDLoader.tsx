@@ -3,11 +3,11 @@
 import React, { useState } from "react";
 
 const QUEUE_LOADER_QUOTES = [
-  "Understand the structure. The solution follows.",
-  "Every pattern begins with a simple observation.",
-  "Consistency turns difficult problems into familiar techniques.",
-  "Learn the invariant. Master the algorithm.",
-  "Master the state transition, and the code writes itself.",
+  "Sorted input? Try two pointers before a hash map.",
+  "Need next greater element? Think monotonic stack.",
+  "Contiguous subarray with all positive numbers? Try a sliding window.",
+  "Minimize the maximum or maximize the minimum? Try binary search on the answer.",
+  "Shortest path with equal edge weights? Plain BFS beats Dijkstra.",
 ];
 
 export interface DsaThreeDLoaderProps {
@@ -18,7 +18,7 @@ export interface DsaThreeDLoaderProps {
 }
 
 export function DsaThreeDLoader({
-  message = "Preparing your learning space...",
+  message = "Loading...",
   size = "md",
   showQuote = true,
   className = "",

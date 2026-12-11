@@ -139,8 +139,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="font-serif text-xl tracking-tight text-[var(--text)]">
                   GrabDSA
                 </span>
-                <span className="ml-2 hidden rounded bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] sm:inline-block">
-                  Pattern Lab
+                <span className="ml-2 hidden rounded bg-[var(--surface-2)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)] sm:inline-block">
+                  DSA by patterns
                 </span>
               </div>
             </Link>
@@ -413,8 +413,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <div className="font-serif text-lg leading-tight text-[var(--text)]">
                       GrabDSA
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">
-                      Pattern Laboratory
+                    <div className="text-xs text-[var(--text-secondary)]">
+                      DSA by patterns
                     </div>
                   </div>
                 ) : null}
@@ -508,16 +508,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {!collapsed ? (
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-[var(--text)]">
-                      {user ? profile?.displayName ?? user.email : "Owner Lab"}
+                      {user ? profile?.displayName ?? user.email : "Guest"}
                     </div>
-                    <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                    <div className="truncate text-xs text-[var(--text-secondary)]">
                       {user
                         ? profile?.role === "admin"
                           ? "Cloud · Admin"
                           : "Cloud Synced"
                         : isConfigured
-                        ? "Guest (Public)"
-                        : "Local Demo Mode"}
+                        ? "Sign in to save progress"
+                        : "Local Demo"}
                     </div>
                   </div>
                 ) : null}

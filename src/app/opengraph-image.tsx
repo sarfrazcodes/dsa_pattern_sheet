@@ -49,7 +49,7 @@ export default function OpenGraphImage() {
               color: "#315C4A",
             }}
           >
-            Interactive DSA Pattern Laboratory
+            DSA by patterns — Free, pattern-first practice
           </div>
         </div>
 

@@ -18,7 +18,7 @@ export async function GET() {
   const lines: string[] = [
     "# GrabDSA",
     "",
-    "> Structured Data Structures and Algorithms laboratory teaching reusable problem-solving patterns, C++17 implementations, interactive step-by-step algorithm visualizers, and curated LeetCode and Codeforces practice.",
+    "> Structured Data Structures and Algorithms platform teaching reusable problem-solving patterns, C++17 implementations, interactive step-by-step algorithm visualizers, and curated LeetCode and Codeforces practice.",
     "",
     "## Core Public Resources",
     `- [Home](${baseUrl}/)`,
