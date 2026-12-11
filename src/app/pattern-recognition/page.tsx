@@ -49,9 +49,8 @@ function PatternRecognitionContent() {
           <h1 className="text-[26px] leading-tight text-[var(--text)] sm:text-4xl">
             Pattern Recognition
           </h1>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-1.5 sm:text-base">
-            Diagnose the underlying pattern from constraints and signals before revealing the
-            solving approach. Starts from your unattempted questions automatically.
+          <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-1.5 sm:text-sm">
+            Identify the core pattern from visual structure and constraints before seeing the solution.
           </p>
         </div>
 
@@ -177,9 +176,6 @@ function PatternRecognitionContent() {
 
           <div className="surface-panel rounded-[10px] p-5">
             <h2 className="text-lg text-[var(--text)]">Weak Patterns to Review</h2>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Tracked independently from coding completion.
-            </p>
             {stats.weakPatterns.length === 0 ? (
               <p className="mt-4 text-xs text-[var(--text-secondary)]">
                 No misidentifications recorded yet.

@@ -4,19 +4,30 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowLeftRight,
+  Binary,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Compass,
   ExternalLink,
   Eye,
   FilterX,
+  GitBranch,
+  Hash,
+  Layers,
   Lightbulb,
   Lock,
+  Network,
   Play,
   RefreshCw,
   RotateCcw,
+  Search,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
+  Table2,
   XCircle,
 } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
@@ -31,10 +42,15 @@ import {
   shuffleChallengeDeck,
   shuffleOptionsForChallenge,
 } from "@/domain/recognitionQuiz";
+import {
+  buildCompactPrompt,
+  extractChallengeConstraints,
+  selectChallengeVisual,
+} from "@/domain/recognitionVisuals";
 import { DifficultyBadge, PlatformBadge } from "@/components/ui/Badges";
-import { ExpandableText } from "@/components/ui/ExpandableText";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 import { RecognitionHistoryList } from "@/components/patterns/RecognitionHistoryList";
+import { RecognitionProblemVisual } from "@/components/patterns/RecognitionProblemVisual";
 
 interface PatternRecognitionQuizProps {
   /** Lock the quiz to a specific topic/data structure slug (e.g. "arrays"). */
@@ -57,6 +73,25 @@ const STATUS_LABELS: Array<{ id: RecognitionStatusFilter; label: string }> = [
   { id: "incorrect", label: "Incorrect" },
   { id: "solved", label: "Solved" },
 ];
+
+function getPatternOptionIcon(patternSlug: string) {
+  const s = patternSlug.toLowerCase();
+  if (s.includes("two-pointer")) return ArrowLeftRight;
+  if (s.includes("sliding-window")) return SlidersHorizontal;
+  if (s.includes("binary-search") || s.includes("search")) return Search;
+  if (s.includes("hash") || s.includes("frequency")) return Hash;
+  if (s.includes("bfs") || s.includes("dfs") || s.includes("graph") || s.includes("shortest") || s.includes("dsu") || s.includes("topo") || s.includes("cycle")) {
+    return Network;
+  }
+  if (s.includes("tree") || s.includes("trie") || s.includes("backtrack") || s.includes("recursion")) {
+    return GitBranch;
+  }
+  if (s.includes("prefix") || s.includes("dp") || s.includes("knapsack") || s.includes("subsequence")) {
+    return Table2;
+  }
+  if (s.includes("bit")) return Binary;
+  return Layers;
+}
 
 export function PatternRecognitionQuiz({
   topicSlug,
@@ -124,6 +159,8 @@ export function PatternRecognitionQuiz({
     clientRequestId: string;
   } | null>(null);
   const [solvedFeedback, setSolvedFeedback] = useState<string | null>(null);
+  const [showFullQuestion, setShowFullQuestion] = useState<boolean>(false);
+  const [showDeepDive, setShowDeepDive] = useState<boolean>(false);
 
   const hydratedRestoreRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string>(
@@ -420,8 +457,30 @@ export function PatternRecognitionQuiz({
     setPersistError(null);
     setPendingRetryPayload(null);
     setSolvedFeedback(null);
+    setShowFullQuestion(false);
+    setShowDeepDive(false);
     activeClientRequestIdRef.current = null;
   };
+
+  const visualSpec = useMemo(
+    () => (current ? selectChallengeVisual(current) : null),
+    [current]
+  );
+  const challengeConstraints = useMemo(
+    () => (current ? extractChallengeConstraints(current) : []),
+    [current]
+  );
+  const compactPrompt = useMemo(
+    () =>
+      current
+        ? buildCompactPrompt(current.promptScenario)
+        : { shortPrompt: "", isTruncated: false },
+    [current]
+  );
+  const useSingleColumnOptions = useMemo(
+    () => displayOptions.some((o) => o.patternName.length > 30),
+    [displayOptions]
+  );
 
   const handleTopicChange = (slug: string) => {
     setSelectedTopicSlug(slug);
@@ -1039,8 +1098,8 @@ export function PatternRecognitionQuiz({
                   Unattempted
                 </span>
               )}
-              <span className="font-mono text-[11px] text-[var(--text-secondary)] sm:text-xs">
-                {deck.length > 0 ? `${safeIndex + 1} / ${deck.length}` : "Review"}
+              <span className="font-mono text-[11px] font-medium text-[var(--text-secondary)] sm:text-xs">
+                {deck.length > 0 ? `Question ${safeIndex + 1} of ${deck.length}` : "Review"}
               </span>
             </div>
 
@@ -1069,52 +1128,111 @@ export function PatternRecognitionQuiz({
               {current.title}
             </h3>
 
-            <div className="mt-3 rounded-[8px] border-l-2 border-[var(--accent)] bg-[var(--surface-2)] p-3.5 sm:mt-4 sm:p-4">
-              <div className="font-mono text-[11px] text-[var(--text-secondary)] sm:text-xs">
-                Blind Problem Statement &amp; Constraints
+            {/* Problem Statement + Visual Side-by-Side on Desktop */}
+            <div
+              className={`mt-4 grid grid-cols-1 gap-4 ${
+                visualSpec ? "lg:grid-cols-12 lg:items-stretch" : ""
+              }`}
+            >
+              <div
+                className={`flex flex-col justify-between gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-3.5 sm:p-4 ${
+                  visualSpec ? "lg:col-span-7" : ""
+                }`}
+              >
+                <div className="space-y-2">
+                  <p className="text-sm leading-relaxed text-[var(--text)] sm:text-base">
+                    {showFullQuestion || !compactPrompt.isTruncated
+                      ? current.promptScenario
+                      : compactPrompt.shortPrompt}
+                  </p>
+                  {compactPrompt.isTruncated ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowFullQuestion((prev) => !prev)}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--accent)] hover:underline"
+                    >
+                      {showFullQuestion ? (
+                        <>
+                          <ChevronUp className="h-3 w-3" />
+                          <span>Hide full question</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="h-3 w-3" />
+                          <span>View full question</span>
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+                </div>
+
+                {challengeConstraints.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 border-t border-[var(--border)]/70 pt-2.5">
+                    {challengeConstraints.map((chip) => (
+                      <span
+                        key={chip}
+                        className="rounded-[5px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-              <ExpandableText
-                text={current.promptScenario}
-                threshold={200}
-                clampClass="line-clamp-4 sm:line-clamp-none"
-                className="mt-1 text-sm leading-relaxed text-[var(--text)] sm:mt-1.5 sm:text-base"
-              />
+
+              {visualSpec ? (
+                <div className="min-w-0 lg:col-span-5">
+                  <RecognitionProblemVisual spec={visualSpec} challengeId={current.id} />
+                </div>
+              ) : null}
             </div>
 
             {phase === "unanswered" ? (
               <form onSubmit={handleSubmit} className="mt-5 space-y-3.5 sm:mt-6 sm:space-y-4">
-                <div className="text-sm font-semibold text-[var(--text)]">
-                  Which pattern is this problem coming from?
+                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Select Pattern
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
+                <div
+                  className={`grid grid-cols-1 gap-2.5 sm:gap-3 ${
+                    useSingleColumnOptions ? "" : "sm:grid-cols-2"
+                  }`}
+                >
                   {displayOptions.map((opt, idx) => {
                     const isSelected = selectedPatternIdAnswer === opt.patternId;
                     const letter = String.fromCharCode(65 + idx);
+                    const OptionIcon = getPatternOptionIcon(opt.patternSlug);
                     return (
                       <button
                         key={opt.patternId}
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => setSelectedPatternIdAnswer(opt.patternId)}
-                        className={`flex min-h-[52px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:items-start sm:p-4 ${
+                        className={`flex min-h-[54px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:p-4 ${
                           isSelected
                             ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
                             : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--text-secondary)]"
                         }`}
                       >
                         <span
-                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold sm:mt-0.5 sm:h-6 sm:w-6 ${
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] font-mono text-sm font-bold ${
                             isSelected
                               ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                              : "bg-[var(--surface)] text-[var(--text-secondary)]"
+                              : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
                           }`}
                         >
                           {letter}
                         </span>
-                        <span className="text-sm font-medium text-[var(--text)]">
+                        <span className="min-w-0 flex-1 text-sm font-medium text-[var(--text)]">
                           {opt.patternName}
                         </span>
+                        <OptionIcon
+                          className={`h-4 w-4 shrink-0 ${
+                            isSelected
+                              ? "text-[var(--accent)]"
+                              : "text-[var(--text-secondary)]/70"
+                          }`}
+                        />
                       </button>
                     );
                   })}
@@ -1126,29 +1244,45 @@ export function PatternRecognitionQuiz({
                     disabled={!selectedPatternIdAnswer || isSubmitting}
                     className="btn-3d btn-3d-primary min-h-[46px] w-full px-6 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                   >
-                    {isSubmitting ? "Saving Attempt..." : "Check Diagnosis"}
+                    {isSubmitting ? "Saving Attempt..." : "Submit Answer"}
                   </button>
                   <span className="text-center text-xs text-[var(--text-secondary)] sm:text-left">
                     {isGuest
                       ? "Sign in to save attempt history and resume progress"
-                      : "Every submitted attempt is saved immediately to your account"}
+                      : "Attempts are saved automatically"}
                   </span>
                 </div>
               </form>
             ) : null}
 
             {phase === "wrong_choice" ? (
-              <div className="animate-editorial-in mt-6 space-y-4 border-t border-[var(--border)] pt-6">
+              <div className="animate-editorial-in mt-6 space-y-4 border-t border-[var(--border)] pt-5">
                 <div className="flex items-start gap-3 rounded-[10px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] p-4 text-[var(--status-revision-fg)]">
                   <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
                   <div className="space-y-1">
-                    <div className="text-sm font-semibold">
-                      Not quite — &ldquo;{wrongPatternName}&rdquo; is not the primary pattern here.
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-[var(--surface)]/70 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase">
+                        Incorrect
+                      </span>
+                      <span className="text-sm font-semibold">
+                        &ldquo;{wrongPatternName}&rdquo; is not the primary pattern here.
+                      </span>
                     </div>
-                    <p className="text-xs opacity-90">
-                      This attempt has been saved to your history. Reattempt another option or
-                      reveal the full explanation.
-                    </p>
+                    {(() => {
+                      const matchedOpt = current.options.find(
+                        (o) => o.patternName === wrongPatternName
+                      );
+                      const hint =
+                        matchedOpt && current.distractorNotes
+                          ? current.distractorNotes[matchedOpt.patternSlug]
+                          : null;
+                      return (
+                        <p className="text-xs leading-relaxed opacity-90">
+                          {hint ||
+                            "Check the problem constraints and visual state again, or reveal the full explanation."}
+                        </p>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -1183,7 +1317,8 @@ export function PatternRecognitionQuiz({
             ) : null}
 
             {phase === "revealed" ? (
-              <div className="animate-editorial-in mt-6 space-y-5 border-t border-[var(--border)] pt-6">
+              <div className="animate-editorial-in mt-6 space-y-4 border-t border-[var(--border)] pt-5">
+                {/* Concise Feedback First */}
                 <div
                   className={`flex flex-wrap items-start justify-between gap-3 rounded-[10px] border p-4 ${
                     isCorrect
@@ -1197,27 +1332,25 @@ export function PatternRecognitionQuiz({
                     ) : (
                       <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
                     )}
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold">
-                        {isCorrect
-                          ? "Accurate diagnosis!"
-                          : "Pattern & Complete Approach Revealed"}
-                      </div>
-                      <div className="mt-1 text-sm">
-                        Pattern:{" "}
-                        <strong>
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-[var(--surface)]/80 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase">
+                          {isCorrect ? "Correct" : "Revealed"}
+                        </span>
+                        <span className="text-sm font-semibold">
                           {current.topicName} → {current.correctPatternName}
-                        </strong>
+                        </span>
                       </div>
-                      {current.whyCorrect ? (
-                        <p className="mt-2 text-xs leading-relaxed opacity-90">
-                          {current.whyCorrect}
-                        </p>
-                      ) : null}
+
+                      <div className="text-xs leading-relaxed opacity-95 sm:text-sm">
+                        <span className="font-semibold">Why this works: </span>
+                        {current.whyCorrect ||
+                          current.keySignals[0] ||
+                          current.completeApproach.split("\n")[0]}
+                      </div>
+
                       {solvedFeedback ? (
-                        <p className="mt-1.5 font-mono text-[11px] font-semibold">
-                          {solvedFeedback}
-                        </p>
+                        <p className="font-mono text-[11px] font-semibold">{solvedFeedback}</p>
                       ) : null}
                     </div>
                   </div>
@@ -1242,125 +1375,153 @@ export function PatternRecognitionQuiz({
                   ) : null}
                 </div>
 
-                <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
+                {/* Progressive Disclosure: Deep Dive Toggle */}
+                <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)]">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeepDive((prev) => !prev)}
+                    aria-expanded={showDeepDive}
+                    className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs font-semibold text-[var(--text)] hover:text-[var(--accent)] sm:text-sm"
+                  >
+                    <span className="inline-flex items-center gap-2">
                       <Lightbulb className="h-4 w-4 text-[var(--accent)]" />
-                      <span>Complete Approach to Solve This Question</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2 font-mono text-xs text-[var(--text-secondary)]">
-                      <span className="rounded bg-[var(--surface)] px-2 py-0.5">
-                        Time: {current.timeComplexity}
+                      <span>Deep Dive: Approach, Signals &amp; Distractors</span>
+                    </span>
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
+                      <span>
+                        {current.timeComplexity} · {current.spaceComplexity}
                       </span>
-                      <span className="rounded bg-[var(--surface)] px-2 py-0.5">
-                        Space: {current.spaceComplexity}
-                      </span>
-                    </div>
-                  </div>
-                  <ExpandableText
-                    text={current.completeApproach}
-                    threshold={220}
-                    clampClass="line-clamp-5 sm:line-clamp-none"
-                    className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text)]"
-                  />
-                  {current.relatedConcepts && current.relatedConcepts.length > 0 ? (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {current.relatedConcepts.map((concept) => (
-                        <span
-                          key={concept}
-                          className="rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
-                        >
-                          {concept}
-                        </span>
-                      ))}
+                      {showDeepDive ? (
+                        <ChevronUp className="h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" />
+                      )}
+                    </span>
+                  </button>
+
+                  {showDeepDive ? (
+                    <div className="space-y-4 border-t border-[var(--border)] p-4">
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                            Step-by-Step Approach
+                          </span>
+                          <div className="flex flex-wrap gap-2 font-mono text-xs text-[var(--text-secondary)]">
+                            <span className="rounded bg-[var(--surface)] px-2 py-0.5">
+                              Time: {current.timeComplexity}
+                            </span>
+                            <span className="rounded bg-[var(--surface)] px-2 py-0.5">
+                              Space: {current.spaceComplexity}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[var(--text)]">
+                          {current.completeApproach}
+                        </p>
+                      </div>
+
+                      {current.distractorNotes && Object.keys(current.distractorNotes).length > 0 ? (
+                        <div className="border-t border-[var(--border)] pt-3">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                            Why Other Patterns Fall Short
+                          </div>
+                          <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[var(--text)]">
+                            {Object.entries(current.distractorNotes).map(([slug, reason]) => {
+                              const matchedOpt = current.options.find((o) => o.patternSlug === slug);
+                              return (
+                                <li key={slug} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
+                                  <span className="shrink-0 font-semibold text-[var(--accent-secondary)]">
+                                    {matchedOpt?.patternName ?? slug}:
+                                  </span>
+                                  <span className="text-[var(--text-secondary)]">{reason}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ) : null}
+
+                      <div className="grid grid-cols-1 gap-3.5 border-t border-[var(--border)] pt-3 sm:grid-cols-2">
+                        <div>
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                            Recognition Clues
+                          </div>
+                          <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-[var(--text)]">
+                            {current.keySignals.map((sig) => (
+                              <li key={sig} className="flex gap-2">
+                                <span className="text-[var(--accent)]">•</span>
+                                <span>{sig}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div>
+                          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                            <AlertTriangle className="h-3.5 w-3.5 text-[var(--accent-secondary)]" />
+                            <span>Common Trap</span>
+                          </div>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text)]">
+                            {current.commonTrap}
+                          </p>
+                        </div>
+                      </div>
+
+                      {current.relatedConcepts && current.relatedConcepts.length > 0 ? (
+                        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-3">
+                          <span className="mr-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                            Related:
+                          </span>
+                          {current.relatedConcepts.map((concept) => (
+                            <span
+                              key={concept}
+                              className="rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                            >
+                              {concept}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      {currentStatusRecord && currentStatusRecord.attempts.length > 0 ? (
+                        <div className="border-t border-[var(--border)] pt-3">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                            Attempt History ({currentStatusRecord.attempts.length})
+                          </div>
+                          <ul className="mt-2 space-y-1.5 text-xs">
+                            {currentStatusRecord.attempts.slice(0, 6).map((a, idx) => (
+                              <li
+                                key={a.id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded bg-[var(--surface)] px-3 py-1.5"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                                    #{a.attemptNumber ?? currentStatusRecord.attempts.length - idx}
+                                  </span>
+                                  <span
+                                    className={
+                                      a.isCorrect
+                                        ? "font-semibold text-[var(--status-solved-fg)]"
+                                        : "font-semibold text-[var(--status-revision-fg)]"
+                                    }
+                                  >
+                                    {a.isCorrect ? "Correct" : "Incorrect"}
+                                  </span>
+                                  <span className="text-[var(--text-secondary)]">
+                                    · {patternNameById.get(a.guessedPatternId) ?? "Selected pattern"}
+                                  </span>
+                                </span>
+                                <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                                  {new Date(a.attemptedAt).toLocaleString()}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
-
-                {current.distractorNotes && Object.keys(current.distractorNotes).length > 0 ? (
-                  <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                      Why Other Patterns Fall Short
-                    </div>
-                    <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-[var(--text)]">
-                      {Object.entries(current.distractorNotes).map(([slug, reason]) => {
-                        const matchedOpt = current.options.find((o) => o.patternSlug === slug);
-                        return (
-                          <li key={slug} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
-                            <span className="shrink-0 font-semibold text-[var(--accent-secondary)]">
-                              {matchedOpt?.patternName ?? slug}:
-                            </span>
-                            <span className="text-[var(--text-secondary)]">{reason}</span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ) : null}
-
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
-                  <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                      Key Recognition Signals
-                    </div>
-                    <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[var(--text)]">
-                      {current.keySignals.map((sig) => (
-                        <li key={sig} className="flex gap-2">
-                          <span className="text-[var(--accent)]">•</span>
-                          <span>{sig}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                      <AlertTriangle className="h-3.5 w-3.5 text-[var(--accent-secondary)]" />
-                      <span>Common Trap</span>
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-[var(--text)]">
-                      {current.commonTrap}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Per-question multi-attempt history preserved & visible */}
-                {currentStatusRecord && currentStatusRecord.attempts.length > 0 ? (
-                  <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                      Your Attempt History on This Challenge ({currentStatusRecord.attempts.length})
-                    </div>
-                    <ul className="mt-2 space-y-1.5 text-xs">
-                      {currentStatusRecord.attempts.slice(0, 6).map((a, idx) => (
-                        <li
-                          key={a.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded bg-[var(--surface)] px-3 py-1.5"
-                        >
-                          <span className="flex items-center gap-2">
-                            <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                              Attempt #{a.attemptNumber ?? currentStatusRecord.attempts.length - idx}
-                            </span>
-                            <span
-                              className={
-                                a.isCorrect
-                                  ? "font-semibold text-[var(--status-solved-fg)]"
-                                  : "font-semibold text-[var(--status-revision-fg)]"
-                              }
-                            >
-                              {a.isCorrect ? "Correct" : "Incorrect"}
-                            </span>
-                            <span className="text-[var(--text-secondary)]">
-                              · {patternNameById.get(a.guessedPatternId) ?? "Selected pattern"}
-                            </span>
-                          </span>
-                          <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-                            {new Date(a.attemptedAt).toLocaleString()}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
 
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
@@ -1369,7 +1530,7 @@ export function PatternRecognitionQuiz({
                     className="btn-3d btn-3d-secondary px-4 py-2 text-xs"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Reattempt Question</span>
+                    <span>Reattempt</span>
                   </button>
                   <a
                     href={current.canonicalUrl}
@@ -1392,7 +1553,7 @@ export function PatternRecognitionQuiz({
                       href={`/topics/${current.topicSlug}`}
                       className="btn-3d btn-3d-secondary px-4 py-2 text-xs"
                     >
-                      <span>Explore {current.topicName} Topic</span>
+                      <span>Explore {current.topicName}</span>
                     </Link>
                   ) : null}
                   <button
