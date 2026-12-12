@@ -177,4 +177,22 @@ describe("My Solved Questions Library & Recognition Extensions", () => {
     expect(mw).toContain('"/my-learning"');
     expect(seoConfig).toContain('"/my-learning"');
   });
+
+  it("locks AppShell and SolvedQuestionsLibrary to 100dvh with independent scrollable list and stationary header/filters", () => {
+    const appShell = fs.readFileSync(
+      path.resolve(__dirname, "../src/components/layout/AppShell.tsx"),
+      "utf-8"
+    );
+    const solvedLib = fs.readFileSync(
+      path.resolve(__dirname, "../src/components/myLearning/SolvedQuestionsLibrary.tsx"),
+      "utf-8"
+    );
+
+    expect(appShell).toContain('pathname === "/my-learning/solved"');
+    expect(appShell).toContain("h-[100dvh] flex-col overflow-hidden");
+    expect(solvedLib).toContain("lg:grid-rows-[minmax(0,1fr)]");
+    expect(solvedLib).toContain('role="region"');
+    expect(solvedLib).toContain('aria-label="Solved questions list"');
+    expect(solvedLib).toContain("overflow-y-auto overscroll-y-contain");
+  });
 });

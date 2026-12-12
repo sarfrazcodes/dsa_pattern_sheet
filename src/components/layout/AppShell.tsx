@@ -100,6 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const isLanding = pathname === "/";
+  const isSolvedWorkspace = pathname === "/my-learning/solved";
 
   useEffect(() => {
     setMobileOpen(false);
@@ -253,7 +254,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] transition-colors">
+    <div
+      className={
+        isSolvedWorkspace
+          ? "flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg)] text-[var(--text)] transition-colors"
+          : "min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] transition-colors"
+      }
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[8px] focus:bg-[var(--accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--accent-fg)]"
@@ -262,7 +269,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
       <NavigationProgressBar />
       {/* Compact 56px Mobile Top Header */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/95 px-4 backdrop-blur-sm lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/95 px-4 backdrop-blur-sm lg:hidden">
         <Link href="/" className="flex items-center gap-2 font-serif text-lg text-[var(--text)]">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--accent)] font-mono text-xs font-semibold text-[var(--accent-fg)]">
             GD
@@ -429,7 +436,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       ) : null}
 
-      <div className="mx-auto flex max-w-[1860px]">
+      <div
+        className={
+          isSolvedWorkspace
+            ? "mx-auto flex w-full min-h-0 max-w-[1860px] flex-1 overflow-hidden"
+            : "mx-auto flex max-w-[1860px]"
+        }
+      >
         {/* Collapsible Desktop Sidebar */}
         <aside
           className={`hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg)] transition-all duration-200 lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:flex-col lg:justify-between ${
@@ -587,11 +600,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           key={pathname}
-          className="animate-editorial-in w-full min-w-0 flex-1 overflow-x-clip px-4 pb-24 pt-4 sm:px-6 lg:px-[clamp(1rem,3vw,2.75rem)] lg:py-8"
+          className={
+            isSolvedWorkspace
+              ? "animate-editorial-in flex w-full min-w-0 min-h-0 flex-1 flex-col overflow-hidden px-3 pt-3 pb-[calc(3.75rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-[clamp(1rem,3vw,2.75rem)] lg:pt-5 lg:pb-4"
+              : "animate-editorial-in w-full min-w-0 flex-1 overflow-x-clip px-4 pb-24 pt-4 sm:px-6 lg:px-[clamp(1rem,3vw,2.75rem)] lg:py-8"
+          }
         >
-          <div className="mx-auto w-full min-w-0 max-w-[1550px]">
+          <div
+            className={
+              isSolvedWorkspace
+                ? "mx-auto flex w-full min-w-0 min-h-0 max-w-[1550px] flex-1 flex-col overflow-hidden"
+                : "mx-auto w-full min-w-0 max-w-[1550px]"
+            }
+          >
             {isConfigured && !user && !guestBannerDismissed ? (
-              <div className="mb-4 flex flex-col gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
+              <div className="mb-3 flex shrink-0 flex-col gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
                 <div className="flex items-start gap-2 sm:items-center">
                   <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)] sm:mt-0" />
                   <p className="text-xs leading-snug text-[var(--text-secondary)] sm:text-sm">
@@ -626,7 +649,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {syncError ? (
               <div
                 role="alert"
-                className="mb-4 flex items-start justify-between gap-3 rounded-[10px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-3.5 py-2.5 text-xs text-[var(--status-revision-fg)] sm:items-center sm:px-4 sm:text-sm"
+                className="mb-3 flex shrink-0 items-start justify-between gap-3 rounded-[10px] border border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] px-3.5 py-2.5 text-xs text-[var(--status-revision-fg)] sm:items-center sm:px-4 sm:text-sm"
               >
                 <div className="flex items-start gap-2 sm:items-center">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" />
