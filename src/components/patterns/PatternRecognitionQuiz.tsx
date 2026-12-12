@@ -161,6 +161,7 @@ export function PatternRecognitionQuiz({
   const [solvedFeedback, setSolvedFeedback] = useState<string | null>(null);
   const [showFullQuestion, setShowFullQuestion] = useState<boolean>(false);
   const [showDeepDive, setShowDeepDive] = useState<boolean>(false);
+  const [showVisual, setShowVisual] = useState<boolean>(false);
 
   const hydratedRestoreRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string>(
@@ -459,6 +460,7 @@ export function PatternRecognitionQuiz({
     setSolvedFeedback(null);
     setShowFullQuestion(false);
     setShowDeepDive(false);
+    setShowVisual(false);
     activeClientRequestIdRef.current = null;
   };
 
@@ -1123,24 +1125,24 @@ export function PatternRecognitionQuiz({
             />
           </div>
 
-          <div className={embedded ? "p-4 sm:p-6" : "p-4 sm:p-6 lg:p-8"}>
-            <h3 className="text-xl leading-snug text-[var(--text)] sm:text-3xl">
+          <div className={embedded ? "p-4 sm:p-5" : "p-4 sm:p-6"}>
+            <h3 className="text-xl leading-snug text-[var(--text)] sm:text-2xl">
               {current.title}
             </h3>
 
-            {/* Problem Statement + Visual Side-by-Side on Desktop */}
+            {/* Focused Problem Statement + Optional Contextual Visual */}
             <div
-              className={`mt-4 grid grid-cols-1 gap-4 ${
-                visualSpec ? "lg:grid-cols-12 lg:items-stretch" : ""
+              className={`mt-3 grid grid-cols-1 gap-3.5 ${
+                visualSpec && showVisual ? "lg:grid-cols-12 lg:items-stretch" : ""
               }`}
             >
               <div
-                className={`flex flex-col justify-between gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-3.5 sm:p-4 ${
-                  visualSpec ? "lg:col-span-7" : ""
+                className={`flex flex-col justify-between gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-3.5 sm:p-4 ${
+                  visualSpec && showVisual ? "lg:col-span-7" : ""
                 }`}
               >
-                <div className="space-y-2">
-                  <p className="text-sm leading-relaxed text-[var(--text)] sm:text-base">
+                <div className="space-y-1.5">
+                  <p className="text-sm leading-relaxed text-[var(--text)] sm:text-[15px]">
                     {showFullQuestion || !compactPrompt.isTruncated
                       ? current.promptScenario
                       : compactPrompt.shortPrompt}
@@ -1149,7 +1151,7 @@ export function PatternRecognitionQuiz({
                     <button
                       type="button"
                       onClick={() => setShowFullQuestion((prev) => !prev)}
-                      className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--accent)] hover:underline"
+                      className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[var(--accent)] hover:underline"
                     >
                       {showFullQuestion ? (
                         <>
@@ -1166,21 +1168,37 @@ export function PatternRecognitionQuiz({
                   ) : null}
                 </div>
 
-                {challengeConstraints.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 border-t border-[var(--border)]/70 pt-2.5">
-                    {challengeConstraints.map((chip) => (
-                      <span
-                        key={chip}
-                        className="rounded-[5px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                {challengeConstraints.length > 0 || visualSpec ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)]/70 pt-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {challengeConstraints.map((chip) => (
+                        <span
+                          key={chip}
+                          className="rounded-[5px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
+
+                    {visualSpec ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowVisual((prev) => !prev)}
+                        aria-expanded={showVisual}
+                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)]"
                       >
-                        {chip}
-                      </span>
-                    ))}
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>
+                          {showVisual ? "Close Visualisation" : "View Interactive Visualisation"}
+                        </span>
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
               </div>
 
-              {visualSpec ? (
+              {visualSpec && showVisual ? (
                 <div className="min-w-0 lg:col-span-5">
                   <RecognitionProblemVisual spec={visualSpec} challengeId={current.id} />
                 </div>
@@ -1188,14 +1206,14 @@ export function PatternRecognitionQuiz({
             </div>
 
             {phase === "unanswered" ? (
-              <form onSubmit={handleSubmit} className="mt-5 space-y-3.5 sm:mt-6 sm:space-y-4">
+              <form onSubmit={handleSubmit} className="mt-4 space-y-3 sm:mt-5">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   Select Pattern
                 </div>
 
                 <div
-                  className={`grid grid-cols-1 gap-2.5 sm:gap-3 ${
-                    useSingleColumnOptions ? "" : "sm:grid-cols-2"
+                  className={`grid grid-cols-1 gap-2 ${
+                    useSingleColumnOptions ? "" : "sm:grid-cols-2 sm:gap-2.5"
                   }`}
                 >
                   {displayOptions.map((opt, idx) => {
@@ -1208,14 +1226,14 @@ export function PatternRecognitionQuiz({
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => setSelectedPatternIdAnswer(opt.patternId)}
-                        className={`flex min-h-[54px] items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all sm:p-4 ${
+                        className={`flex min-h-[46px] items-center gap-2.5 rounded-[9px] border px-3 py-2 text-left transition-all sm:px-3.5 sm:py-2.5 ${
                           isSelected
                             ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]"
                             : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--text-secondary)]"
                         }`}
                       >
                         <span
-                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] font-mono text-sm font-bold ${
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] font-mono text-xs font-bold ${
                             isSelected
                               ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                               : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
@@ -1238,11 +1256,11 @@ export function PatternRecognitionQuiz({
                   })}
                 </div>
 
-                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-2">
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
                   <button
                     type="submit"
                     disabled={!selectedPatternIdAnswer || isSubmitting}
-                    className="btn-3d btn-3d-primary min-h-[46px] w-full px-6 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                    className="btn-3d btn-3d-primary min-h-[42px] w-full px-5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                   >
                     {isSubmitting ? "Saving Attempt..." : "Submit Answer"}
                   </button>
@@ -1385,7 +1403,7 @@ export function PatternRecognitionQuiz({
                   >
                     <span className="inline-flex items-center gap-2">
                       <Lightbulb className="h-4 w-4 text-[var(--accent)]" />
-                      <span>Deep Dive: Approach, Signals &amp; Distractors</span>
+                      <span>{showDeepDive ? "Hide Explanation" : "View Explanation"}</span>
                     </span>
                     <span className="inline-flex items-center gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
                       <span>

@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Compass } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, Search } from "lucide-react";
 import { useDsa } from "@/context/DsaContext";
 import {
   calculateTopicPatternProgress,
@@ -10,7 +10,6 @@ import {
 } from "@/domain/progress";
 import { ProgressBar } from "@/components/ui/Badges";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
-import { ExpandableText } from "@/components/ui/ExpandableText";
 import { QuestionTable } from "@/components/questions/QuestionTable";
 import { PatternRecognitionQuiz } from "@/components/patterns/PatternRecognitionQuiz";
 import { GraphFundamentalsSection } from "@/components/topics/GraphFundamentalsSection";
@@ -35,6 +34,8 @@ export function TopicDetailClient({
   initialCurriculum?: PublicCurriculumData;
 }) {
   const { snapshot, loadState, loadError, retryLoad, isHydrated } = useDsa();
+  const [moduleQuery, setModuleQuery] = useState("");
+  const [moduleStatusFilter, setModuleStatusFilter] = useState<"all" | "remaining" | "completed">("all");
 
   if (loadState === "loading" && !initialCurriculum) {
     return <DsaLoadingState label={`Loading ${topicSlug} patterns and questions...`} variant="cards" />;
@@ -88,6 +89,28 @@ export function TopicDetailClient({
   const hasRecognitionChallenges = snapshot.patternRecognitionQuestions.some(
     (q) => q.topicSlug === topicSlug
   );
+
+  const qModule = moduleQuery.trim().toLowerCase();
+  const moduleItems = topicPatterns
+    .map((tp, idx) => {
+      const pattern = activePatterns.find((p) => p.id === tp.patternId);
+      const tpStats = calculateTopicPatternProgress(
+        tp.id,
+        activeAssignments,
+        activeQuestions,
+        snapshot.progressByQuestionId
+      );
+      return { tp, idx, pattern, tpStats };
+    })
+    .filter(({ tp, pattern, tpStats }) => {
+      if (moduleStatusFilter === "completed" && tpStats.completionPercent < 100) return false;
+      if (moduleStatusFilter === "remaining" && tpStats.completionPercent === 100) return false;
+      if (!qModule) return true;
+      const name = (pattern?.name ?? tp.slug).toLowerCase();
+      const intro = tp.introduction.toLowerCase();
+      const kws = tp.problemKeywords.join(" ").toLowerCase();
+      return name.includes(qModule) || intro.includes(qModule) || kws.includes(qModule);
+    });
 
   return (
     <div className="min-w-0 space-y-6 sm:space-y-10">
@@ -144,14 +167,44 @@ export function TopicDetailClient({
         return null;
       })()}
 
-      <section className="space-y-3.5 sm:space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl text-[var(--text)] sm:text-2xl">
-            Pattern Learning Modules ({topicPatterns.length})
-          </h2>
-          <span className="text-xs text-[var(--text-secondary)]">
-            Select a module for tutorial, visualiser &amp; focused practice
-          </span>
+      <section className="space-y-3 sm:space-y-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl text-[var(--text)] sm:text-2xl">
+              Pattern Learning Modules ({topicPatterns.length})
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Open a module for focused practice, templates, visualiser &amp; dry runs
+            </p>
+          </div>
+
+          {topicPatterns.length > 3 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-secondary)]" />
+                <input
+                  type="search"
+                  value={moduleQuery}
+                  onChange={(e) => setModuleQuery(e.target.value)}
+                  placeholder="Find module..."
+                  aria-label="Filter pattern modules"
+                  className="min-h-[36px] w-44 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pl-8 pr-2.5 text-xs text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none sm:w-52"
+                />
+              </label>
+              <select
+                aria-label="Filter modules by completion"
+                value={moduleStatusFilter}
+                onChange={(e) =>
+                  setModuleStatusFilter(e.target.value as "all" | "remaining" | "completed")
+                }
+                className="min-h-[36px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text)]"
+              >
+                <option value="all">All ({topicPatterns.length})</option>
+                <option value="remaining">Remaining</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+          ) : null}
         </div>
 
         {topicPatterns.length === 0 ? (
@@ -175,16 +228,23 @@ export function TopicDetailClient({
             </Link>
             .
           </div>
+        ) : moduleItems.length === 0 ? (
+          <div className="surface-panel rounded-[10px] border-dashed p-6 text-center text-sm text-[var(--text-secondary)]">
+            No modules match &ldquo;{moduleQuery}&rdquo;.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setModuleQuery("");
+                setModuleStatusFilter("all");
+              }}
+              className="font-semibold text-[var(--accent)] hover:underline"
+            >
+              Reset filter
+            </button>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 sm:gap-5 md:grid-cols-2">
-            {topicPatterns.map((tp, idx) => {
-              const pattern = activePatterns.find((p) => p.id === tp.patternId);
-              const tpStats = calculateTopicPatternProgress(
-                tp.id,
-                activeAssignments,
-                activeQuestions,
-                snapshot.progressByQuestionId
-              );
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
+            {moduleItems.map(({ tp, idx, pattern, tpStats }) => {
               const distinctTpQIds = Array.from(
                 new Set(
                   activeAssignments
@@ -206,43 +266,35 @@ export function TopicDetailClient({
               return (
                 <div
                   key={tp.id}
-                  className="card-interactive group relative flex min-w-0 flex-col justify-between rounded-[10px] p-4 sm:p-6"
+                  className="card-interactive group relative flex min-w-0 flex-col justify-between rounded-[10px] p-3.5 sm:p-4"
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
+                  <div className="min-w-0 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
                       <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[var(--accent)]">
                         <BookOpen className="h-3.5 w-3.5" />
                         Module {idx + 1}
                       </span>
-                      <span className="min-w-0 break-words font-mono text-[11px] sm:text-xs">
-                        {tp.timeComplexity}
-                      </span>
+                      <span className="truncate font-mono text-xs">{tp.timeComplexity}</span>
                     </div>
 
-                    <div className="mt-1.5 flex items-start justify-between gap-2 sm:mt-2">
-                      <h3 className="min-w-0 text-lg text-[var(--text)] group-hover:text-[var(--accent)] sm:text-2xl">
-                        <Link
-                          href={`/patterns/${topicSlug}/${tp.slug}`}
-                          className="after:absolute after:inset-0 focus:outline-none"
-                        >
-                          {pattern?.name ?? tp.slug}
-                        </Link>
-                      </h3>
-                      <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)] sm:mt-1.5" />
-                    </div>
+                    <h3 className="min-w-0 text-lg leading-snug text-[var(--text)] group-hover:text-[var(--accent)] sm:text-xl">
+                      <Link
+                        href={`/patterns/${topicSlug}/${tp.slug}`}
+                        className="after:absolute after:inset-0 focus:outline-none"
+                      >
+                        {pattern?.name ?? tp.slug}
+                      </Link>
+                    </h3>
 
-                    <ExpandableText
-                      text={tp.introduction}
-                      threshold={110}
-                      clampClass="line-clamp-2 sm:line-clamp-none"
-                      className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-sm"
-                    />
+                    <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                      {tp.introduction}
+                    </p>
 
-                    <div className="relative z-10 mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
-                      {tp.problemKeywords.slice(0, 4).map((kw) => (
+                    <div className="relative z-10 flex flex-wrap gap-1.5">
+                      {tp.problemKeywords.slice(0, 3).map((kw) => (
                         <span
                           key={kw}
-                          className="rounded bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--text)] sm:px-2.5 sm:text-xs"
+                          className="rounded bg-[var(--surface-2)] px-2 py-0.5 font-mono text-xs text-[var(--text)]"
                         >
                           {kw}
                         </span>
@@ -250,18 +302,18 @@ export function TopicDetailClient({
                     </div>
                   </div>
 
-                  <div className="mt-4 space-y-2.5 border-t border-[var(--border)] pt-3 sm:mt-5 sm:space-y-3 sm:pt-4">
+                  <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--text-secondary)]">
                       <span>
-                        {tpStats.solved}/{tpStats.total} solved ({tpStats.completionPercent}%)
+                        {tpStats.solved}/{tpStats.total} solved
                       </span>
                       <span className="font-mono">
                         {lcCount} LC · {cfCount} CF{gfgCount > 0 ? ` · ${gfgCount} GFG` : ""}
                       </span>
                     </div>
                     <ProgressBar percent={tpStats.completionPercent} />
-                    <div className="inline-flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[var(--accent)] sm:pt-1">
-                      <span>Learn Pattern</span>
+                    <div className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)]">
+                      <span>Open Module</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
                   </div>
@@ -292,7 +344,7 @@ export function TopicDetailClient({
               href={`/pattern-recognition?topic=${topicSlug}`}
               className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
             >
-              <span>Open Full Recognition Lab</span>
+              <span>Open Full Recognition Drills</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

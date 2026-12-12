@@ -41,10 +41,26 @@ import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { CompanyMultiSelect } from "./CompanyMultiSelect";
 import { formatExternalId, QuestionDetailModal } from "./QuestionDetailModal";
 
-const PAGE_SIZE = 30;
+const DEFAULT_DESKTOP_PAGE_SIZE = 15;
+const DEFAULT_MOBILE_PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [10, 15, 25, 50] as const;
 const AUTOSAVE_DELAY_MS = 600;
 const SEARCH_DEBOUNCE_MS = 220;
 const MAX_INLINE_COMPANIES = 3;
+
+function buildPageRange(currentPage: number, totalPages: number): Array<number | "ellipsis"> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages: Array<number | "ellipsis"> = [1];
+  const left = Math.max(2, currentPage - 1);
+  const right = Math.min(totalPages - 1, currentPage + 1);
+  if (left > 2) pages.push("ellipsis");
+  for (let p = left; p <= right; p += 1) pages.push(p);
+  if (right < totalPages - 1) pages.push("ellipsis");
+  pages.push(totalPages);
+  return pages;
+}
 
 type SortMode = "rank" | "number_asc" | "title_asc" | "difficulty_asc";
 type PremiumFilter = "all" | "free" | "premium";
@@ -412,21 +428,27 @@ export function QuestionTable({
   const [debouncedQuery, setDebouncedQuery] = useState("");
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [expandedDescIds, setExpandedDescIds] = useState<Record<string, boolean>>({});
   const [expandedCompanyIds, setExpandedCompanyIds] = useState<Record<string, boolean>>({});
   const [detailQuestionId, setDetailQuestionId] = useState<string | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_DESKTOP_PAGE_SIZE);
 
   const [serverResult, setServerResult] = useState<ServerSearchState | null>(null);
   const [serverLoading, setServerLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
 
-  // Hydrate initial filter state from URL query params when running as main Question Bank
+  // Hydrate initial filter & pageSize state cleanly
   useEffect(() => {
-    if (!enableServerSearch || typeof window === "undefined") {
+    if (typeof window === "undefined") {
+      setUrlHydrated(true);
+      return;
+    }
+    const isNarrowViewport = window.innerWidth < 768;
+    if (!enableServerSearch) {
+      setPageSize(isNarrowViewport ? DEFAULT_MOBILE_PAGE_SIZE : DEFAULT_DESKTOP_PAGE_SIZE);
       setUrlHydrated(true);
       return;
     }
@@ -444,6 +466,7 @@ export function QuestionTable({
     const premParam = sp.get("premium");
     const sortParam = sp.get("sort");
     const pageParam = sp.get("page");
+    const pageSizeParam = sp.get("pageSize");
 
     if (qParam) {
       setSearchQuery(qParam);
@@ -494,6 +517,12 @@ export function QuestionTable({
     }
     const parsedPage = Number.parseInt(pageParam ?? "1", 10);
     if (Number.isFinite(parsedPage) && parsedPage > 0) setPage(parsedPage);
+    const parsedPageSize = Number.parseInt(pageSizeParam ?? "", 10);
+    if (PAGE_SIZE_OPTIONS.includes(parsedPageSize as (typeof PAGE_SIZE_OPTIONS)[number])) {
+      setPageSize(parsedPageSize);
+    } else if (isNarrowViewport) {
+      setPageSize(DEFAULT_MOBILE_PAGE_SIZE);
+    }
     setUrlHydrated(true);
   }, [enableServerSearch]);
 
@@ -524,6 +553,7 @@ export function QuestionTable({
     if (premiumFilter !== "all") sp.set("premium", premiumFilter);
     if (sortMode !== "number_asc") sp.set("sort", sortMode);
     if (page > 1) sp.set("page", String(page));
+    if (pageSize !== DEFAULT_DESKTOP_PAGE_SIZE) sp.set("pageSize", String(pageSize));
 
     const qs = sp.toString();
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
@@ -544,6 +574,7 @@ export function QuestionTable({
     premiumFilter,
     sortMode,
     page,
+    pageSize,
   ]);
 
   useEffect(() => {
@@ -616,7 +647,7 @@ export function QuestionTable({
     sp.set("premium", premiumFilter);
     sp.set("sort", debouncedQuery.trim() && sortMode === "number_asc" ? "rank" : sortMode);
     sp.set("page", String(page));
-    sp.set("pageSize", String(PAGE_SIZE));
+    sp.set("pageSize", String(pageSize));
 
     setServerLoading(true);
     setServerError(null);
@@ -635,7 +666,7 @@ export function QuestionTable({
           items: Array.isArray(body.items) ? body.items : [],
           totalCount: Number(body.totalCount ?? 0),
           page: Number(body.page ?? 1),
-          pageSize: Number(body.pageSize ?? PAGE_SIZE),
+          pageSize: Number(body.pageSize ?? pageSize),
           totalPages: Math.max(1, Number(body.totalPages ?? 1)),
         });
         setServerLoading(false);
@@ -665,6 +696,7 @@ export function QuestionTable({
     premiumFilter,
     sortMode,
     page,
+    pageSize,
     retryToken,
   ]);
 
@@ -693,7 +725,7 @@ export function QuestionTable({
         premiumFilter,
         sort: searchQuery.trim() && sortMode === "number_asc" ? "rank" : sortMode,
         page,
-        pageSize: PAGE_SIZE,
+        pageSize,
       },
     });
   }, [
@@ -718,6 +750,7 @@ export function QuestionTable({
     premiumFilter,
     sortMode,
     page,
+    pageSize,
   ]);
 
   const activeResult =
@@ -1495,13 +1528,12 @@ export function QuestionTable({
       ) : (
         <>
           {/* Mobile Compact Card View */}
-          <div className="space-y-2.5 md:hidden">
+          <div className="space-y-2 md:hidden">
             {pagedQuestions.map((q) => {
               const prog = snapshot.progressByQuestionId[q.id];
               const status: ProgressStatus = prog?.status ?? "not_started";
               const patternLabels = getPatternLabels(q.id);
               const isExpanded = expandedId === q.id;
-              const descExpanded = Boolean(expandedDescIds[q.id]);
               const compExpanded = Boolean(expandedCompanyIds[q.id]);
               const hasNotes = Boolean(
                 prog?.personalNotes?.trim() ||
@@ -1511,66 +1543,49 @@ export function QuestionTable({
               const relatedCount = q.relatedQuestions?.length ?? 0;
 
               return (
-                <div key={q.id} className="surface-panel rounded-[10px] p-3.5">
+                <div key={q.id} className="surface-panel rounded-[10px] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1">
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                       {q.questionNumber ? (
-                        <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent)]">
+                        <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--accent)]">
                           GrabDSA #{q.questionNumber}
                         </span>
                       ) : null}
                       <span
                         title={q.platformProblemId}
-                        className="max-w-[155px] truncate font-mono text-[11px] text-[var(--text-secondary)]"
+                        className="max-w-[155px] truncate font-mono text-xs text-[var(--text-secondary)]"
                       >
                         {formatExternalId(q)}
                       </span>
                       {q.isPremium ? (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-[var(--status-revision-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--status-revision-fg)]">
-                          <Lock className="h-2.5 w-2.5" />
+                        <span className="inline-flex items-center gap-0.5 rounded bg-[var(--status-revision-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--status-revision-fg)]">
+                          <Lock className="h-3 w-3" />
                           <span>Locked</span>
                         </span>
                       ) : null}
                     </div>
                   </div>
 
-                  <a
-                    href={q.canonicalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex max-w-full items-start gap-1.5 text-sm font-semibold leading-snug text-[var(--text)] hover:text-[var(--accent)]"
-                  >
-                    <span className="break-words">{q.title}</span>
-                    <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
-                  </a>
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDetailQuestionId(q.id)}
+                      className="text-left text-base font-semibold leading-snug text-[var(--text)] hover:text-[var(--accent)]"
+                    >
+                      {q.title}
+                    </button>
+                    <a
+                      href={q.canonicalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${q.title} on ${q.platform}`}
+                      className="mt-0.5 shrink-0 text-[var(--text-secondary)] hover:text-[var(--accent)]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
 
-                  {q.learningObjective ? (
-                    <div className="mt-1">
-                      <p
-                        className={`text-xs leading-relaxed text-[var(--text-secondary)] ${
-                          descExpanded ? "" : "line-clamp-2"
-                        }`}
-                      >
-                        {q.learningObjective}
-                      </p>
-                      {q.learningObjective.length > 95 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedDescIds((prev) => ({
-                              ...prev,
-                              [q.id]: !prev[q.id],
-                            }))
-                          }
-                          className="mt-0.5 inline-flex min-h-[28px] items-center text-xs font-semibold text-[var(--accent)]"
-                        >
-                          {descExpanded ? "Show less" : "Read more"}
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <PlatformBadge platform={q.platform} />
                     <DifficultyBadge
                       difficulty={q.difficulty}
@@ -1579,7 +1594,7 @@ export function QuestionTable({
                     {patternLabels.slice(0, 2).map((p) => (
                       <span
                         key={p.id}
-                        className="max-w-full truncate rounded bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-[var(--text)]"
+                        className="max-w-full truncate rounded bg-[var(--surface-2)] px-2 py-0.5 text-xs text-[var(--text)]"
                       >
                         {p.label}
                       </span>
@@ -1702,66 +1717,64 @@ export function QuestionTable({
                     return (
                       <React.Fragment key={q.id}>
                         <tr className="transition-colors hover:bg-[var(--surface-2)]/50">
-                          <td className="px-4 py-3.5 align-top">
+                          <td className="px-4 py-2.5 align-middle">
                             <div className="mb-1 flex flex-wrap items-center gap-1.5">
                               {q.questionNumber ? (
-                                <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent)]">
+                                <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--accent)]">
                                   GrabDSA #{q.questionNumber}
                                 </span>
                               ) : null}
                               <span
                                 title={q.platformProblemId}
-                                className="max-w-[190px] truncate font-mono text-[11px] text-[var(--text-secondary)]"
+                                className="max-w-[190px] truncate font-mono text-xs text-[var(--text-secondary)]"
                               >
                                 {formatExternalId(q)}
                               </span>
                               {q.isPremium ? (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-[var(--status-revision-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--status-revision-fg)]">
-                                  <Lock className="h-2.5 w-2.5" />
+                                <span className="inline-flex items-center gap-0.5 rounded bg-[var(--status-revision-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--status-revision-fg)]">
+                                  <Lock className="h-3 w-3" />
                                   <span>LC Premium</span>
                                 </span>
                               ) : null}
                             </div>
-                            <a
-                              href={q.canonicalUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 font-medium text-[var(--text)] hover:text-[var(--accent)] hover:underline"
-                            >
-                              <span>{q.title}</span>
-                              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
-                            </a>
-                            <p className="mt-1 max-w-lg text-xs leading-relaxed text-[var(--text-secondary)]">
-                              {q.learningObjective}
-                            </p>
-                          </td>
-
-                          <td className="px-4 py-3.5 align-top">
-                            <PlatformBadge platform={q.platform} />
-                            <div className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                              {q.submissionFormat === "function_based" ? "Function" : "Full I/O"}
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setDetailQuestionId(q.id)}
+                                className="text-left font-medium text-[var(--text)] hover:text-[var(--accent)] hover:underline"
+                              >
+                                {q.title}
+                              </button>
+                              <a
+                                href={q.canonicalUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Open ${q.title} on ${q.platform}`}
+                                className="shrink-0 text-[var(--text-secondary)] hover:text-[var(--accent)]"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
                             </div>
                           </td>
 
-                          <td className="px-4 py-3.5 align-top">
+                          <td className="px-4 py-2.5 align-middle">
+                            <PlatformBadge platform={q.platform} />
+                          </td>
+
+                          <td className="px-4 py-2.5 align-middle">
                             <DifficultyBadge
                               difficulty={q.difficulty}
                               codeforcesRating={q.codeforcesRating}
                             />
-                            {q.estimatedMinutes ? (
-                              <div className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                                ~{q.estimatedMinutes}m
-                              </div>
-                            ) : null}
                           </td>
 
-                          <td className="max-w-[300px] px-4 py-3.5 align-top">
-                            <div className="space-y-1.5">
+                          <td className="max-w-[300px] px-4 py-2.5 align-middle">
+                            <div className="space-y-1">
                               <div className="flex flex-wrap gap-1">
-                                {patternLabels.map((p) => (
+                                {patternLabels.slice(0, 2).map((p) => (
                                   <span
                                     key={p.id}
-                                    className={`rounded-[4px] px-2 py-0.5 text-[11px] ${
+                                    className={`rounded-[4px] px-2 py-0.5 text-xs ${
                                       p.isPrimary
                                         ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
                                         : "bg-[var(--surface-2)] text-[var(--text-secondary)]"
@@ -1785,7 +1798,7 @@ export function QuestionTable({
                             </div>
                           </td>
 
-                          <td className="px-4 py-3.5 align-top">
+                          <td className="px-4 py-2.5 align-middle">
                             <StatusSelect
                               value={status}
                               ariaLabel={`Status for ${q.title}`}
@@ -1800,7 +1813,7 @@ export function QuestionTable({
                             />
                           </td>
 
-                          <td className="px-4 py-3.5 text-right align-top">
+                          <td className="px-4 py-2.5 text-right align-middle">
                             <div className="inline-flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
@@ -1868,35 +1881,79 @@ export function QuestionTable({
             </div>
           </div>
 
-          {totalPages > 1 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
-              <span className="font-mono">
-                Showing {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, totalCount)} of{" "}
-                {totalCount}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage(Math.max(1, safePage - 1))}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 font-medium text-[var(--text)] disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  <span>Prev</span>
-                </button>
-                <span className="font-mono text-[var(--text)]">
-                  {safePage}/{totalPages}
+          {totalCount > 0 ? (
+            <div className="flex flex-col gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs text-[var(--text-secondary)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-mono">
+                  Showing {startIndex + 1}–{Math.min(startIndex + activeResult.pageSize, totalCount)} of{" "}
+                  {totalCount} questions
                 </span>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage(Math.min(totalPages, safePage + 1))}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 font-medium text-[var(--text)] disabled:opacity-40"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
+                <label className="inline-flex items-center gap-1.5">
+                  <span>Show:</span>
+                  <select
+                    aria-label="Questions per page"
+                    value={pageSize}
+                    onChange={(e) => {
+                      const nextSize = Number(e.target.value);
+                      setPageSize(nextSize);
+                      setPage(1);
+                    }}
+                    className="min-h-[32px] rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 font-mono text-xs text-[var(--text)]"
+                  >
+                    {PAGE_SIZE_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt} per page
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
+
+              {totalPages > 1 ? (
+                <nav aria-label="Pagination" className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage(Math.max(1, safePage - 1))}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 font-medium text-[var(--text)] hover:border-[var(--accent)] disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Previous</span>
+                  </button>
+
+                  {buildPageRange(safePage, totalPages).map((item, idx) =>
+                    item === "ellipsis" ? (
+                      <span key={`e-${idx}`} className="px-1 font-mono">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setPage(item)}
+                        aria-current={item === safePage ? "page" : undefined}
+                        className={`min-h-[36px] min-w-[36px] rounded-[6px] border px-2 font-mono text-xs font-medium transition-colors ${
+                          item === safePage
+                            ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                            : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] hover:border-[var(--accent)]"
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage(Math.min(totalPages, safePage + 1))}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 font-medium text-[var(--text)] hover:border-[var(--accent)] disabled:opacity-40"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </nav>
+              ) : null}
             </div>
           ) : null}
         </>

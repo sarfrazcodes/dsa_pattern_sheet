@@ -1,19 +1,25 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowRightLeft,
   Building2,
+  Check,
   CheckCircle2,
   ExternalLink,
+  FileText,
   Info,
   Lock,
+  RotateCcw,
+  Save,
   ShieldCheck,
   X,
 } from "lucide-react";
-import type { Question, RelatedRelationshipType } from "@/domain/types";
-import { DifficultyBadge, PlatformBadge } from "@/components/ui/Badges";
+import { useDsa } from "@/context/DsaContext";
+import type { ProgressStatus, Question, RelatedRelationshipType } from "@/domain/types";
+import { DifficultyBadge, PlatformBadge, StatusSelect } from "@/components/ui/Badges";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 
 interface QuestionDetailModalProps {
   question: Question | null;
@@ -58,6 +64,20 @@ export function QuestionDetailModal({
   patternLabels,
   onClose,
 }: QuestionDetailModalProps) {
+  const { snapshot, isGuest, openAuthPrompt, updateQuestionProgress } = useDsa();
+  const prog = question ? snapshot.progressByQuestionId[question.id] : undefined;
+  const status: ProgressStatus = isGuest ? "not_started" : prog?.status ?? "not_started";
+
+  const [notes, setNotes] = useState(prog?.personalNotes ?? "");
+  const [mistakes, setMistakes] = useState(prog?.mistakes ?? "");
+  const [savedFlag, setSavedFlag] = useState(false);
+
+  useEffect(() => {
+    setNotes(prog?.personalNotes ?? "");
+    setMistakes(prog?.mistakes ?? "");
+    setSavedFlag(false);
+  }, [question?.id, prog?.personalNotes, prog?.mistakes]);
+
   useEffect(() => {
     if (!question) return;
     const prevOverflow = document.body.style.overflow;
@@ -265,6 +285,7 @@ export function QuestionDetailModal({
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <CompanyLogo name={c.companyName} size="xs" />
                           <span className="font-semibold text-[var(--text)]">{c.companyName}</span>
                           <span
                             className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
@@ -302,6 +323,136 @@ export function QuestionDetailModal({
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </section>
+          {/* Personal Progress, Actions & Notes */}
+          <section className="space-y-3 border-t border-[var(--border)] pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--text)]">
+                <FileText className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span>Personal Progress &amp; Notes</span>
+              </h3>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <StatusSelect
+                  value={status}
+                  ariaLabel={`Status for ${question.title}`}
+                  locked={isGuest}
+                  onLockedClick={() => openAuthPrompt("update problem progress")}
+                  onChange={(next) =>
+                    updateQuestionProgress(question.id, {
+                      status: next,
+                      incrementAttempt: next === "attempted" || next === "solved",
+                    })
+                  }
+                />
+                {status !== "attempted" ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isGuest
+                        ? openAuthPrompt("mark problem attempted")
+                        : updateQuestionProgress(question.id, {
+                            status: "attempted",
+                            incrementAttempt: true,
+                          })
+                    }
+                    className="min-h-[30px] rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)]"
+                  >
+                    Mark Attempted
+                  </button>
+                ) : null}
+                {status !== "solved" ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isGuest
+                        ? openAuthPrompt("mark problem solved")
+                        : updateQuestionProgress(question.id, {
+                            status: "solved",
+                            incrementAttempt: true,
+                          })
+                    }
+                    className="inline-flex min-h-[30px] items-center gap-1 rounded-[6px] border border-[var(--status-solved-border)] bg-[var(--status-solved-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-solved-fg)] hover:opacity-90"
+                  >
+                    <Check className="h-3 w-3" />
+                    <span>Mark Solved</span>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() =>
+                    isGuest
+                      ? openAuthPrompt("add problem to revision queue")
+                      : updateQuestionProgress(question.id, {
+                          status: status === "needs_revision" ? "attempted" : "needs_revision",
+                        })
+                  }
+                  className={`inline-flex min-h-[30px] items-center gap-1 rounded-[6px] border px-2.5 py-1 text-xs font-medium ${
+                    status === "needs_revision"
+                      ? "border-[var(--status-revision-border)] bg-[var(--status-revision-bg)] text-[var(--status-revision-fg)]"
+                      : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                  }`}
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>{status === "needs_revision" ? "In Revision" : "Add to Revision"}</span>
+                </button>
+              </div>
+            </div>
+
+            {isGuest ? (
+              <p className="rounded-[8px] border border-dashed border-[var(--border)] p-3 text-xs text-[var(--text-secondary)]">
+                Sign in to save personal notes, mistake logs, and completion status for this question.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <label className="block space-y-1 text-xs">
+                    <span className="font-medium text-[var(--text-secondary)]">Personal Notes</span>
+                    <textarea
+                      rows={3}
+                      value={notes}
+                      onChange={(e) => {
+                        setNotes(e.target.value);
+                        setSavedFlag(false);
+                      }}
+                      placeholder="Key idea, time/space note..."
+                      className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs">
+                    <span className="font-medium text-[var(--text-secondary)]">Mistake Log</span>
+                    <textarea
+                      rows={3}
+                      value={mistakes}
+                      onChange={(e) => {
+                        setMistakes(e.target.value);
+                        setSavedFlag(false);
+                      }}
+                      placeholder="Edge cases or traps..."
+                      className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-2 text-xs text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </label>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs text-[var(--accent)]">
+                    {savedFlag ? "Saved" : ""}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateQuestionProgress(question.id, {
+                        personalNotes: notes,
+                        mistakes,
+                      });
+                      setSavedFlag(true);
+                    }}
+                    className="btn-3d btn-3d-primary px-3.5 py-1.5 text-xs"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>Save Notes</span>
+                  </button>
+                </div>
               </div>
             )}
           </section>

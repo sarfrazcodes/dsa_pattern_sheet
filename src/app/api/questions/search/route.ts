@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
       ? (sortRaw as "rank" | "number_asc" | "title_asc" | "difficulty_asc" | "platform_asc")
       : "number_asc";
     const page = parseIntParam(sp.get("page"), 1, 1, 500);
-    const pageSize = parseIntParam(sp.get("pageSize"), 30, 1, 100);
+    const pageSize = parseIntParam(sp.get("pageSize"), 15, 1, 100);
 
     const supabase = await createServerSupabaseClient();
     if (!supabase) {
@@ -190,7 +190,7 @@ export async function GET(request: NextRequest) {
           rank_score: number;
         }>;
         const totalCount = rows[0] ? Number(rows[0].total_count) : 0;
-        const orderedIds = rows.map((r) => r.question_id);
+        const orderedIds = Array.from(new Set(rows.map((r) => r.question_id)));
 
         if (orderedIds.length === 0) {
           return NextResponse.json({
