@@ -44,6 +44,7 @@ import {
 import { CompanyMultiSelect } from "@/components/questions/CompanyMultiSelect";
 import { formatExternalId, QuestionDetailModal } from "@/components/questions/QuestionDetailModal";
 import { DifficultyBadge, PlatformBadge, StatusSelect } from "@/components/ui/Badges";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DsaErrorState, DsaLoadingState } from "@/components/ui/DsaLoadingState";
 
 const PAGE_SIZE = 30;
@@ -1104,9 +1105,10 @@ export function PracticeWorkspace({
                               )
                             }
                             title={`${c.companyName} (${c.evidenceType})`}
-                            className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] text-[var(--text)] hover:border-[var(--accent)]"
+                            className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] text-[var(--text)] hover:border-[var(--accent)]"
                           >
-                            {c.companyName}
+                            <CompanyLogo name={c.companyName} size="xs" />
+                            <span>{c.companyName}</span>
                           </button>
                         ))}
                         {q.companies.length > 3 ? (

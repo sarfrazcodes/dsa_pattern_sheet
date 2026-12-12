@@ -37,6 +37,7 @@ import {
   getTopicFilterOptions,
 } from "@/lib/curriculum/enrichQuestions";
 import { DifficultyBadge, PlatformBadge, StatusSelect } from "@/components/ui/Badges";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { CompanyMultiSelect } from "./CompanyMultiSelect";
 import { formatExternalId, QuestionDetailModal } from "./QuestionDetailModal";
 
@@ -351,8 +352,9 @@ function CompanyBadgesRow({
           type="button"
           onClick={() => onSelectCompany?.(c.companyId)}
           title={`${c.companyName} (${c.evidenceType}) — Click to filter`}
-          className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
         >
+          <CompanyLogo name={c.companyName} size="xs" />
           <span>{c.companyName}</span>
         </button>
       ))}
