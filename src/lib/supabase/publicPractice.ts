@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type {
   Company,
@@ -87,7 +88,10 @@ function buildDirectoryFromSnapshot(
     .sort((a, b) => b.questionCount - a.questionCount || a.company.name.localeCompare(b.company.name));
 }
 
-export async function loadPublicCompanyDirectory(): Promise<PublicCompanyDirectoryEntry[]> {
+let cachedDirectory: { data: PublicCompanyDirectoryEntry[]; expiresAt: number } | null = null;
+const DIRECTORY_CACHE_TTL_MS = 3600 * 1000;
+
+async function fetchPublicCompanyDirectoryUncached(): Promise<PublicCompanyDirectoryEntry[]> {
   const { url, publishableKey, isConfigured } = getSupabaseConfig();
   if (!isConfigured) {
     const seed = createInitialSeedSnapshot();
@@ -156,7 +160,7 @@ export async function loadPublicCompanyDirectory(): Promise<PublicCompanyDirecto
       byComp.set(row.company_id, bucket);
     }
 
-    return compRes.data
+    const sorted = compRes.data
       .map((c) => {
         const b = byComp.get(c.id);
         return {
@@ -174,11 +178,20 @@ export async function loadPublicCompanyDirectory(): Promise<PublicCompanyDirecto
       })
       .filter((entry) => entry.questionCount > 0)
       .sort((a, b) => b.questionCount - a.questionCount || a.company.name.localeCompare(b.company.name));
+    cachedDirectory = { data: sorted, expiresAt: Date.now() + DIRECTORY_CACHE_TTL_MS };
+    return sorted;
   } catch {
     const seed = createInitialSeedSnapshot();
     return buildDirectoryFromSnapshot(seed.companies ?? [], seed.questions);
   }
 }
+
+export const loadPublicCompanyDirectory = cache(async (): Promise<PublicCompanyDirectoryEntry[]> => {
+  if (cachedDirectory && cachedDirectory.expiresAt > Date.now()) {
+    return cachedDirectory.data;
+  }
+  return fetchPublicCompanyDirectoryUncached();
+});
 
 export async function loadPublicCompanyPracticeDetail(
   companySlug: string

@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
+import { loadPublicCompanyDirectory } from "@/lib/supabase/publicPractice";
 import { NINE_MAIN_CURRICULUM_GROUPS } from "@/domain/curriculumHierarchy";
 import { toAbsoluteUrl } from "@/lib/seo/config";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -16,7 +17,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HtmlSitemapPage() {
-  const { topics, patterns, topicPatterns } = await loadPublicCurriculum();
+  const [{ topics, patterns, topicPatterns }, companies] = await Promise.all([
+    loadPublicCurriculum(),
+    loadPublicCompanyDirectory(),
+  ]);
+  const indexableCompanies = companies.filter((c) => c.questionCount >= 5 && c.company.slug);
   const topicById = new Map(topics.map((t) => [t.id, t]));
   const patternById = new Map(patterns.map((p) => [p.id, p]));
 
@@ -143,6 +148,30 @@ export default async function HtmlSitemapPage() {
             );
           })}
         </div>
+      </section>
+
+      <section className="surface-panel rounded-[10px] p-6">
+        <h2 className="text-xl text-[var(--text)]">
+          Company-Wise Interview Practice ({indexableCompanies.length} Companies)
+        </h2>
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          Curated company question collections with verified platform tags and interview reports.
+        </p>
+        <ul className="mt-4 grid gap-2.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {indexableCompanies.map((entry) => (
+            <li key={entry.company.id}>
+              <Link
+                href={`/practice/${entry.company.slug}`}
+                className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                <span className="truncate">{entry.company.name}</span>
+                <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                  {entry.questionCount}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="surface-panel rounded-[10px] p-6">

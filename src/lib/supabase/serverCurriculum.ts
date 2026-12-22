@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type {
   Difficulty,
@@ -34,7 +35,10 @@ function buildSeedFallback(): PublicCurriculumData {
   };
 }
 
-export async function loadPublicCurriculum(): Promise<PublicCurriculumData> {
+let cachedCurriculum: { data: PublicCurriculumData; expiresAt: number } | null = null;
+const CURRICULUM_CACHE_TTL_MS = 3600 * 1000;
+
+async function fetchPublicCurriculumUncached(): Promise<PublicCurriculumData> {
   const { url, publishableKey, isConfigured } = getSupabaseConfig();
   if (!isConfigured) {
     return buildSeedFallback();
@@ -159,7 +163,7 @@ export async function loadPublicCurriculum(): Promise<PublicCurriculumData> {
           }))
         : SEED_ASSIGNMENTS;
 
-    return {
+    const result: PublicCurriculumData = {
       topics,
       patterns,
       topicPatterns,
@@ -167,7 +171,16 @@ export async function loadPublicCurriculum(): Promise<PublicCurriculumData> {
       assignments,
       questionCount: questions.filter((q) => q.isPublished).length,
     };
+    cachedCurriculum = { data: result, expiresAt: Date.now() + CURRICULUM_CACHE_TTL_MS };
+    return result;
   } catch {
     return buildSeedFallback();
   }
 }
+
+export const loadPublicCurriculum = cache(async (): Promise<PublicCurriculumData> => {
+  if (cachedCurriculum && cachedCurriculum.expiresAt > Date.now()) {
+    return cachedCurriculum.data;
+  }
+  return fetchPublicCurriculumUncached();
+});

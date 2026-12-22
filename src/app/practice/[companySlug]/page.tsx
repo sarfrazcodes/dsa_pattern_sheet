@@ -8,7 +8,6 @@ import {
   loadPublicCompanyPracticeDetail,
 } from "@/lib/supabase/publicPractice";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { DsaLoadingState } from "@/components/ui/DsaLoadingState";
 import { PracticeWorkspace } from "@/components/practice/PracticeWorkspace";
 
 export const revalidate = 3600;
@@ -21,7 +20,6 @@ export async function generateStaticParams() {
   const dir = await loadPublicCompanyDirectory();
   return dir
     .filter((entry) => entry.questionCount >= 5)
-    .slice(0, 40)
     .map((entry) => ({ companySlug: entry.company.slug }));
 }
 
@@ -91,7 +89,59 @@ export default async function CompanyPracticePage({ params }: CompanyPracticePag
         / <span className="text-[var(--text)]">{data.company.name}</span>
       </nav>
 
-      <Suspense fallback={<DsaLoadingState label={`Loading ${data.company.name} practice...`} variant="rows" count={6} />}>
+      <Suspense
+        fallback={
+          <div className="space-y-6 pb-12">
+            <header className="border-b border-[var(--border)] pb-5">
+              <p className="font-mono text-xs text-[var(--accent)]">
+                Company-Wise Interview Preparation
+              </p>
+              <h1 className="mt-1 text-[26px] leading-tight text-[var(--text)] sm:text-4xl">
+                {data.company.name} Interview Practice
+              </h1>
+              <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-base">
+                Practise {data.questions.length} Data Structures and Algorithms questions associated
+                with {data.company.name}, filtered by difficulty, topic, pattern, and evidence
+                level.
+              </p>
+            </header>
+
+            <section className="surface-panel rounded-[12px] p-5">
+              <h2 className="font-serif text-lg text-[var(--text)]">
+                Sample {data.company.name} Questions ({data.questions.length} Total)
+              </h2>
+              <ul className="mt-3 divide-y divide-[var(--border)] text-xs">
+                {data.questions.slice(0, 20).map((q) => (
+                  <li key={q.id} className="flex items-center justify-between gap-3 py-2">
+                    <span className="font-medium text-[var(--text)]">{q.title}</span>
+                    <span className="shrink-0 font-mono text-[11px] capitalize text-[var(--text-secondary)]">
+                      {q.platform} · {q.difficulty}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="surface-panel rounded-[12px] p-5">
+              <h2 className="font-serif text-lg text-[var(--text)]">Explore Other Companies</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {data.directory
+                  .filter((d) => d.questionCount >= 5 && d.company.slug !== data.company.slug)
+                  .slice(0, 12)
+                  .map((d) => (
+                    <Link
+                      key={d.company.id}
+                      href={`/practice/${d.company.slug}`}
+                      className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text)]"
+                    >
+                      {d.company.name} ({d.questionCount})
+                    </Link>
+                  ))}
+              </div>
+            </section>
+          </div>
+        }
+      >
         <PracticeWorkspace
           initialCompanySlug={data.company.slug}
           initialCompanyName={data.company.name}

@@ -35,6 +35,20 @@ export interface PatternHubData {
 }
 
 export async function generatePatternHubStaticParams() {
+  const { topics, topicPatterns } = await loadPublicCurriculum();
+  const topicById = new Map(topics.map((t) => [t.id, t]));
+  const params = topicPatterns
+    .map((tp) => {
+      const topic = topicById.get(tp.topicId);
+      return {
+        topicSlug: topic?.slug ?? "",
+        patternSlug: tp.slug,
+      };
+    })
+    .filter((p) => p.topicSlug && p.patternSlug);
+
+  if (params.length > 0) return params;
+
   return SEED_TOPIC_PATTERNS.map((tp) => {
     const topic = SEED_TOPICS.find((t) => t.id === tp.topicId);
     return {
