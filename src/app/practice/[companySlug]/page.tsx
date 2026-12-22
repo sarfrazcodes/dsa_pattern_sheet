@@ -2,7 +2,7 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { toAbsoluteUrl } from "@/lib/seo/config";
+import { buildOpenGraph, toAbsoluteUrl } from "@/lib/seo/config";
 import {
   loadPublicCompanyDirectory,
   loadPublicCompanyPracticeDetail,
@@ -44,11 +44,11 @@ export async function generateMetadata({
     title: rawTitle,
     description,
     alternates: { canonical: `/practice/${data.company.slug}` },
-    openGraph: {
+    openGraph: buildOpenGraph({
       title: ogTitle,
       description,
       url: toAbsoluteUrl(`/practice/${data.company.slug}`),
-    },
+    }),
   };
 }
 

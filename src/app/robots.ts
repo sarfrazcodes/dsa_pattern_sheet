@@ -40,6 +40,8 @@ export default function robots(): MetadataRoute.Robots {
     "/_next/static/",
     "/opengraph-image",
     "/icon",
+    "/apple-icon",
+    "/manifest.webmanifest",
   ];
   const disallow = [...PRIVATE_DISALLOW_PATHS];
 

@@ -56,6 +56,38 @@ export function toAbsoluteUrl(path: string): string {
   return `${base}${normalizedPath}`;
 }
 
+/**
+ * Returns the canonical homepage root URL with trailing slash (e.g. "https://grabdsa.vercel.app/"),
+ * matching Google Site Name & Schema.org WebSite/@id conventions.
+ */
+export function toHomeRootUrl(): string {
+  return `${getSiteUrl()}/`;
+}
+
+export function buildOpenGraph(params: {
+  title: string;
+  description: string;
+  url: string;
+  type?: "website" | "article";
+}) {
+  return {
+    type: params.type ?? "website",
+    locale: "en_US",
+    siteName: "GrabDSA",
+    title: params.title,
+    description: params.description,
+    url: params.url,
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "GrabDSA — Understand the pattern. Master the problem.",
+      },
+    ],
+  };
+}
+
 export const PUBLIC_INDEXABLE_PREFIXES = [
   "/",
   "/topics",

@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
-import { toAbsoluteUrl } from "@/lib/seo/config";
+import { buildOpenGraph, toAbsoluteUrl } from "@/lib/seo/config";
 import { TopicsDirectoryClient } from "@/components/topics/TopicsDirectoryClient";
 import { JsonLd } from "@/components/seo/JsonLd";
 
@@ -13,12 +13,12 @@ export const metadata: Metadata = {
   description:
     "Browse all 9 main tracks and 25 core Data Structures and Algorithms topics organized by reusable problem-solving patterns and C++ practice.",
   alternates: { canonical: "/topics" },
-  openGraph: {
+  openGraph: buildOpenGraph({
     title: "Explore DSA Topics & Patterns Roadmap | GrabDSA",
     description:
       "Browse all 9 main tracks and 25 core Data Structures and Algorithms topics organized by reusable problem-solving patterns.",
     url: "/topics",
-  },
+  }),
 };
 
 export default async function TopicsPage() {

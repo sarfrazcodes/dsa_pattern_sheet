@@ -9,7 +9,9 @@ import {
   getGoogleSiteVerification,
   getSiteUrl,
   isPreviewDeployment,
+  toHomeRootUrl,
 } from "@/lib/seo/config";
+import { FOUNDER_PROFILE } from "@/config/founder";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -31,11 +33,24 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const siteUrl = getSiteUrl();
+const homeRootUrl = toHomeRootUrl();
 const previewMode = isPreviewDeployment();
 const googleVerification = getGoogleSiteVerification();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: "GrabDSA",
+  manifest: "/manifest.webmanifest",
+  authors: FOUNDER_PROFILE.portfolioUrl
+    ? [{ name: FOUNDER_PROFILE.name, url: FOUNDER_PROFILE.portfolioUrl }]
+    : [{ name: FOUNDER_PROFILE.name }],
+  creator: "GrabDSA",
+  publisher: "GrabDSA",
+  appleWebApp: {
+    capable: true,
+    title: "GrabDSA",
+    statusBarStyle: "default",
+  },
   verification: googleVerification ? { google: googleVerification } : undefined,
   title: {
     default: "GrabDSA | Learn Data Structures and Algorithms",
@@ -65,7 +80,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     siteName: "GrabDSA",
-    url: siteUrl,
+    url: homeRootUrl,
     title: "GrabDSA | Learn Data Structures and Algorithms",
     description:
       "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++17 templates, visual learning, and curated LeetCode & Codeforces practice.",

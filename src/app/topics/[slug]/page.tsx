@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SEED_TOPICS } from "@/lib/seed/curriculum";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
-import { toAbsoluteUrl } from "@/lib/seo/config";
+import { buildOpenGraph, toAbsoluteUrl, toHomeRootUrl } from "@/lib/seo/config";
 import { TopicDetailClient } from "@/components/topics/TopicDetailClient";
 import { TopicIllustration } from "@/components/topics/TopicIllustration";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -33,12 +33,12 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: `/topics/${topic.slug}` },
-    openGraph: {
+    openGraph: buildOpenGraph({
       title: `${title} | GrabDSA`,
       description,
       url: `/topics/${topic.slug}`,
       type: "article",
-    },
+    }),
     twitter: {
       card: "summary_large_image",
       title: `${title} | GrabDSA`,
@@ -87,8 +87,9 @@ export default async function TopicDetailPage({
           learningResourceType: "Curriculum Module",
           provider: {
             "@type": "Organization",
+            "@id": `${toHomeRootUrl()}#organization`,
             name: "GrabDSA",
-            url: toAbsoluteUrl("/"),
+            url: toHomeRootUrl(),
           },
         }}
       />

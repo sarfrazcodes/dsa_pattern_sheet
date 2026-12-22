@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { FOUNDER_PROFILE } from "@/config/founder";
-import { toAbsoluteUrl } from "@/lib/seo/config";
+import { buildOpenGraph, toAbsoluteUrl, toHomeRootUrl } from "@/lib/seo/config";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
 import { NINE_MAIN_CURRICULUM_GROUPS } from "@/domain/curriculumHierarchy";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -25,12 +25,12 @@ export const metadata: Metadata = {
   description:
     "Learn what GrabDSA is, why it exists, how students use its pattern-first curriculum and company-wise practice, and meet founder Mohd Sarfraz Saifi.",
   alternates: { canonical: "/about" },
-  openGraph: {
+  openGraph: buildOpenGraph({
     title: "About GrabDSA & Founder | GrabDSA",
     description:
       "Structured DSA curriculum, blind pattern recognition, company-wise coding practice, and personal progress archive.",
     url: toAbsoluteUrl("/about"),
-  },
+  }),
 };
 
 const LEARNING_STEPS = [
@@ -168,10 +168,28 @@ export default async function AboutPage() {
         data={{
           "@context": "https://schema.org",
           "@type": "AboutPage",
+          "@id": `${toAbsoluteUrl("/about")}#aboutpage`,
           name: "About GrabDSA",
           url: toAbsoluteUrl("/about"),
           description:
             "Structured Data Structures and Algorithms learning and technical interview preparation platform created by Mohd Sarfraz Saifi.",
+          isPartOf: {
+            "@id": `${toHomeRootUrl()}#website`,
+          },
+          publisher: {
+            "@id": `${toHomeRootUrl()}#organization`,
+          },
+          mainEntity: {
+            "@type": "Person",
+            name: FOUNDER_PROFILE.name,
+            ...(FOUNDER_PROFILE.portfolioUrl ? { url: FOUNDER_PROFILE.portfolioUrl } : {}),
+            sameAs: [
+              FOUNDER_PROFILE.portfolioUrl,
+              FOUNDER_PROFILE.linkedinUrl,
+              FOUNDER_PROFILE.instagramUrl,
+              FOUNDER_PROFILE.youtubeUrl,
+            ].filter((u): u is string => Boolean(u)),
+          },
         }}
       />
       <JsonLd

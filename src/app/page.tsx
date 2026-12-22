@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Compass, Layers, Target } from "lucide-react";
 import { loadPublicCurriculum } from "@/lib/supabase/serverCurriculum";
-import { toAbsoluteUrl } from "@/lib/seo/config";
+import { buildOpenGraph, toAbsoluteUrl, toHomeRootUrl } from "@/lib/seo/config";
+import { FOUNDER_PROFILE } from "@/config/founder";
 import { ALL_CURRICULUM_PATTERNS } from "@/components/three/learningMapData";
 import { HeroCurriculumStats } from "@/components/home/HeroCurriculumStats";
 import { NINE_MAIN_CURRICULUM_GROUPS } from "@/domain/curriculumHierarchy";
@@ -22,18 +23,25 @@ export const metadata: Metadata = {
   description:
     "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++ explanations, visual learning and curated coding practice.",
   alternates: { canonical: "/" },
-  openGraph: {
+  openGraph: buildOpenGraph({
     title: "GrabDSA | Learn Data Structures and Algorithms",
     description:
       "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++ explanations, visual learning and curated coding practice.",
     url: "/",
-  },
+  }),
 };
 
 export default async function LandingPage() {
   const { topics, patterns, topicPatterns, questionCount } = await loadPublicCurriculum();
   const hasLivePatterns = patterns.length > 8;
   const displayPatternTotal = hasLivePatterns ? patterns.length : ALL_CURRICULUM_PATTERNS.length;
+  const homeRoot = toHomeRootUrl();
+  const founderSameAs = [
+    FOUNDER_PROFILE.portfolioUrl,
+    FOUNDER_PROFILE.linkedinUrl,
+    FOUNDER_PROFILE.instagramUrl,
+    FOUNDER_PROFILE.youtubeUrl,
+  ].filter((u): u is string => Boolean(u));
 
   const featuredTopics = topics.filter((t) =>
     [
@@ -54,20 +62,38 @@ export default async function LandingPage() {
         data={{
           "@context": "https://schema.org",
           "@type": "Organization",
+          "@id": `${homeRoot}#organization`,
           name: "GrabDSA",
-          url: toAbsoluteUrl("/"),
-          logo: toAbsoluteUrl("/icon"),
+          alternateName: "Grab DSA",
+          url: homeRoot,
+          logo: {
+            "@type": "ImageObject",
+            url: toAbsoluteUrl("/apple-icon"),
+            width: 180,
+            height: 180,
+          },
+          founder: {
+            "@type": "Person",
+            name: FOUNDER_PROFILE.name,
+            ...(FOUNDER_PROFILE.portfolioUrl ? { url: FOUNDER_PROFILE.portfolioUrl } : {}),
+            ...(founderSameAs.length > 0 ? { sameAs: founderSameAs } : {}),
+          },
         }}
       />
       <JsonLd
         data={{
           "@context": "https://schema.org",
           "@type": "WebSite",
+          "@id": `${homeRoot}#website`,
           name: "GrabDSA",
-          url: toAbsoluteUrl("/"),
+          alternateName: "Grab DSA",
+          url: homeRoot,
           description:
             "Learn Data Structures and Algorithms through structured topics, algorithm patterns, C++ explanations, visual learning and curated coding practice.",
           inLanguage: "en",
+          publisher: {
+            "@id": `${homeRoot}#organization`,
+          },
         }}
       />
 

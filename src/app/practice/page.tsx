@@ -1,7 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { toAbsoluteUrl } from "@/lib/seo/config";
+import { buildOpenGraph, toAbsoluteUrl } from "@/lib/seo/config";
 import { loadPublicCompanyDirectory } from "@/lib/supabase/publicPractice";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { PracticeWorkspace } from "@/components/practice/PracticeWorkspace";
@@ -13,12 +13,12 @@ export const metadata: Metadata = {
   description:
     "Prepare for technical coding interviews with company-wise DSA question collections, verified platform tags, pattern filters, and focused practice sessions.",
   alternates: { canonical: "/practice" },
-  openGraph: {
+  openGraph: buildOpenGraph({
     title: "Company-Wise DSA Practice | GrabDSA",
     description:
       "Prepare for coding interviews with curated questions associated with leading technology companies.",
     url: toAbsoluteUrl("/practice"),
-  },
+  }),
 };
 
 export default async function PracticePage() {

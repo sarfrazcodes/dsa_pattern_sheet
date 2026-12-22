@@ -16,7 +16,7 @@ import {
   generatePatternHubStaticParams,
   resolvePatternHubData,
 } from "@/lib/curriculum/patternHub";
-import { toAbsoluteUrl } from "@/lib/seo/config";
+import { buildOpenGraph, toAbsoluteUrl, toHomeRootUrl } from "@/lib/seo/config";
 import { PatternHubNav } from "@/components/patterns/PatternHubNav";
 import { PatternOverviewPracticeCard } from "@/components/patterns/PatternOverviewPracticeCard";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -43,12 +43,12 @@ export async function generateMetadata({
     title,
     description: data.tp.introduction,
     alternates: { canonical: canonicalPath },
-    openGraph: {
+    openGraph: buildOpenGraph({
       title: `${title} | GrabDSA`,
       description: data.tp.introduction,
       url: canonicalPath,
       type: "article",
-    },
+    }),
     twitter: {
       card: "summary_large_image",
       title: `${title} | GrabDSA`,
@@ -143,11 +143,12 @@ export default async function TopicPatternPage({
           mainEntityOfPage: toAbsoluteUrl(baseHref),
           publisher: {
             "@type": "Organization",
+            "@id": `${toHomeRootUrl()}#organization`,
             name: "GrabDSA",
-            url: toAbsoluteUrl("/"),
+            url: toHomeRootUrl(),
             logo: {
               "@type": "ImageObject",
-              url: toAbsoluteUrl("/icon"),
+              url: toAbsoluteUrl("/apple-icon"),
             },
           },
           image: toAbsoluteUrl("/opengraph-image"),

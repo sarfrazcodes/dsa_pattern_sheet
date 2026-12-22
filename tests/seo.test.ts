@@ -150,4 +150,24 @@ describe("SEO Config, Robots & Sitemap", () => {
       }
     }
   });
+
+  it("configures GrabDSA site name, WebSite/Organization @id schemas, and manifest branding", () => {
+    const layout = fs.readFileSync(path.resolve(__dirname, "../src/app/layout.tsx"), "utf8");
+    const home = fs.readFileSync(path.resolve(__dirname, "../src/app/page.tsx"), "utf8");
+    const manifest = fs.readFileSync(path.resolve(__dirname, "../src/app/manifest.ts"), "utf8");
+
+    expect(layout).toContain('applicationName: "GrabDSA"');
+    expect(layout).toContain('siteName: "GrabDSA"');
+    expect(layout).toContain('template: "%s | GrabDSA"');
+    expect(layout).toContain('manifest: "/manifest.webmanifest"');
+
+    expect(home).toContain('"@type": "WebSite"');
+    expect(home).toContain('"@id": `${homeRoot}#website`');
+    expect(home).toContain('alternateName: "Grab DSA"');
+    expect(home).toContain('"@type": "Organization"');
+    expect(home).toContain('"@id": `${homeRoot}#organization`');
+
+    expect(manifest).toContain('name: "GrabDSA"');
+    expect(manifest).toContain('short_name: "GrabDSA"');
+  });
 });
